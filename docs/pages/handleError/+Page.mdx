@@ -42,9 +42,9 @@ The thrown value decides what happens:
 | An error | The error page |
 | <Link href="/render">`render(404)`</Link> | The error page, with `pageContext.is404` |
 | <Link href="/render">`render('/login')`</Link> | The page `/login`, at the current URL |
-| <Link href="/redirect">`redirect('/some-url')`</Link> | A client-side navigation to `/some-url`, which adds a browser history entry |
+| <Link href="/redirect">`redirect('/some-url')`</Link> | A navigation to `/some-url` |
 
-> Vike reloads the page that threw only when a <Link href="/redirect">`redirect()`</Link> points to that page, or at most once when the error page's JavaScript fails to load (e.g. after a new deployment). If the error page itself threw, if it still fails to load after that reload, or if another page is already replacing the page that threw, then Vike only logs the error.
+> Vike reloads the page that threw only when a <Link href="/redirect">`redirect()`</Link> points to that page, or at most once when JavaScript it needs fails to load (e.g. after a new deployment). If the error page itself threw, or if another page is already replacing the page that threw, then Vike only logs the error. If the JavaScript still fails to load after that reload, Vike keeps the page's HTML and `handleError()` rejects with the loading error (a blank page shows the error page instead).
 
 
 ## See also
