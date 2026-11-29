@@ -418,7 +418,8 @@ function testRun(
         await page.goto(url + '?late') // The page throws on its own after every load
         await sleep(1500) // Long enough for several reloads
         await page.unroute(glob)
-        expect(stopCounting()).toBe(1)
+        // One reload: the reloaded page doesn't reload again
+        expect(stopCounting()).toBe(2)
         await expectErrThrown()
         await autoRetry(() => expectBrowserError('Failed to fetch dynamically imported module'))
         expectBrowserError('Failed to load resource: net::ERR_FAILED')
