@@ -393,7 +393,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     const url = pageContext._urlRewrite ?? pageContext.urlOriginal
     await onErrorHandler({
       err: getProjectError(
-        `The client-side router can't render ${url} upon hydration: use \`throw redirect()\` instead of \`throw render()\` if the server can render ${url}`,
+        `The client-side router can't render ${url}: use \`throw redirect()\` instead of \`throw render()\` if the server can render ${url}`,
       ),
     })
   }

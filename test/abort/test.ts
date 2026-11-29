@@ -193,7 +193,7 @@ function testRun(
     page.off('request', onRequest)
     expect(documentRequests).toBe(1)
     await expectUrl('/render-html-only')
-    expectLog("The client-side router can't render /html-only upon hydration", {
+    expectLog("The client-side router can't render /html-only", {
       filter: (log) => log.logSource === 'Browser Error',
     })
   })
@@ -327,7 +327,7 @@ function testRun(
       expect(stopCounting()).toBe(1)
       expect(await page.textContent('p')).toBe('Something went wrong.')
       await expectUrl('/throw-after-render?render-url')
-      await autoRetry(() => expectBrowserError("/does-not-exist can't be rendered on the client-side"))
+      await autoRetry(() => expectBrowserError("The client-side router can't render /does-not-exist"))
     })
 
     test('handleError() - a value that a newer rendering replaces is logged', async () => {
