@@ -316,9 +316,9 @@ async function fetchPageContextFromServer(
     // - The error page's .pageContext.json is also missing when, e.g., a tab runs the bundle of an older deployment that had a server, or the server's build has no error page
     if (response.status === 404) {
       if (
-        errorPageInfo &&
-        // Reloading upon the first render would lead to an infinite reload loop: the reloaded page fails again and requests the error page's .pageContext.json again
-        !pageContext.isClientSideNavigation
+        // Not a navigation (e.g. hydration): a full load of the URL on screen would request the same .pageContext.json again => infinite reload loop
+        // - A prefetch leaves it `undefined`: the full load is of the link's URL, which can't loop
+        pageContext.isClientSideNavigation === false
       ) {
         throw getProjectError(errMsg)
       }
