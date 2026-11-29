@@ -6,7 +6,7 @@ export { createPageContextFromServer_experimentalRSC }
 export type { PageContextBegin }
 export type { PageContextInternalClientAfterRender }
 
-import { assert, assertInfo, assertUsage, assertWarning } from '../../utils/assert.js'
+import { assert, assertInfo, assertUsage, assertWarning, getProjectError } from '../../utils/assert.js'
 import { catchInfiniteLoop } from '../../utils/catchInfiniteLoop.js'
 import { genPromise } from '../../utils/genPromise.js'
 import { getGlobalObject } from '../../utils/getGlobalObject.js'
@@ -223,7 +223,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
           //    - We do use the client router for rendering the error page, so I don't think this is much of an argument.
           await renderErrorPage({ is404: true })
           */
-          redirectHard(urlOriginal)
+          await redirectHardOrRenderErrorPage(pageContext)
           return
         }
 
@@ -231,7 +231,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
         const isClientRoutable = await isClientSideRoutable(pageContextFromRoute.pageId, pageContext)
         if (abortIfOutdated()) return
         if (!isClientRoutable) {
-          redirectHard(urlOriginal)
+          await redirectHardOrRenderErrorPage(pageContext)
           return
         }
 
@@ -357,6 +357,21 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
       return await renderPageView(pageContext)
     }
+  }
+
+  // The client-side router can't render the page
+  async function redirectHardOrRenderErrorPage(pageContext: { urlOriginal: string; _urlRewrite?: string }) {
+    if (isClientSideNavigation) {
+      redirectHard(urlOriginal)
+      return
+    }
+    // Not a navigation: a full load of the URL on screen would run the same `throw render()` again => infinite reload loop
+    const url = pageContext._urlRewrite ?? pageContext.urlOriginal
+    await onErrorHandler({
+      err: getProjectError(
+        `The client-side router can't render ${url} upon hydration: use \`throw redirect('${url}')\` instead of \`throw render('${url}')\``,
+      ),
+    })
   }
 
   // When the normal page threw an error:
@@ -528,6 +543,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
           scrollTarget: undefined,
           urlOriginal: urlRedirect,
           overwriteLastHistoryEntry: false,
+          isClientSideNavigation: true, // Also upon hydration: the redirect is a navigation, thus a fallback can fully load urlRedirect
           pageContextsAborted,
         })
       }
