@@ -10,18 +10,18 @@
     "@universal-middleware/core": "^0.7.2",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
-    "telefunc": "^0.3.1",
+    "telefunc": "^0.4.1",
     "vike": "0.4.270",
     "vike-react": "^0.6.32"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.31.1",
+    "@cloudflare/vite-plugin": "^1.70.2",
     "@types/react": "^19.2.15",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
     "typescript": "^7.0.2",
     "vite": "^8.0.7",
-    "wrangler": "^4.81.0"
+    "wrangler": "^4.168.0"
   },
   "type": "module"
 }
