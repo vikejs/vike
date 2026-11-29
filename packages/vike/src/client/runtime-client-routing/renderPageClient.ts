@@ -279,7 +279,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       }
     }
 
-    const res = await loadPageConfigsLazyClientSideAndExecHook(pageContext, isFirstRender, abortIfOutdated)
+    const res = await loadPageConfigsLazyClientSideAndExecHook(pageContext, abortIfOutdated)
     /* Already called inside loadPageConfigsLazyClientSideAndExecHook()
     if (abortIfOutdated()) return
     */
@@ -446,7 +446,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       assertInfo(false, `Rendering error page ${errorPageId}`, { onlyOnce: false })
     }
 
-    const res = await loadPageConfigsLazyClientSideAndExecHook(pageContext, isFirstRender, abortIfOutdated)
+    const res = await loadPageConfigsLazyClientSideAndExecHook(pageContext, abortIfOutdated)
     /* Already called inside loadPageConfigsLazyClientSideAndExecHook()
     if (abortIfOutdated()) return
     */
@@ -890,7 +890,7 @@ type PageContextExecuteHook = Omit<
 >
 async function loadPageConfigsLazyClientSideAndExecHook<
   PageContext extends PageContext_loadPageConfigsLazyClientSide & PageContextExecuteHook & PageContextCreatedClient,
->(pageContext: PageContext, isFirstRender: boolean, abortIfOutdated: () => boolean) {
+>(pageContext: PageContext, abortIfOutdated: () => boolean) {
   let hasErr = false
   let err: unknown
 
@@ -908,7 +908,7 @@ async function loadPageConfigsLazyClientSideAndExecHook<
   }
   if (abortIfOutdated()) return { skip: true }
   if (hasErr) {
-    if (await onErrorFetchingStaticAssets(err, pageContext, isFirstRender)) return { skip: true }
+    if (await onErrorFetchingStaticAssets(err, pageContext)) return { skip: true }
     return { err }
   }
   objectAssign(pageContext, pageContextAddendum!)
@@ -926,8 +926,7 @@ async function loadPageConfigsLazyClientSideAndExecHook<
 }
 async function onErrorFetchingStaticAssets(
   err: unknown,
-  pageContext: { urlOriginal: string },
-  isFirstRender: boolean,
+  pageContext: { urlOriginal: string; isClientSideNavigation?: boolean },
 ): Promise<boolean> {
   if (import.meta.env.DEV) return false
   if (!isErrorFetchingStaticAssets(err)) return false // Syntax error in user file
@@ -974,11 +973,11 @@ async function onErrorFetchingStaticAssets(
   // - New deployment => fully reloading the website is exactly what we want
   // - Connection problem => next page isn't shown => only useful action is to try again with a hard reload
   //   - It's usually better to show the browser's offline page than to leave the user stuck on the old page. (This way, the user knows there's a connection problem instead of wondering whether the website is broken.)
-  if (!isFirstRender) {
+  if (pageContext.isClientSideNavigation) {
     return hardReload(pageContext.urlOriginal)
   }
 
-  // === First render ===
+  // === First render (or a `throw render()` upon hydration) ===
 
   // Avoid infinite reload loop: we don't reload a page that was itself loaded by a reload
   if (isPageReload()) {
