@@ -1,7 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "compatibility_date": "2026-04-08",
-  "compatibility_flags": ["enable_request_signal"],
+  "compatibility_date": "2026-11-17",
   "name": "vike_test_cloudflare_vite-plugin",
   "vars": { "SOME_ENV_VAR": "some-value" },
   "main": "vike:server",
