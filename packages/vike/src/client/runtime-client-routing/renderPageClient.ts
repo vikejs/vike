@@ -6,7 +6,7 @@ export { createPageContextFromServer_experimentalRSC }
 export type { PageContextBegin }
 export type { PageContextInternalClientAfterRender }
 
-import { assert, assertInfo, assertUsage, assertWarning } from '../../utils/assert.js'
+import { assert, assertInfo, assertUsage, assertWarning, getProjectError } from '../../utils/assert.js'
 import { catchInfiniteLoop } from '../../utils/catchInfiniteLoop.js'
 import { genPromise } from '../../utils/genPromise.js'
 import { getGlobalObject } from '../../utils/getGlobalObject.js'
@@ -256,7 +256,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
           //    - We do use the client router for rendering the error page, so I don't think this is much of an argument.
           await renderErrorPage({ is404: true })
           */
-          await redirectHard_unlessRecovery(pageContext)
+          await redirectHardOrRenderErrorPage(pageContext)
           return
         }
 
@@ -264,7 +264,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
         const isClientRoutable = await isClientSideRoutable(pageContextFromRoute.pageId, pageContext)
         if (abortIfOutdated()) return
         if (!isClientRoutable) {
-          await redirectHard_unlessRecovery(pageContext)
+          await redirectHardOrRenderErrorPage(pageContext)
           return
         }
 
@@ -312,7 +312,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       }
     }
 
-    const res = await loadPageConfigsLazyClientSideAndExecHook(pageContext, isFirstRender, abortIfOutdated)
+    const res = await loadPageConfigsLazyClientSideAndExecHook(pageContext, abortIfOutdated)
     /* Already called inside loadPageConfigsLazyClientSideAndExecHook()
     if (abortIfOutdated()) return
     */
@@ -390,6 +390,21 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
       return await renderPageView(pageContext)
     }
+  }
+
+  // The client-side router can't render the page
+  async function redirectHardOrRenderErrorPage(pageContext: { urlOriginal: string; _urlRewrite?: string }) {
+    if (isClientSideNavigation) {
+      redirectHard(urlOriginal)
+      return
+    }
+    // Not a navigation: a full load of the URL on screen would run the same `throw render()` again => infinite reload loop
+    const url = pageContext._urlRewrite ?? pageContext.urlOriginal
+    await onErrorHandler({
+      err: getProjectError(
+        `The client-side router can't render ${url} upon hydration: use \`throw redirect()\` instead of \`throw render()\` if the server can render ${url}`,
+      ),
+    })
   }
 
   // When the normal page threw an error:
@@ -479,7 +494,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       assertInfo(false, `Rendering error page ${errorPageId}`, { onlyOnce: false })
     }
 
-    const res = await loadPageConfigsLazyClientSideAndExecHook(pageContext, isFirstRender, abortIfOutdated)
+    const res = await loadPageConfigsLazyClientSideAndExecHook(pageContext, abortIfOutdated)
     /* Already called inside loadPageConfigsLazyClientSideAndExecHook()
     if (abortIfOutdated()) return
     */
@@ -516,15 +531,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
     updateType(pageContext, pageContextFromHooksClient)
 
     await renderPageView(pageContext, args)
-  }
-
-  // The client-side router can't render the page
-  async function redirectHard_unlessRecovery(pageContext: { urlPathname: string }) {
-    if (isRecovery) {
-      await onErrorHandler({ err: new Error(`${pageContext.urlPathname} can't be rendered on the client-side`) })
-    } else {
-      redirectHard(urlOriginal)
-    }
   }
 
   async function handleAbort(
@@ -573,6 +579,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
           scrollTarget: undefined,
           urlOriginal: urlRedirect,
           overwriteLastHistoryEntry: false,
+          isClientSideNavigation: true, // Also upon hydration: the redirect is a navigation, thus a fallback can fully load urlRedirect
           pageContextsAborted,
         })
       }
@@ -917,6 +924,10 @@ function createPageContextFromServer_experimentalRSC(
   const pageContextNew = forkPageContext(
     (pageContext as PageContextClient & { _originalObject: Record<string, unknown> })._originalObject,
   )
+  // Remove the values the previous server answer sent, as a navigation's new pageContext doesn't have them (e.g. `data` after a `throw render()` to a page without `+data`)
+  ;(pageContextNew._pageContextFromServerKeys as string[] | undefined)?.forEach((key) => delete pageContextNew[key])
+  // As a navigation's, unless the answer is the error page's
+  objectAssign(pageContextNew, { isErrorPage: false })
   objectAssign(pageContextNew, pageContextFromServerCopy)
   // A navigation reads previousPageContext when it starts, sets currentPageContext after routing, and sets previousPageContext when it renders
   if (globalObject.currentPageContext === globalObject.previousPageContext) {
@@ -936,7 +947,7 @@ async function loadPageConfigsLazyClientSideAndExecHook<
   PageContext extends PageContext_loadPageConfigsLazyClientSide &
     PageContextExecuteHook &
     PageContextCreatedClient & { _isRecovery: boolean },
->(pageContext: PageContext, isFirstRender: boolean, abortIfOutdated: () => boolean) {
+>(pageContext: PageContext, abortIfOutdated: () => boolean) {
   let hasErr = false
   let err: unknown
 
@@ -954,7 +965,7 @@ async function loadPageConfigsLazyClientSideAndExecHook<
   }
   if (abortIfOutdated()) return { skip: true }
   if (hasErr) {
-    if (await onErrorFetchingStaticAssets(err, pageContext, isFirstRender)) return { skip: true }
+    if (await onErrorFetchingStaticAssets(err, pageContext)) return { skip: true }
     return { err }
   }
   objectAssign(pageContext, pageContextAddendum!)
@@ -972,8 +983,7 @@ async function loadPageConfigsLazyClientSideAndExecHook<
 }
 async function onErrorFetchingStaticAssets(
   err: unknown,
-  pageContext: { urlOriginal: string; _isRecovery: boolean },
-  isFirstRender: boolean,
+  pageContext: { urlOriginal: string; isClientSideNavigation?: boolean; _isRecovery: boolean },
 ): Promise<boolean> {
   if (import.meta.env.DEV) return false
   if (!isErrorFetchingStaticAssets(err)) return false // Syntax error in user file
@@ -1024,11 +1034,11 @@ async function onErrorFetchingStaticAssets(
   // - New deployment => fully reloading the website is exactly what we want
   // - Connection problem => next page isn't shown => only useful action is to try again with a hard reload
   //   - It's usually better to show the browser's offline page than to leave the user stuck on the old page. (This way, the user knows there's a connection problem instead of wondering whether the website is broken.)
-  if (!isFirstRender) {
+  if (pageContext.isClientSideNavigation) {
     return hardReload(pageContext.urlOriginal)
   }
 
-  // === First render ===
+  // === First render (or a `throw render()` upon hydration) ===
 
   // Avoid infinite reload loop: we don't reload a page that was itself loaded by a reload
   if (isPageReload()) {
