@@ -116,7 +116,6 @@ type RenderArgs = {
   isClientSideNavigation?: boolean
   pageContextInitClient?: Record<string, unknown>
   thrown?: { err: unknown }
-  urlThrown?: string // The URL of the page that threw the value handed to handleError()
 }
 async function renderPageClient(renderArgs: RenderArgs) {
   catchInfiniteLoop('renderPageClient()')
@@ -131,7 +130,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
     pageContextInitClient,
     pageContextsAborted = [],
     thrown,
-    urlThrown,
   } = renderArgs
   let { scrollTarget } = renderArgs
 
@@ -149,16 +147,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
     }
   }
 
-  // We don't hard load the page that threw: the reloaded page could throw the same value again, in a loop
-  // - `throw render('/some-url')` keeps the URL: it's still the page that threw
-  // - `throw redirect('/some-url')` is a navigation: it can hard load `/some-url`, even when it's the URL of the page that threw
-  // Support:
-  // - Client Routing disabled by a static asset that failed to load, see `clientRoutingIsDisabled` below
-  // - A page that the client-side router can't render, see redirectHard_unlessRecovery()
-  // - A missing .pageContext.json, see fetchPageContextFromServer()
-  // - A static asset that fails to load, see onErrorFetchingStaticAssets()
-  const isRecovery = urlOriginal === urlThrown
-
   const abortController = new AbortController()
   const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled, isFirstRender } =
     getIsRenderOutdated(abortController)
@@ -169,7 +157,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isHistoryNavigation,
     pageContextsAborted,
     isClientSideNavigation,
-    isRecovery,
     pageContextInitClient,
     isFirstRender,
     // https://vike.dev/pageContext#abortSignal
@@ -579,7 +566,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
         await renderPageClient({
           ...renderArgs,
           thrown: undefined,
-          urlThrown: undefined, // `throw redirect()` can hard load the page that threw, see `isRecovery`
           scrollTarget: undefined,
           urlOriginal: urlRedirect,
           overwriteLastHistoryEntry: false,
@@ -715,7 +701,6 @@ async function getPageContextBegin(
     isHistoryNavigation,
     pageContextsAborted,
     isClientSideNavigation,
-    isRecovery,
     pageContextInitClient,
     isFirstRender,
     abortSignal,
@@ -725,7 +710,6 @@ async function getPageContextBegin(
     isHistoryNavigation: boolean
     pageContextsAborted: PageContextAborted[]
     isClientSideNavigation: boolean
-    isRecovery: boolean
     pageContextInitClient: Record<string, unknown> | undefined
     isFirstRender: boolean
     abortSignal: AbortSignal
@@ -739,7 +723,6 @@ async function getPageContextBegin(
     isBackwardNavigation,
     isHistoryNavigation,
     isClientSideNavigation,
-    _isRecovery: isRecovery,
     isHydration: isFirstRender && !isForErrorPage,
     isErrorPage: isForErrorPage,
     previousPageContext,
@@ -948,9 +931,7 @@ type PageContextExecuteHook = Omit<
   keyof Awaited<ReturnType<typeof loadPageConfigsLazyClientSide>>
 >
 async function loadPageConfigsLazyClientSideAndExecHook<
-  PageContext extends PageContext_loadPageConfigsLazyClientSide &
-    PageContextExecuteHook &
-    PageContextCreatedClient & { _isRecovery: boolean },
+  PageContext extends PageContext_loadPageConfigsLazyClientSide & PageContextExecuteHook & PageContextCreatedClient,
 >(pageContext: PageContext, abortIfOutdated: () => boolean) {
   let hasErr = false
   let err: unknown
@@ -987,7 +968,7 @@ async function loadPageConfigsLazyClientSideAndExecHook<
 }
 async function onErrorFetchingStaticAssets(
   err: unknown,
-  pageContext: { urlOriginal: string; isClientSideNavigation?: boolean; _isRecovery: boolean },
+  pageContext: { urlOriginal: string; isClientSideNavigation?: boolean },
 ): Promise<boolean> {
   if (import.meta.env.DEV) return false
   if (!isErrorFetchingStaticAssets(err)) return false // Syntax error in user file
@@ -1028,10 +1009,6 @@ async function onErrorFetchingStaticAssets(
   // Possible causes that lead to this point:
   // - New deployment
   // - Connection problem
-
-  // === Recovery ===
-  // We don't hard load the page that threw, see `isRecovery` above => Vike logs the error, and renders the error page unless it's the error page that failed to load
-  if (pageContext._isRecovery) return false
 
   // === Client-side navigation ===
   // We hard load the next page:

@@ -61,7 +61,6 @@ async function handleError(err: unknown): Promise<void> {
   await renderPageClient({
     scrollTarget: { preserveScroll: false },
     thrown: { err },
-    urlThrown: getCurrentUrl(),
     isClientSideNavigation: false, // Nothing navigated
   })
 }
