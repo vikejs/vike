@@ -359,11 +359,11 @@ async function renderPageClient(renderArgs: RenderArgs) {
   async function redirectHardOrRenderErrorPage(pageContext: { urlOriginal: string; _urlRewrite?: string }) {
     if (isInfiniteReloadLoopSafe({ isClientSideNavigation })) {
       redirectHard(urlOriginal)
-      return
+    } else {
+      const url = pageContext._urlRewrite ?? pageContext.urlOriginal
+      const err = new Error(`Can't render ${url}`)
+      await onErrorHandler({ err })
     }
-    const url = pageContext._urlRewrite ?? pageContext.urlOriginal
-    const err = new Error(`Can't render ${url}`)
-    await onErrorHandler({ err })
   }
 
   // When the normal page threw an error:
