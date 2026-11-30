@@ -14,7 +14,7 @@ import { hasProp } from '../../utils/hasProp.js'
 import { isCallable } from '../../utils/isCallable.js'
 import { isReact } from '../../utils/isReact.js'
 import { objectAssign } from '../../utils/objectAssign.js'
-import { isInfiniteReloadLoopSafe, redirectHard } from '../../utils/redirectHard.js'
+import { redirectHard, redirectHardOrRenderErrorPage } from '../../utils/redirectHard.js'
 import { updateType } from '../../utils/updateType.js'
 import { wrapFalsyError } from '../../utils/wrapFalsyError.js'
 import {
@@ -219,7 +219,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
           // - So that the +redirects setting (https://vike.dev/redirects) can be applied
           await renderErrorPage({ is404: true })
           */
-          await redirectHardOrRenderErrorPage(pageContext)
+          await redirectHardOrRenderErrorPage(pageContextBeginArgs, pageContext, onError)
           return
         }
 
@@ -227,7 +227,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
         const isClientRoutable = await isClientSideRoutable(pageContextFromRoute.pageId, pageContext)
         if (abortIfOutdated()) return
         if (!isClientRoutable) {
-          await redirectHardOrRenderErrorPage(pageContext)
+          await redirectHardOrRenderErrorPage(pageContextBeginArgs, pageContext, onError)
           return
         }
 
@@ -352,16 +352,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
       updateType(pageContext, pageContextFromHooksClient)
 
       return await renderPageView(pageContext)
-    }
-  }
-
-  async function redirectHardOrRenderErrorPage(pageContext: { urlOriginal: string; _urlRewrite?: string }) {
-    if (isInfiniteReloadLoopSafe({ isClientSideNavigation, pageContextsAborted })) {
-      redirectHard(urlOriginal)
-    } else {
-      const url = pageContext._urlRewrite ?? pageContext.urlOriginal
-      const err = new Error(`Can't render ${url}`)
-      await onErrorHandler({ err })
     }
   }
 

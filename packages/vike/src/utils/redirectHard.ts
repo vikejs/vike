@@ -1,8 +1,27 @@
 export { redirectHard }
+export { redirectHardOrRenderErrorPage }
 export { isInfiniteReloadLoopSafe }
 
 function redirectHard(url: string) {
   window.location.href = url
+}
+
+async function redirectHardOrRenderErrorPage(
+  renderArgs: {
+    urlOriginal: string
+    isClientSideNavigation?: boolean
+    pageContextsAborted?: { _pageContextAbort: { _urlRedirect?: unknown } }[]
+  },
+  pageContext: { urlOriginal: string; _urlRewrite?: string },
+  onError: (err: unknown) => Promise<void>,
+) {
+  if (isInfiniteReloadLoopSafe(renderArgs)) {
+    redirectHard(renderArgs.urlOriginal)
+  } else {
+    const url = pageContext._urlRewrite ?? pageContext.urlOriginal
+    const err = new Error(`Can't render ${url}`)
+    await onError(err)
+  }
 }
 
 // Whether the URL can be fully reloaded without triggering an infinite reload loop
