@@ -163,11 +163,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     abortSignal: abortController.signal,
   }
 
-  if (
-    globalObject.clientRoutingIsDisabled &&
-    // Not a navigation (e.g. handleError()): a full load of the URL on screen could throw the same value again => infinite reload loop
-    isClientSideNavigation
-  ) {
+  if (globalObject.clientRoutingIsDisabled && isFullLoadSafe({ isClientSideNavigation })) {
     redirectHard(urlOriginal)
     return
   }
