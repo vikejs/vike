@@ -7,16 +7,16 @@ function redirectHard(url: string) {
 }
 
 async function redirectHardOrRenderErrorPage(
-  renderArgs: {
+  pageContext: {
     urlOriginal: string
+    _urlRewrite?: string
     isClientSideNavigation?: boolean
     pageContextsAborted?: { _pageContextAbort: { _urlRedirect?: unknown } }[]
   },
-  pageContext: { urlOriginal: string; _urlRewrite?: string },
   onError: (err: unknown) => Promise<void>,
 ) {
-  if (isInfiniteReloadLoopSafe(renderArgs)) {
-    redirectHard(renderArgs.urlOriginal)
+  if (isInfiniteReloadLoopSafe(pageContext)) {
+    redirectHard(pageContext.urlOriginal)
   } else {
     const url = pageContext._urlRewrite ?? pageContext.urlOriginal
     const err = new Error(`Can't render ${url}`)

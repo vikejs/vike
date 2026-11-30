@@ -219,7 +219,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
           // - So that the +redirects setting (https://vike.dev/redirects) can be applied
           await renderErrorPage({ is404: true })
           */
-          await redirectHardOrRenderErrorPage(pageContextBeginArgs, pageContext, onError)
+          await redirectHardOrRenderErrorPage(pageContext, onError)
           return
         }
 
@@ -227,7 +227,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
         const isClientRoutable = await isClientSideRoutable(pageContextFromRoute.pageId, pageContext)
         if (abortIfOutdated()) return
         if (!isClientRoutable) {
-          await redirectHardOrRenderErrorPage(pageContextBeginArgs, pageContext, onError)
+          await redirectHardOrRenderErrorPage(pageContext, onError)
           return
         }
 
