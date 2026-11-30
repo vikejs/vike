@@ -163,6 +163,24 @@ function testRun(
     })
   })
 
+  test('rewrite - upon hydration to a URL without a route', async () => {
+    let documentRequests = 0
+    const onRequest = (request: { isNavigationRequest(): boolean }) => {
+      if (request.isNavigationRequest()) documentRequests++
+    }
+    page.on('request', onRequest)
+    await page.goto(getServerUrl() + '/render-no-route')
+    await autoRetry(async () => {
+      expect(await page.textContent('p')).toBe('Something went wrong.')
+    })
+    page.off('request', onRequest)
+    expect(documentRequests).toBe(1)
+    await expectUrl('/render-no-route')
+    expectLog("Can't render /no-route", {
+      filter: (log) => log.logSource === 'Browser Error',
+    })
+  })
+
   test('redirect - upon hydration to an HTML-only page', async () => {
     await page.goto(getServerUrl() + '/redirect-html-only')
     await expectUrl('/html-only')
