@@ -535,7 +535,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
           scrollTarget: undefined,
           urlOriginal: urlRedirect,
           overwriteLastHistoryEntry: false,
-          isClientSideNavigation: true, // Also upon hydration: the redirect is a navigation, thus a fallback can fully load urlRedirect
+          isClientSideNavigation: true, // We treat a redirect as a client-side navigation, even upon hydration
           pageContextsAborted,
         })
       }
