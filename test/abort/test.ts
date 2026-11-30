@@ -158,7 +158,7 @@ function testRun(
     page.off('request', onRequest)
     expect(documentRequests).toBe(1)
     await expectUrl('/render-html-only')
-    expectLog("The client-side router can't render /html-only upon hydration", {
+    expectLog("Can't render /html-only", {
       filter: (log) => log.logSource === 'Browser Error',
     })
   })
