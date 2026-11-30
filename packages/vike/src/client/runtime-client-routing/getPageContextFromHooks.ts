@@ -12,7 +12,7 @@ import { getGlobalObject } from '../../utils/getGlobalObject.js'
 import { hasProp } from '../../utils/hasProp.js'
 import { isObject } from '../../utils/isObject.js'
 import { objectAssign } from '../../utils/objectAssign.js'
-import { redirectHard } from '../../utils/redirectHard.js'
+import { isFullLoadSafe, redirectHard } from '../../utils/redirectHard.js'
 import { getPageContextSerializedInHtml } from '../shared/getJsonSerializedInHtml.js'
 import { readPageContextJson } from './streamedValues.js'
 import type { PageContextConfig, PageFile } from '../../shared-server-client/getPageFiles.js'
@@ -314,11 +314,7 @@ async function fetchPageContextFromServer(
     // Static host + new deployment: when .pageContext.json doesn't exist because a newer deployment removed the page => static hosts answers 404
     // - The error page's .pageContext.json is also missing when, e.g., a tab runs the bundle of an older deployment that had a server, or the server's build has no error page
     if (response.status === 404) {
-      if (
-        // Not a navigation (e.g. hydration): a full load of the URL on screen would request the same .pageContext.json again => infinite reload loop
-        // - A prefetch leaves it `undefined`: the full load is of the link's URL, which can't loop
-        pageContext.isClientSideNavigation === false
-      ) {
+      if (!isFullLoadSafe(pageContext)) {
         throw getProjectError(errMsg)
       }
       redirectHard(pageContext.urlOriginal)
