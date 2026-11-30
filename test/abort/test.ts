@@ -158,7 +158,7 @@ function testRun(
     page.off('request', onRequest)
     expect(documentRequests).toBe(1)
     await expectUrl('/render-html-only')
-    expectLog("The client-side router can't render /html-only upon hydration", {
+    expectLog("Can't render /html-only", {
       filter: (log) => log.logSource === 'Browser Error',
     })
   })
@@ -167,6 +167,21 @@ function testRun(
     await page.goto(getServerUrl() + '/redirect-html-only')
     await expectUrl('/html-only')
     expect(await page.textContent('h1')).toBe('HTML only')
+  })
+
+  test('redirect then rewrite - upon hydration to an HTML-only page', async () => {
+    let documentRequests = 0
+    const onRequest = (request: { isNavigationRequest(): boolean }) => {
+      if (request.isNavigationRequest()) documentRequests++
+    }
+    page.on('request', onRequest)
+    await page.goto(getServerUrl() + '/redirect-render-html-only')
+    await expectUrl('/render-html-only-universal')
+    await autoRetry(async () => {
+      expect(await page.textContent('h1')).toBe('HTML only')
+    })
+    page.off('request', onRequest)
+    expect(documentRequests).toBe(2)
   })
 
   test('permanent redirect', async () => {
