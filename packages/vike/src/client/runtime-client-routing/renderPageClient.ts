@@ -214,6 +214,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
       if (!isFirstRender) {
         if (!pageContextFromRoute.pageId) {
+          objectAssign(pageContext, { is404: true })
           /*
           // We avoid rendering the 404 page on the client-side because we prefer rendering it on the server-side:
           //  - So that the +redirects setting (https://vike.dev/redirects) can be applied.
