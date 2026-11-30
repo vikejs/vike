@@ -169,6 +169,21 @@ function testRun(
     expect(await page.textContent('h1')).toBe('HTML only')
   })
 
+  test('redirect then rewrite - upon hydration to an HTML-only page', async () => {
+    let documentRequests = 0
+    const onRequest = (request: { isNavigationRequest(): boolean }) => {
+      if (request.isNavigationRequest()) documentRequests++
+    }
+    page.on('request', onRequest)
+    await page.goto(getServerUrl() + '/redirect-render-html-only')
+    await expectUrl('/render-html-only-universal')
+    await autoRetry(async () => {
+      expect(await page.textContent('h1')).toBe('HTML only')
+    })
+    page.off('request', onRequest)
+    expect(documentRequests).toBe(2)
+  })
+
   test('permanent redirect', async () => {
     const url = getServerUrl() + '/permanent-redirect'
     // server-side
