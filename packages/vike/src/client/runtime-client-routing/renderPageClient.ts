@@ -357,7 +357,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   }
 
   async function redirectHardOrRenderErrorPage(pageContext: { urlOriginal: string; _urlRewrite?: string }) {
-    if (isInfiniteReloadLoopSafe({ isClientSideNavigation })) {
+    if (isInfiniteReloadLoopSafe({ isClientSideNavigation, pageContextsAborted })) {
       redirectHard(urlOriginal)
     } else {
       const url = pageContext._urlRewrite ?? pageContext.urlOriginal
@@ -535,7 +535,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
           scrollTarget: undefined,
           urlOriginal: urlRedirect,
           overwriteLastHistoryEntry: false,
-          isClientSideNavigation: true, // We treat a redirect as a client-side navigation, even upon hydration
           pageContextsAborted,
         })
       }
