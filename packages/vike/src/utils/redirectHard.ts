@@ -5,9 +5,8 @@ function redirectHard(url: string) {
   window.location.href = url
 }
 
-// Whether the URL can be fully reloaded without triggering an infinite reload loop:
-// - Upon a navigation, a prefetch, or after a `throw redirect('/some-url')` (the reload loads /some-url): yes
-// - Otherwise (e.g. hydration): a reload will likely run the same rendering again => infinite reload loop
+// Whether the URL can be fully reloaded without triggering an infinite reload loop
+// - E.g. fully reloading a hydration will likely re-run the same rendering => infinite reload loop
 function isInfiniteReloadLoopSafe(pageContext: {
   isClientSideNavigation?: boolean
   isPrefetch?: true
