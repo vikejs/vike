@@ -6,7 +6,7 @@ export { createPageContextFromServer_experimentalRSC }
 export type { PageContextBegin }
 export type { PageContextInternalClientAfterRender }
 
-import { assert, assertInfo, assertUsage, assertWarning, getProjectError } from '../../utils/assert.js'
+import { assert, assertInfo, assertUsage, assertWarning } from '../../utils/assert.js'
 import { catchInfiniteLoop } from '../../utils/catchInfiniteLoop.js'
 import { genPromise } from '../../utils/genPromise.js'
 import { getGlobalObject } from '../../utils/getGlobalObject.js'
@@ -362,11 +362,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
       return
     }
     const url = pageContext._urlRewrite ?? pageContext.urlOriginal
-    await onErrorHandler({
-      err: getProjectError(
-        `The client-side router can't render ${url} upon hydration: use \`throw redirect()\` instead of \`throw render()\` if the server can render ${url}`,
-      ),
-    })
+    const err = new Error(`Can't render ${url}`)
+    await onErrorHandler({ err })
   }
 
   // When the normal page threw an error:
