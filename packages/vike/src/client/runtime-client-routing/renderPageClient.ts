@@ -215,12 +215,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
       if (!isFirstRender) {
         if (!pageContextFromRoute.pageId) {
           /*
-          // We don't use the client router to render the 404 page:
+          // We avoid rendering the 404 page on the client-side because we prefer rendering it on the server-side:
           //  - So that the +redirects setting (https://vike.dev/redirects) can be applied.
-          //    - This is the main argument.
-          //    - See also failed CI: https://github.com/vikejs/vike/pull/1871
-          //  - So that server-side error tracking can track 404 links?
-          //    - We do use the client router for rendering the error page, so I don't think this is much of an argument.
           await renderErrorPage({ is404: true })
           */
           await redirectHardOrRenderErrorPage(pageContext)
@@ -359,7 +355,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
     }
   }
 
-  // The client-side router can't render the page
   async function redirectHardOrRenderErrorPage(pageContext: { urlOriginal: string; _urlRewrite?: string }) {
     if (isFullLoadSafe({ isClientSideNavigation })) {
       redirectHard(urlOriginal)
