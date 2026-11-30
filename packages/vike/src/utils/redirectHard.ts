@@ -15,7 +15,7 @@ function isInfiniteReloadLoopSafe(pageContext: {
 }): boolean {
   return (
     pageContext.isClientSideNavigation === true ||
-    pageContext.isPrefetch === true ||
-    !!pageContext.pageContextsAborted?.some((p) => p._pageContextAbort._urlRedirect)
+    !!pageContext.pageContextsAborted?.some((p) => p._pageContextAbort._urlRedirect) ||
+    pageContext.isPrefetch === true
   )
 }
