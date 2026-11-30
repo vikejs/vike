@@ -3,8 +3,8 @@ export function redirectHard(url: string) {
 }
 
 // Whether a fallback can fully load the URL being rendered:
-// - Upon a rendering that isn't a navigation (e.g. hydration), the full load runs the same rendering again => infinite reload loop
-// - A prefetch leaves isClientSideNavigation undefined: its full load is of the link's URL
-export function isFullLoadSafe(pageContext: { isClientSideNavigation?: boolean }): boolean {
-  return pageContext.isClientSideNavigation !== false
+// - Upon a navigation, or a prefetch (the URL is the link's): yes
+// - Otherwise (e.g. hydration): the full load runs the same rendering again => infinite reload loop
+export function isFullLoadSafe(pageContext: { isClientSideNavigation?: boolean; isPrefetch?: true }): boolean {
+  return pageContext.isClientSideNavigation === true || pageContext.isPrefetch === true
 }
