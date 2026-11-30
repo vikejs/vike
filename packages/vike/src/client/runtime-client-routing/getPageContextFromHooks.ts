@@ -23,7 +23,7 @@ import { getPageConfig } from '../../shared-server-client/page-configs/helpers.j
 import { getConfigValueRuntime } from '../../shared-server-client/page-configs/getConfigValueRuntime.js'
 import { assertOnBeforeRenderHookReturn } from '../../shared-server-client/assertOnBeforeRenderHookReturn.js'
 import { execHookGuard } from '../../shared-server-client/route/execHookGuard.js'
-import { AbortRender, isAbortPageContext } from '../../shared-server-client/route/abort.js'
+import { AbortRender, isAbortPageContext, type PageContextAborted } from '../../shared-server-client/route/abort.js'
 import { pageContextInitIsPassedToClient } from '../../shared-server-client/misc/pageContextInitIsPassedToClient.js'
 import { execHook } from '../../shared-server-client/hooks/execHook.js'
 import type { HookName } from '../../types/Config.js'
@@ -297,6 +297,8 @@ async function fetchPageContextFromServer(
     _urlRewrite?: string
     abortSignal: AbortSignal
     isClientSideNavigation?: boolean
+    isPrefetch?: true
+    pageContextsAborted?: PageContextAborted[]
   },
   errorPageInfo?: ErrorPageInfo,
 ) {
