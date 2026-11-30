@@ -14,7 +14,7 @@ import { hasProp } from '../../utils/hasProp.js'
 import { isCallable } from '../../utils/isCallable.js'
 import { isReact } from '../../utils/isReact.js'
 import { objectAssign } from '../../utils/objectAssign.js'
-import { redirectHard } from '../../utils/redirectHard.js'
+import { isFullLoadSafe, redirectHard } from '../../utils/redirectHard.js'
 import { updateType } from '../../utils/updateType.js'
 import { wrapFalsyError } from '../../utils/wrapFalsyError.js'
 import {
@@ -361,11 +361,10 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
   // The client-side router can't render the page
   async function redirectHardOrRenderErrorPage(pageContext: { urlOriginal: string; _urlRewrite?: string }) {
-    if (isClientSideNavigation) {
+    if (isFullLoadSafe({ isClientSideNavigation })) {
       redirectHard(urlOriginal)
       return
     }
-    // Not a navigation: a full load of the URL on screen would run the same `throw render()` again => infinite reload loop
     const url = pageContext._urlRewrite ?? pageContext.urlOriginal
     await onErrorHandler({
       err: getProjectError(
