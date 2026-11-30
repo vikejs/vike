@@ -1,6 +1,5 @@
 export { redirectHard }
 export { redirectHardOrRenderErrorPage }
-export { isInfiniteReloadLoopSafe }
 
 function redirectHard(url: string) {
   window.location.href = url
