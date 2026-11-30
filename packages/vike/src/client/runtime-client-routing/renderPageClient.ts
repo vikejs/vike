@@ -1014,7 +1014,7 @@ async function onErrorFetchingStaticAssets(
   // - New deployment => fully reloading the website is exactly what we want
   // - Connection problem => next page isn't shown => only useful action is to try again with a hard reload
   //   - It's usually better to show the browser's offline page than to leave the user stuck on the old page. (This way, the user knows there's a connection problem instead of wondering whether the website is broken.)
-  if (pageContext.isClientSideNavigation) {
+  if (isFullLoadSafe(pageContext)) {
     return hardReload(pageContext.urlOriginal)
   }
 
