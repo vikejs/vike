@@ -6,7 +6,7 @@ export { createPageContextFromServer_experimentalRSC }
 export type { PageContextBegin }
 export type { PageContextInternalClientAfterRender }
 
-import { assert, assertInfo, assertUsage, assertWarning, getProjectError } from '../../utils/assert.js'
+import { assert, assertInfo, assertUsage, assertWarning } from '../../utils/assert.js'
 import { catchInfiniteLoop } from '../../utils/catchInfiniteLoop.js'
 import { genPromise } from '../../utils/genPromise.js'
 import { getGlobalObject } from '../../utils/getGlobalObject.js'
@@ -14,7 +14,7 @@ import { hasProp } from '../../utils/hasProp.js'
 import { isCallable } from '../../utils/isCallable.js'
 import { isReact } from '../../utils/isReact.js'
 import { objectAssign } from '../../utils/objectAssign.js'
-import { isFullLoadSafe, redirectHard } from '../../utils/redirectHard.js'
+import { isInfiniteReloadLoopSafe, redirectHard } from '../../utils/redirectHard.js'
 import { updateType } from '../../utils/updateType.js'
 import { wrapFalsyError } from '../../utils/wrapFalsyError.js'
 import {
@@ -163,7 +163,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     abortSignal: abortController.signal,
   }
 
-  if (globalObject.clientRoutingIsDisabled && isFullLoadSafe({ isClientSideNavigation })) {
+  if (globalObject.clientRoutingIsDisabled && isInfiniteReloadLoopSafe({ isClientSideNavigation })) {
     redirectHard(urlOriginal)
     return
   }
@@ -234,13 +234,10 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
       if (!isFirstRender) {
         if (!pageContextFromRoute.pageId) {
+          objectAssign(pageContext, { is404: true })
           /*
-          // We don't use the client router to render the 404 page:
-          //  - So that the +redirects setting (https://vike.dev/redirects) can be applied.
-          //    - This is the main argument.
-          //    - See also failed CI: https://github.com/vikejs/vike/pull/1871
-          //  - So that server-side error tracking can track 404 links?
-          //    - We do use the client router for rendering the error page, so I don't think this is much of an argument.
+          // We avoid rendering the 404 page on the client-side, only because we prefer rendering it on the server-side:
+          // - So that the +redirects setting (https://vike.dev/redirects) can be applied
           await renderErrorPage({ is404: true })
           */
           await redirectHardOrRenderErrorPage(pageContext)
@@ -379,18 +376,14 @@ async function renderPageClient(renderArgs: RenderArgs) {
     }
   }
 
-  // The client-side router can't render the page
   async function redirectHardOrRenderErrorPage(pageContext: { urlOriginal: string; _urlRewrite?: string }) {
-    if (isFullLoadSafe({ isClientSideNavigation })) {
+    if (isInfiniteReloadLoopSafe({ isClientSideNavigation, pageContextsAborted })) {
       redirectHard(urlOriginal)
-      return
+    } else {
+      const url = pageContext._urlRewrite ?? pageContext.urlOriginal
+      const err = new Error(`Can't render ${url}`)
+      await onErrorHandler({ err })
     }
-    const url = pageContext._urlRewrite ?? pageContext.urlOriginal
-    await onErrorHandler({
-      err: getProjectError(
-        `The client-side router can't render ${url}: use \`throw redirect()\` instead of \`throw render()\` if the server can render ${url}`,
-      ),
-    })
   }
 
   // When the normal page threw an error:
@@ -564,7 +557,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
           scrollTarget: undefined,
           urlOriginal: urlRedirect,
           overwriteLastHistoryEntry: false,
-          isClientSideNavigation: true, // Also upon hydration: the redirect is a navigation, thus a fallback can fully load urlRedirect
           pageContextsAborted,
         })
       }
@@ -1010,7 +1002,7 @@ async function onErrorFetchingStaticAssets(
   // - New deployment => fully reloading the website is exactly what we want
   // - Connection problem => next page isn't shown => only useful action is to try again with a hard reload
   //   - It's usually better to show the browser's offline page than to leave the user stuck on the old page. (This way, the user knows there's a connection problem instead of wondering whether the website is broken.)
-  if (isFullLoadSafe(pageContext)) {
+  if (isInfiniteReloadLoopSafe(pageContext)) {
     return hardReload(pageContext.urlOriginal)
   }
 

@@ -12,7 +12,7 @@ import { getGlobalObject } from '../../utils/getGlobalObject.js'
 import { hasProp } from '../../utils/hasProp.js'
 import { isObject } from '../../utils/isObject.js'
 import { objectAssign } from '../../utils/objectAssign.js'
-import { isFullLoadSafe, redirectHard } from '../../utils/redirectHard.js'
+import { isInfiniteReloadLoopSafe, redirectHard } from '../../utils/redirectHard.js'
 import { getPageContextSerializedInHtml } from '../shared/getJsonSerializedInHtml.js'
 import { readPageContextJson } from './streamedValues.js'
 import type { PageContextConfig, PageFile } from '../../shared-server-client/getPageFiles.js'
@@ -314,7 +314,7 @@ async function fetchPageContextFromServer(
     // Static host + new deployment: when .pageContext.json doesn't exist because a newer deployment removed the page => static hosts answers 404
     // - The error page's .pageContext.json is also missing when, e.g., a tab runs the bundle of an older deployment that had a server, or the server's build has no error page
     if (response.status === 404) {
-      if (!isFullLoadSafe(pageContext)) {
+      if (!isInfiniteReloadLoopSafe(pageContext)) {
         throw getProjectError(errMsg)
       }
       redirectHard(pageContext.urlOriginal)
