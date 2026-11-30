@@ -38,7 +38,6 @@ const config = {
   discord: discordInvite,
   twitter: '@vike_js',
   bluesky: 'vike.dev',
-  linkedin: 'vikejs',
 
   headings,
   headingsDetached,
