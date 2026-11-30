@@ -14,7 +14,7 @@ import { hasProp } from '../../utils/hasProp.js'
 import { isCallable } from '../../utils/isCallable.js'
 import { isReact } from '../../utils/isReact.js'
 import { objectAssign } from '../../utils/objectAssign.js'
-import { isFullLoadSafe, redirectHard } from '../../utils/redirectHard.js'
+import { isInfiniteReloadLoopSafe, redirectHard } from '../../utils/redirectHard.js'
 import { updateType } from '../../utils/updateType.js'
 import { wrapFalsyError } from '../../utils/wrapFalsyError.js'
 import {
@@ -357,7 +357,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   }
 
   async function redirectHardOrRenderErrorPage(pageContext: { urlOriginal: string; _urlRewrite?: string }) {
-    if (isFullLoadSafe({ isClientSideNavigation })) {
+    if (isInfiniteReloadLoopSafe({ isClientSideNavigation })) {
       redirectHard(urlOriginal)
       return
     }
