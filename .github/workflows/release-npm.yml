@@ -1,12 +1,12 @@
-# Publishes to npm, see https://github.com/brillout/release-me#npm-release
-# - By pushing a release tag, or
-# - by pressing the "Run workflow" button.
+# Publishes to npm
+# - When pushing a release tag to `main`
+# - When pressing the "Run workflow" button
 
-# Security notes (ALWAYS READ THIS):
-# - ONLY RELEASE COMMITS YOU TRUST: review a pull request before commit-releasing it — it runs with npm publish rights for all of this repository's packages.
-# - USERS WITH WRITE ACCESS CAN PUBLISH: only add repository write access to people you trust.
+# Security notes:
+# - ONLY RELEASE COMMITS YOU TRUST (e.g. review a pull request before commit-releasing it): a malicious commit can hijack the GitHub Action and push a malicious stable release
+# - ANYONE WITH WRITE ACCESS CAN PUBLISH TO NPM: only give repository write access to people you trust
 
-# DON'T MODIFY THIS FILE: it's a copy of https://github.com/brillout/release-me/blob/main/.github/workflows/release-npm.yml created and updated by `$ pnpm exec release-me init`.
+# DON'T MODIFY THIS FILE: it's a copy created, updated, and owned by `$ pnpm exec release-me init`
 
 name: Release Npm
 on:
@@ -20,8 +20,8 @@ on:
   # Commit release
   workflow_dispatch:
     inputs:
-      ref: { description: 'Commit to commit-release: SHA, branch, or refs/pull/<number>/head (default: the selected branch). It runs with full npm publish rights: ALWAYS REVIEW a pull request before commit-releasing it. To re-publish a stable release, select its tag in "Use workflow from" instead.' }
-      package: { description: 'Package (commit-release only, default: all)' }
+      commit_release__commit_ref: { description: 'The commit you want to commit-release: SHA, branch, or refs/pull/<number>/head (default: the selected branch). To re-publish a stable release: leave this field empty and select the release tag in "Use workflow from" instead. ⚠️  ALWAYS REVIEW (e.g. the PR you want to commit-release): a malicious commit can hijack the GitHub Action and push a malicious stable release.' }
+      commit_release__package_name: { description: 'The name of the package you want to commit-release (only for commit-release, default: all)' }
 
 jobs:
   publish:
@@ -30,20 +30,20 @@ jobs:
       contents: read
       id-token: write
     steps:
-      # Checks out the released commit
-      - uses: actions/checkout@v7
-        with:
-          # Empty: the pushed tag, or the commit of "Use workflow from"
-          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@v7
         with:
-          # Node.js 26 bundles npm >= 11.5.1, which trusted publishing requires
-          node-version: 26
+          node-version: lts/*
+      - uses: actions/checkout@v7
+        with:
+          # Checks out the commit to be released:
+          # - The input `commit_release__commit_ref`, if set
+          # - Otherwise: the pushed tag, or the commit of "Use workflow from"
+          ref: ${{ inputs.commit_release__commit_ref }}
       - uses: pnpm/action-setup@v6
-      - run: pnpm install
-      - run: pnpm exec release-me ci-publish
+      - run: pnpm install --ignore-scripts
+      - run: pnpm exec release-me workflow-release-npm
         env:
-          # - Stable release: the release tag (pushed, or selected in "Use workflow from" with an empty input `ref`)
+          # - Stable release: the release tag (pushed, or selected in "Use workflow from" with an empty input `commit_release__commit_ref`)
           # - Commit release: empty
-          RELEASE_TAG: ${{ github.ref_type == 'tag' && !inputs.ref && github.ref_name || '' }}
-          SELECTED_PACKAGE: ${{ inputs.package }}
+          RELEASE_TAG: ${{ github.ref_type == 'tag' && !inputs.commit_release__commit_ref && github.ref_name || '' }}
+          COMMIT_RELEASE__PACKAGE_NAME: ${{ inputs.commit_release__package_name }}
