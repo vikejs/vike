@@ -933,7 +933,7 @@ async function loadPageConfigsLazyClientSideAndExecHook<
 }
 async function onErrorFetchingStaticAssets(
   err: unknown,
-  pageContext: { urlOriginal: string; isClientSideNavigation?: boolean },
+  pageContext: { urlOriginal: string; isClientSideNavigation?: boolean; pageContextsAborted?: PageContextAborted[] },
 ): Promise<boolean> {
   if (import.meta.env.DEV) return false
   if (!isErrorFetchingStaticAssets(err)) return false // Syntax error in user file
