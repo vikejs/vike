@@ -65,7 +65,7 @@ function getPageContextPrefetched(
   if (!prefetchSettings.pageContext) return null
   const key = getCacheKey(pageContext.urlPathname)
   const found = globalObject.prefetchedPageContexts[key]
-  if (!found || found.result.isStaticHost404 || isExpired(found)) return null
+  if (!found || found.result.isNonJson404 || isExpired(found)) return null
   const pageContextPrefetched = found.result.pageContextFromHooksServer
   /* TO-DO/pageContext-prefetch: make it work for when resultMaxAge is Infinity.
   // We discard the prefetched pageContext whenever we use it, so that the user always sees fresh data upon naivgating.
