@@ -118,6 +118,13 @@ type RenderArgs = {
   externalError?: { err: unknown } // An error thrown outside of Vike's hooks, passed to handleExternalError()
 }
 async function renderPageClient(renderArgs: RenderArgs) {
+  const { externalError } = renderArgs
+  const { previousPageContext } = globalObject // The page that threw externalError.err
+  const isHandedOver = await renderPageClient_(renderArgs)
+  // Not handed over to onErrorHandler() (which logs it) => logged here, whichever early return dropped it
+  if (externalError && !isHandedOver) logErrorClient(externalError.err, previousPageContext?.abortSignal)
+}
+async function renderPageClient_(renderArgs: RenderArgs) {
   catchInfiniteLoop('renderPageClient()')
 
   const {
@@ -142,7 +149,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
         // A newer rendering is already replacing the page that threw
         previousPageContext.abortSignal.aborted)
     ) {
-      logErrorClient(externalError.err, previousPageContext.abortSignal)
       return
     }
   }
@@ -171,14 +177,14 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // Await hydration (unless +hydrationCanBeAborted)
   if (!isFirstRender) {
     await globalObject.hydrationAwaitPromise
-    if (abortIfOutdated()) {
-      if (externalError) logErrorClient(externalError.err, abortController.signal)
-      return
-    }
+    if (abortIfOutdated()) return
   }
   const { previousPageContext } = globalObject
 
-  if (externalError) return await onErrorHandler(externalError)
+  if (externalError) {
+    await onErrorHandler(externalError)
+    return true
+  }
   return await renderPageNominal()
 
   async function renderPageNominal() {
