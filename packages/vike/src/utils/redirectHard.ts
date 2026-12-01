@@ -4,8 +4,20 @@ export { isInfiniteReloadLoopSafe }
 // TODO/ai: use it
 export type { PageContextRedirectHardOrRenderErrorPage }
 
+import { removeHash } from './removeHash.js'
+
 function redirectHard(url: string) {
-  window.location.href = url
+  const { href } = new URL(url, window.location.href)
+  if (
+    // Only the #hash differs => assigning location.href only triggers a hash navigation, which doesn't load a new document
+    href.includes('#') &&
+    removeHash(href) === removeHash(window.location.href)
+  ) {
+    if (href !== window.location.href) window.history.pushState(null, '', href)
+    window.location.reload()
+  } else {
+    window.location.href = url
+  }
 }
 
 type PageContextRedirectHardOrRenderErrorPage = {
