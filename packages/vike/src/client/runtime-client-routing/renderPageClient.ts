@@ -115,7 +115,7 @@ type RenderArgs = {
   doNotReRenderIfSamePage?: boolean
   isClientSideNavigation?: boolean
   pageContextInitClient?: Record<string, unknown>
-  externalError?: { err: unknown }
+  externalError?: { err: unknown } // An error thrown outside of Vike's hooks, passed to handleExternalError()
 }
 async function renderPageClient(renderArgs: RenderArgs) {
   catchInfiniteLoop('renderPageClient()')
