@@ -1,13 +1,31 @@
 export { redirectHard }
+export { redirectHardOrRenderErrorPage }
 export { isInfiniteReloadLoopSafe }
 
 function redirectHard(url: string) {
   window.location.href = url
 }
 
-// Whether the URL can be fully reloaded without triggering an infinite reload loop:
-// - Upon a navigation, a prefetch, or after a `throw redirect('/some-url')` (the reload loads /some-url): yes
-// - Otherwise (e.g. hydration): a reload will likely run the same rendering again => infinite reload loop
+async function redirectHardOrRenderErrorPage(
+  pageContext: {
+    urlOriginal: string
+    _urlRewrite?: string
+    isClientSideNavigation?: boolean
+    pageContextsAborted?: { _pageContextAbort: { _urlRedirect?: unknown } }[]
+  },
+  onError: (err: unknown) => Promise<void>,
+) {
+  if (isInfiniteReloadLoopSafe(pageContext)) {
+    redirectHard(pageContext.urlOriginal)
+  } else {
+    const url = pageContext._urlRewrite ?? pageContext.urlOriginal
+    const err = new Error(`Can't render ${url}`)
+    await onError(err)
+  }
+}
+
+// Whether the URL can be fully reloaded without triggering an infinite reload loop
+// - E.g. fully reloading a hydration will likely re-run the same rendering => infinite reload loop
 function isInfiniteReloadLoopSafe(pageContext: {
   isClientSideNavigation?: boolean
   isPrefetch?: true
@@ -15,7 +33,7 @@ function isInfiniteReloadLoopSafe(pageContext: {
 }): boolean {
   return (
     pageContext.isClientSideNavigation === true ||
-    pageContext.isPrefetch === true ||
-    !!pageContext.pageContextsAborted?.some((p) => p._pageContextAbort._urlRedirect)
+    !!pageContext.pageContextsAborted?.some((p) => p._pageContextAbort._urlRedirect) ||
+    pageContext.isPrefetch === true
   )
 }
