@@ -147,10 +147,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     abortSignal: abortController.signal,
   }
 
-  if (
-    globalObject.clientRoutingIsDisabled &&
-    isInfiniteReloadLoopSafe({ isClientSideNavigation, pageContextsAborted })
-  ) {
+  if (globalObject.clientRoutingIsDisabled && isClientSideNavigation) {
     redirectHard(urlOriginal)
     return
   }
@@ -353,6 +350,15 @@ async function renderPageClient(renderArgs: RenderArgs) {
       }
       if (abortIfOutdated()) return
       updateType(pageContext, pageContextFromHooksClient)
+
+      // A redirect upon hydration is loaded as a document only after the whole redirect chain ran here, so that a redirect leading back is caught by the infinite loop check of addNewPageContextAborted()
+      if (
+        globalObject.clientRoutingIsDisabled &&
+        isInfiniteReloadLoopSafe({ isClientSideNavigation, pageContextsAborted })
+      ) {
+        redirectHard(urlOriginal)
+        return
+      }
 
       return await renderPageView(pageContext)
     }
