@@ -80,9 +80,9 @@ type PageContextFromHooksServer = { _hasPageContextFromServer: boolean }
 async function getPageContextFromHooksServer(
   pageContext: { pageId: string; abortSignal: AbortSignal } & PageContextCreatedClient,
 ): Promise<
-  | { is404ServerSideRouted: true }
+  | { isStaticHost404: true }
   | {
-      is404ServerSideRouted?: undefined
+      isStaticHost404?: undefined
       pageContextFromHooksServer: PageContextFromHooksServer
     }
 > {
@@ -98,7 +98,7 @@ async function getPageContextFromHooksServer(
     await hasPageContextServer(pageContext)
   ) {
     const res = await fetchPageContextFromServer(pageContext)
-    if (res.is404ServerSideRouted) return res
+    if (res.isStaticHost404) return res
     objectAssign(pageContextFromHooksServer, res.pageContextFromServer)
   }
 
@@ -262,7 +262,7 @@ async function getPageContextFromHooksServer_errorPage(
     abortReason?: unknown
   } & PageContextCreatedClient,
   err: unknown,
-): Promise<(PageContextFromHooksServer & { is404ServerSideRouted?: undefined }) | { is404ServerSideRouted: true }> {
+): Promise<(PageContextFromHooksServer & { isStaticHost404?: undefined }) | { isStaticHost404: true }> {
   if (
     !globalThis.__VIKE__FETCH_PAGE_CONTEXT_OF_ERROR_PAGE_FROM_SERVER // Save client-side KBs
   ) {
@@ -278,7 +278,7 @@ async function getPageContextFromHooksServer_errorPage(
   const { abortStatusCode, abortReason } = pageContext
   const res = await fetchPageContextFromServer(pageContext, { abortStatusCode, abortReason })
 
-  if (res.is404ServerSideRouted) return res
+  if (res.isStaticHost404) return res
   const { pageContextFromServer } = res
 
   // This assert() might fail: https://github.com/vikejs/vike/pull/3636#issuecomment-6563275899
@@ -317,13 +317,12 @@ async function fetchPageContextFromServer(
     // - The error page's .pageContext.json is also missing when, e.g., a tab runs the bundle of an older deployment that had a server, or the server's build has no error page
     if (response.status === 404) {
       // Prefetch => don't redirect: hovering a link shouldn't navigate the user to it
-      // TODO/after-merge rename is404ServerSideRouted (a prefetch also returns it, without a full page load)
-      if (pageContext.isPrefetch) return { is404ServerSideRouted: true as const }
+      if (pageContext.isPrefetch) return { isStaticHost404: true as const }
       if (!isInfiniteReloadLoopSafe(pageContext)) {
         throw getProjectError(errMsg)
       }
       redirectHard(pageContext.urlOriginal)
-      return { is404ServerSideRouted: true as const }
+      return { isStaticHost404: true as const }
     }
     assertUsage(
       false,
