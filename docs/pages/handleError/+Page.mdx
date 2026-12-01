@@ -6,7 +6,7 @@ import { ConfigSpec } from '../../components'
   global={null}
 />
 
-The `handleError()` function lets Vike handle a value thrown outside of Vike's hooks, as if a hook threw it. An error shows the <Link href="/error-page">error page</Link> at the current URL, without adding a browser history entry.
+The `handleError()` function lets Vike handle a value thrown outside of Vike's hooks, as if a hook threw it. If an <Link href="/error-page">error page</Link> is defined, Vike tries to show it at the current URL without adding a browser history entry. If none is defined, the promise rejects.
 
 > `handleError()` works only with <Link href="/client-routing">Client Routing</Link>.
 
@@ -31,7 +31,7 @@ function onRenderClient(pageContext) {
 
 // React calls it only when no error boundary caught the error
 function onUncaughtError(err: unknown) {
-  handleError(err)
+  handleError(err).catch((recoveryError) => console.error(recoveryError))
 }
 ```
 

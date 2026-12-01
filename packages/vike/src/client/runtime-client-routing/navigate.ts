@@ -50,7 +50,7 @@ async function reload(): Promise<void> {
   await navigate(getCurrentUrl())
 }
 
-/** Let Vike handle an error thrown outside of Vike's hooks, as if a hook threw it: Vike renders the error page, or follows `throw render()` and `throw redirect()`.
+/** Let Vike handle an error thrown outside of Vike's hooks, as if a hook threw it: Vike tries to render the error page, or follows `throw render()` and `throw redirect()`.
  *
  * https://vike.dev/handleError
  *
