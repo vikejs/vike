@@ -4,6 +4,8 @@ export { isInfiniteReloadLoopSafe }
 // TODO/ai: use it
 export type { PageContextRedirectHardOrRenderErrorPage }
 
+import { assert } from './assert.js'
+
 function redirectHard(url: string) {
   window.location.href = url
 }
@@ -31,8 +33,10 @@ async function redirectHardOrRenderErrorPage(
 // - E.g. fully reloading a hydration will likely re-run the same rendering => infinite reload loop
 function isInfiniteReloadLoopSafe(pageContext: {
   isClientSideNavigation?: boolean
+  isPrefetch?: true
   pageContextsAborted?: { _pageContextAbort: { _urlRedirect?: unknown } }[]
 }): boolean {
+  assert(!pageContext.isPrefetch)
   // TODO/ai: add comment for each condition explaining it
   return (
     pageContext.isClientSideNavigation === true ||
