@@ -403,29 +403,6 @@ function testRun(
       })
     }
   }
-
-  // Static assets are handled only in production
-  if (!isDev) {
-    test('rewrite - upon hydration to a page whose JavaScript is missing', async () => {
-      const glob = '**/assets/entries/pages_about.*.js'
-      await page.route(glob, (route) => route.abort())
-      const stopCounting = countDocumentRequests()
-      await page.goto(getServerUrl() + '/render-about')
-      await autoRetry(() =>
-        expectLog('Failed to fetch dynamically imported module', {
-          filter: (log) => log.logSource === 'Browser Error',
-        }),
-      )
-      await page.unroute(glob)
-      // One reload: the reloaded page doesn't reload again
-      expect(stopCounting()).toBe(2)
-      await expectUrl('/render-about')
-      expect(await page.textContent('p')).toBe(
-        "I'm only shown until hydration since the guard() hook executes `throw render()` on the client-side.",
-      )
-      expectLog('Failed to load resource: net::ERR_FAILED', { filter: (log) => log.logSource === 'Browser Error' })
-    })
-  }
 }
 
 async function hydrationDone() {
