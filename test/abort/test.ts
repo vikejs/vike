@@ -226,10 +226,58 @@ function testRun(
     await testCounter(1)
     await ensureWasClientSideRouted('/pages/index')
   })
+
+  // /assets/entries/ only exists in production
+  if (!isDev) {
+    test('Server Routing fallback - reload() with #hash', async () => {
+      await page.goto(getServerUrl() + '/full-reload#some-hash')
+      await failPrefetch()
+      const documentRequests = await countDocumentRequests(async () => {
+        await page.click('button#reload')
+        // Counter is back at 0 => new document
+        await testCounter()
+      })
+      expect(documentRequests).toBe(1)
+      await expectUrl('/full-reload#some-hash')
+    })
+
+    test('Server Routing fallback - navigate() to the same URL with another #hash', async () => {
+      await page.goto(getServerUrl() + '/full-reload')
+      await failPrefetch()
+      const documentRequests = await countDocumentRequests(async () => {
+        await page.click('button#navigate')
+        await testCounter()
+      })
+      expect(documentRequests).toBe(1)
+      await expectUrl('/full-reload#other')
+    })
+  }
 }
 
 async function hydrationDone() {
   await testCounter()
+}
+
+// The JavaScript of /about fails to fetch => Vike falls back to Server Routing
+async function failPrefetch() {
+  await hydrationDone()
+  const pageAboutJs = '**/assets/entries/pages_about.*.js'
+  await page.route(pageAboutJs, (route) => route.abort())
+  await page.click('button#prefetch')
+  await page.waitForFunction(() => (window as any).prefetchDone)
+  await page.unroute(pageAboutJs)
+  expectLog('Failed to load resource: net::ERR_FAILED', { filter: (log) => log.logSource === 'Browser Error' })
+}
+
+async function countDocumentRequests(action: () => Promise<void>) {
+  let count = 0
+  const onRequest = (request: { isNavigationRequest(): boolean }) => {
+    if (request.isNavigationRequest()) count++
+  }
+  page.on('request', onRequest)
+  await action()
+  page.off('request', onRequest)
+  return count
 }
 
 // Click on Cancel (or OK) of the next window.confirm() dialog
