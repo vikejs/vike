@@ -147,7 +147,10 @@ async function renderPageClient(renderArgs: RenderArgs) {
     abortSignal: abortController.signal,
   }
 
-  if (globalObject.clientRoutingIsDisabled) {
+  if (
+    globalObject.clientRoutingIsDisabled &&
+    isInfiniteReloadLoopSafe({ isClientSideNavigation, pageContextsAborted })
+  ) {
     redirectHard(urlOriginal)
     return
   }
