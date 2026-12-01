@@ -137,7 +137,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     const pageShown = globalObject.previousPageContext
     if (
       pageShown &&
-      // The error page itself threw => rendering the error page again could loop
+      // The error page itself threw => rendering the error page again can lead to infinite loop
       (isErrorPage(pageShown.pageId, pageShown._globalContext._pageConfigs) ||
         // A newer rendering is already replacing the page that threw
         pageShown.abortSignal.aborted)
