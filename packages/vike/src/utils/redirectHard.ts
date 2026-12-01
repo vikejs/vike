@@ -31,13 +31,11 @@ async function redirectHardOrRenderErrorPage(
 // - E.g. fully reloading a hydration will likely re-run the same rendering => infinite reload loop
 function isInfiniteReloadLoopSafe(pageContext: {
   isClientSideNavigation?: boolean
-  isPrefetch?: true
   pageContextsAborted?: { _pageContextAbort: { _urlRedirect?: unknown } }[]
 }): boolean {
   // TODO/ai: add comment for each condition explaining it
   return (
     pageContext.isClientSideNavigation === true ||
-    !!pageContext.pageContextsAborted?.some((p) => p._pageContextAbort._urlRedirect) ||
-    pageContext.isPrefetch === true
+    !!pageContext.pageContextsAborted?.some((p) => p._pageContextAbort._urlRedirect)
   )
 }
