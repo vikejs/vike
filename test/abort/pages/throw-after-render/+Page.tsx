@@ -54,7 +54,5 @@ function getThrown(abortSignal: AbortSignal) {
   if (location.search === '?render-url') return render('/does-not-exist')
   if (location.search === '?render-about') return render('/about')
   if (location.search === '?redirect-html-only') return redirect('/html-only')
-  if (location.search === '?redirect') return redirect('/')
-  if (location.search === '?render-redirect') return render('/redirect') // The guard of /redirect redirects to /
   return new Error('Thrown after render')
 }

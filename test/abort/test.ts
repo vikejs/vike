@@ -355,16 +355,6 @@ function testRun(
       })
     }
 
-    test('handleExternalError() - `throw redirect()` is a client-side navigation', async () => {
-      for (const search of ['?redirect', '?render-redirect']) {
-        await page.goto(url + search)
-        await expectUrl('/')
-        await autoRetry(async () => {
-          expect(await page.textContent('#isClientSideNavigation')).toBe('true')
-        })
-      }
-    })
-
     test("handleExternalError() - `throw redirect('/some-url')` can hard load a page the client can't render", async () => {
       await page.goto(url + '?redirect-html-only')
       await expectUrl('/html-only')

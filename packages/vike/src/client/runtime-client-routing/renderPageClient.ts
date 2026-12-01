@@ -547,7 +547,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
           scrollTarget: undefined,
           urlOriginal: urlRedirect,
           overwriteLastHistoryEntry: false,
-          isClientSideNavigation: isClientSideNavigation || !!globalObject.previousPageContext, // A page is shown => the redirect navigates away from it
           pageContextsAborted,
         })
       }
