@@ -116,7 +116,7 @@ type RenderArgs = {
   doNotReRenderIfSamePage?: boolean
   isClientSideNavigation?: boolean
   pageContextInitClient?: Record<string, unknown>
-  externalError?: { err: unknown; isHandedOver: boolean } // An error thrown outside of Vike's hooks, passed to handleExternalError()
+  errExternalInfo?: { err: unknown; isHandled: boolean } // An error thrown outside of Vike's hooks, passed to handleExternalError()
 }
 async function renderPageClient(renderArgs: RenderArgs) {
   catchInfiniteLoop('renderPageClient()')
@@ -130,11 +130,11 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isClientSideNavigation = true,
     pageContextInitClient,
     pageContextsAborted = [],
-    externalError,
+    errExternalInfo,
   } = renderArgs
   let { scrollTarget } = renderArgs
 
-  if (externalError) {
+  if (errExternalInfo) {
     const { previousPageContext } = globalObject
     if (
       previousPageContext &&
@@ -175,9 +175,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
   }
   const { previousPageContext } = globalObject
 
-  if (externalError) {
-    externalError.isHandedOver = true
-    await onErrorHandler(externalError)
+  if (errExternalInfo) {
+    await onErrorHandler(errExternalInfo)
     return
   }
   return await renderPageNominal()
@@ -380,7 +379,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // - Can be a URL rewrite upon `throw render('/some-url')`
   // - Can be rendering the error page
   // - Can be rendering Vike's generic error page (if no error page is defined, or if the error page throws an error)
-  async function onErrorHandler(args: { err: unknown }) {
+  async function onErrorHandler(args: { err: unknown; isHandled?: boolean }) {
+    args.isHandled = true
     const err = wrapFalsyError(args.err) // A user hook can `throw null`
     assert(err)
 
@@ -526,7 +526,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (pageContextAbort._urlRewrite) {
       await renderPageClient({
         ...renderArgs,
-        externalError: undefined,
+        errExternalInfo: undefined,
         scrollTarget: undefined,
         pageContextsAborted,
       })
@@ -543,7 +543,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       } else {
         await renderPageClient({
           ...renderArgs,
-          externalError: undefined,
+          errExternalInfo: undefined,
           scrollTarget: undefined,
           urlOriginal: urlRedirect,
           overwriteLastHistoryEntry: false,

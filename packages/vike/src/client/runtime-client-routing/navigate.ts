@@ -55,17 +55,18 @@ async function reload(): Promise<void> {
  *
  * https://vike.dev/handleExternalError
  *
- * @param err - The thrown value, e.g. the error of a UI component that threw after its page rendered.
+ * @param errExternal - The thrown value, e.g. the error of a UI component that threw after its page rendered.
  */
-async function handleExternalError(err: unknown): Promise<void> {
+async function handleExternalError(errExternal: unknown): Promise<void> {
   initClientRouter()
-  const abortSignal = getPreviousPageContextAbortSignal() // Of the page that threw `err`
-  const externalError = { err, isHandedOver: false }
+  // To skip logging an error caused by firing the throwing page's pageContext.abortSignal (e.g. its fetch() rejecting once the user navigates away)
+  const abortSignal = getPreviousPageContextAbortSignal()
+  const errExternalInfo = { err: errExternal, isHandled: false }
   await renderPageClient({
     scrollTarget: { preserveScroll: false },
-    externalError,
+    errExternalInfo,
     isClientSideNavigation: false, // Nothing navigated
   })
-  // Not handed over to onErrorHandler() (which logs it) => logged here, whichever early return of renderPageClient() dropped it
-  if (!externalError.isHandedOver) logErrorClient(err, abortSignal)
+  // Not handled by onErrorHandler() (which logs it) => logged here, whichever early return of renderPageClient() dropped it
+  if (!errExternalInfo.isHandled) logErrorClient(errExternal, abortSignal)
 }
