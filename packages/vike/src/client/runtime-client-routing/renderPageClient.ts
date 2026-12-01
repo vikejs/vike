@@ -15,7 +15,12 @@ import { hasProp } from '../../utils/hasProp.js'
 import { isCallable } from '../../utils/isCallable.js'
 import { isReact } from '../../utils/isReact.js'
 import { objectAssign } from '../../utils/objectAssign.js'
-import { isInfiniteReloadLoopSafe, redirectHard, redirectHardOrRenderErrorPage } from '../../utils/redirectHard.js'
+import {
+  isInfiniteReloadLoopSafe,
+  redirectHard,
+  redirectHardOrRenderErrorPage,
+  type PageContextRedirectHardOrRenderErrorPage,
+} from '../../utils/redirectHard.js'
 import { updateType } from '../../utils/updateType.js'
 import { wrapFalsyError } from '../../utils/wrapFalsyError.js'
 import {
@@ -346,7 +351,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       } else {
         try {
           const result = await getPageContextFromHooksServer(pageContext)
-          if (result.is404ServerSideRouted) return
+          if (result.isStaticHost404) return
           pageContextFromHooksServer = result.pageContextFromHooksServer
           // TO-DO/pageContext-prefetch: remove or change, because this only makes sense for a pre-rendered page
           populatePageContextPrefetchCache(pageContext, result)
@@ -478,7 +483,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     let pageContextFromHooksServer: PageContextFromHooksServer
     try {
       const result = await getPageContextFromHooksServer_errorPage(pageContext, args.err)
-      if (result.is404ServerSideRouted) return
+      if (result.isStaticHost404) return
       pageContextFromHooksServer = result
     } catch (err: unknown) {
       onError(err)
@@ -949,7 +954,7 @@ async function loadPageConfigsLazyClientSideAndExecHook<
 }
 async function onErrorFetchingStaticAssets(
   err: unknown,
-  pageContext: { urlOriginal: string; isClientSideNavigation?: boolean; pageContextsAborted?: PageContextAborted[] },
+  pageContext: PageContextRedirectHardOrRenderErrorPage & { urlOriginal: string },
 ): Promise<boolean> {
   if (import.meta.env.DEV) return false
   if (!isErrorFetchingStaticAssets(err)) return false // Syntax error in user file

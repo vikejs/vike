@@ -12,7 +12,11 @@ import { getGlobalObject } from '../../utils/getGlobalObject.js'
 import { hasProp } from '../../utils/hasProp.js'
 import { isObject } from '../../utils/isObject.js'
 import { objectAssign } from '../../utils/objectAssign.js'
-import { isInfiniteReloadLoopSafe, redirectHard } from '../../utils/redirectHard.js'
+import {
+  isInfiniteReloadLoopSafe,
+  redirectHard,
+  type PageContextRedirectHardOrRenderErrorPage,
+} from '../../utils/redirectHard.js'
 import { getPageContextSerializedInHtml } from '../shared/getJsonSerializedInHtml.js'
 import { readPageContextJson } from './streamedValues.js'
 import type { PageContextConfig, PageFile } from '../../shared-server-client/getPageFiles.js'
@@ -23,7 +27,7 @@ import { getPageConfig } from '../../shared-server-client/page-configs/helpers.j
 import { getConfigValueRuntime } from '../../shared-server-client/page-configs/getConfigValueRuntime.js'
 import { assertOnBeforeRenderHookReturn } from '../../shared-server-client/assertOnBeforeRenderHookReturn.js'
 import { execHookGuard } from '../../shared-server-client/route/execHookGuard.js'
-import { AbortRender, isAbortPageContext, type PageContextAborted } from '../../shared-server-client/route/abort.js'
+import { AbortRender, isAbortPageContext } from '../../shared-server-client/route/abort.js'
 import { pageContextInitIsPassedToClient } from '../../shared-server-client/misc/pageContextInitIsPassedToClient.js'
 import { execHook } from '../../shared-server-client/hooks/execHook.js'
 import type { HookName } from '../../types/Config.js'
@@ -80,9 +84,9 @@ type PageContextFromHooksServer = { _hasPageContextFromServer: boolean }
 async function getPageContextFromHooksServer(
   pageContext: { pageId: string; abortSignal: AbortSignal } & PageContextCreatedClient,
 ): Promise<
-  | { is404ServerSideRouted: true }
+  | { isStaticHost404: true }
   | {
-      is404ServerSideRouted?: undefined
+      isStaticHost404?: undefined
       pageContextFromHooksServer: PageContextFromHooksServer
     }
 > {
@@ -98,7 +102,7 @@ async function getPageContextFromHooksServer(
     await hasPageContextServer(pageContext)
   ) {
     const res = await fetchPageContextFromServer(pageContext)
-    if (res.is404ServerSideRouted) return res
+    if (res.isStaticHost404) return res
     objectAssign(pageContextFromHooksServer, res.pageContextFromServer)
   }
 
@@ -257,12 +261,11 @@ async function getPageContextFromHooksServer_errorPage(
   pageContext: {
     pageId: string
     abortSignal: AbortSignal
-    isClientSideNavigation: boolean
     abortStatusCode?: number
     abortReason?: unknown
   } & PageContextCreatedClient,
   err: unknown,
-): Promise<(PageContextFromHooksServer & { is404ServerSideRouted?: undefined }) | { is404ServerSideRouted: true }> {
+): Promise<(PageContextFromHooksServer & { isStaticHost404?: undefined }) | { isStaticHost404: true }> {
   if (
     !globalThis.__VIKE__FETCH_PAGE_CONTEXT_OF_ERROR_PAGE_FROM_SERVER // Save client-side KBs
   ) {
@@ -278,7 +281,7 @@ async function getPageContextFromHooksServer_errorPage(
   const { abortStatusCode, abortReason } = pageContext
   const res = await fetchPageContextFromServer(pageContext, { abortStatusCode, abortReason })
 
-  if (res.is404ServerSideRouted) return res
+  if (res.isStaticHost404) return res
   const { pageContextFromServer } = res
 
   // This assert() might fail: https://github.com/vikejs/vike/pull/3636#issuecomment-6563275899
@@ -292,13 +295,11 @@ async function getPageContextFromHooksServer_errorPage(
 }
 
 async function fetchPageContextFromServer(
-  pageContext: {
+  pageContext: PageContextRedirectHardOrRenderErrorPage & {
     urlOriginal: string
     _urlRewrite?: string
     abortSignal: AbortSignal
-    isClientSideNavigation?: boolean
     isPrefetch?: true
-    pageContextsAborted?: PageContextAborted[]
   },
   errorPageInfo?: ErrorPageInfo,
 ) {
@@ -316,11 +317,11 @@ async function fetchPageContextFromServer(
     // Static host + new deployment: when .pageContext.json doesn't exist because a newer deployment removed the page => static hosts answers 404
     // - The error page's .pageContext.json is also missing when, e.g., a tab runs the bundle of an older deployment that had a server, or the server's build has no error page
     if (response.status === 404) {
-      if (!isInfiniteReloadLoopSafe(pageContext)) {
-        throw getProjectError(errMsg)
-      }
+      // Prefetch => don't redirectHard() since hovering a link shouldn't navigate the user to it
+      if (pageContext.isPrefetch) return { isStaticHost404: true as const }
+      if (!isInfiniteReloadLoopSafe(pageContext)) throw getProjectError(errMsg)
       redirectHard(pageContext.urlOriginal)
-      return { is404ServerSideRouted: true as const }
+      return { isStaticHost404: true as const }
     }
     assertUsage(
       false,
