@@ -14,7 +14,12 @@ import { hasProp } from '../../utils/hasProp.js'
 import { isCallable } from '../../utils/isCallable.js'
 import { isReact } from '../../utils/isReact.js'
 import { objectAssign } from '../../utils/objectAssign.js'
-import { isInfiniteReloadLoopSafe, redirectHard, redirectHardOrRenderErrorPage } from '../../utils/redirectHard.js'
+import {
+  isInfiniteReloadLoopSafe,
+  redirectHard,
+  redirectHardOrRenderErrorPage,
+  type PageContextRedirectHardOrRenderErrorPage,
+} from '../../utils/redirectHard.js'
 import { updateType } from '../../utils/updateType.js'
 import { wrapFalsyError } from '../../utils/wrapFalsyError.js'
 import {
@@ -922,7 +927,7 @@ async function loadPageConfigsLazyClientSideAndExecHook<
 }
 async function onErrorFetchingStaticAssets(
   err: unknown,
-  pageContext: { urlOriginal: string; isClientSideNavigation?: boolean; pageContextsAborted?: PageContextAborted[] },
+  pageContext: PageContextRedirectHardOrRenderErrorPage & { urlOriginal: string },
 ): Promise<boolean> {
   if (import.meta.env.DEV) return false
   if (!isErrorFetchingStaticAssets(err)) return false // Syntax error in user file
