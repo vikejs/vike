@@ -134,15 +134,15 @@ async function renderPageClient(renderArgs: RenderArgs) {
   let { scrollTarget } = renderArgs
 
   if (thrown) {
-    const pageShown = globalObject.previousPageContext
+    const { previousPageContext } = globalObject
     if (
-      pageShown &&
+      previousPageContext &&
       // The error page itself threw => rendering the error page again can lead to infinite loop
-      (isErrorPage(pageShown.pageId, pageShown._globalContext._pageConfigs) ||
+      (isErrorPage(previousPageContext.pageId, previousPageContext._globalContext._pageConfigs) ||
         // A newer rendering is already replacing the page that threw
-        pageShown.abortSignal.aborted)
+        previousPageContext.abortSignal.aborted)
     ) {
-      logErrorClient(thrown.err, pageShown.abortSignal)
+      logErrorClient(thrown.err, previousPageContext.abortSignal)
       return
     }
   }
