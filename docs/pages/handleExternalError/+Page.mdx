@@ -55,7 +55,7 @@ If no error page is defined, `handleExternalError()` rejects for an error or `re
 
 > If the error page itself threw, or a navigation is already replacing the page that threw, Vike only logs the error.
 
-> Vike reloads the page only when a `redirect()` points to it, or at most once when JavaScript it needs fails to load (e.g. after a new deployment). If the JavaScript still can't load, `handleExternalError()` rejects with the loading error, except on a page with no content, where Vike logs it instead.
+> Vike reloads the page when a `redirect()` points to it, or when JavaScript fails to load (e.g. after a new deployment). If the JavaScript still can't load, `handleExternalError()` rejects with the loading error, except on a page with no content, where Vike logs it instead.
 
 
 ## See also
