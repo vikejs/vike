@@ -1,18 +1,21 @@
 export { redirectHard }
 export { redirectHardOrRenderErrorPage }
 export { isInfiniteReloadLoopSafe }
+// TODO/ai: use it
+export type { PageContextRedirectHardOrRenderErrorPage }
 
 function redirectHard(url: string) {
   window.location.href = url
 }
 
+type PageContextRedirectHardOrRenderErrorPage = {
+  urlOriginal: string
+  _urlRewrite?: string
+  isClientSideNavigation?: boolean
+  pageContextsAborted?: { _pageContextAbort: { _urlRedirect?: unknown } }[]
+}
 async function redirectHardOrRenderErrorPage(
-  pageContext: {
-    urlOriginal: string
-    _urlRewrite?: string
-    isClientSideNavigation?: boolean
-    pageContextsAborted?: { _pageContextAbort: { _urlRedirect?: unknown } }[]
-  },
+  pageContext: PageContextRedirectHardOrRenderErrorPage,
   onError: (err: unknown) => Promise<void>,
 ) {
   if (isInfiniteReloadLoopSafe(pageContext)) {
@@ -31,6 +34,7 @@ function isInfiniteReloadLoopSafe(pageContext: {
   isPrefetch?: true
   pageContextsAborted?: { _pageContextAbort: { _urlRedirect?: unknown } }[]
 }): boolean {
+  // TODO/ai: add comment for each condition explaining it
   return (
     pageContext.isClientSideNavigation === true ||
     !!pageContext.pageContextsAborted?.some((p) => p._pageContextAbort._urlRedirect) ||
