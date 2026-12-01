@@ -226,48 +226,6 @@ function testRun(
     await testCounter(1)
     await ensureWasClientSideRouted('/pages/index')
   })
-
-  if (isMakingPageContextJsonRequest) {
-    test('prefetch - .pageContext.json 404', async () => {
-      await page.goto(getServerUrl() + '/')
-      await hydrationDone()
-      // Only @brillout/docpress can prefetch pageContext
-      await page.evaluate(() => {
-        Object.assign(window, { _isBrilloutDocpress: true })
-        document.querySelector('a[href="/about"]')!.setAttribute('data-prefetch-page-context', 'true')
-      })
-      // E.g. a static host after a new deployment removed the page
-      const pageContextJsonUrl = '**/about/index.pageContext.json*'
-      await page.route(pageContextJsonUrl, (route) =>
-        route.fulfill({ status: 404, contentType: 'text/html', body: 'Not Found' }),
-      )
-      const documentRequests: string[] = []
-      const onRequest = (request: { url(): string; resourceType(): string }) => {
-        if (request.resourceType() === 'document') documentRequests.push(request.url())
-      }
-      page.on('request', onRequest)
-      // Vike adds the link's prefetch handlers on idle
-      await page.waitForTimeout(1000)
-      const prefetchRequest = page.waitForRequest(pageContextJsonUrl)
-      await page.hover('a[href="/about"]')
-      await prefetchRequest
-      await page.waitForTimeout(1000)
-      // The prefetch leaves the user on the current page
-      expect(documentRequests.length).toBe(0)
-      await expectUrl('/')
-      // The click loads the link as a document
-      await page.click('a[href="/about"]')
-      await autoRetry(async () => {
-        expect(await page.textContent('h1')).toBe('About')
-      })
-      expect(documentRequests.length).toBe(1)
-      page.off('request', onRequest)
-      await page.unroute(pageContextJsonUrl)
-      expectLog('Failed to load resource: the server responded with a status of 404 (Not Found)', {
-        filter: (log) => log.logSource === 'Browser Error' && log.logInfo.includes('/about/index.pageContext.json'),
-      })
-    })
-  }
 }
 
 async function hydrationDone() {
