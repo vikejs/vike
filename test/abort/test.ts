@@ -1,6 +1,17 @@
 export { testRun as test }
 
-import { run, page, test, expect, getServerUrl, fetchHtml, autoRetry, expectLog, partRegex } from '@brillout/test-e2e'
+import {
+  run,
+  page,
+  test,
+  expect,
+  getServerUrl,
+  fetchHtml,
+  autoRetry,
+  expectLog,
+  partRegex,
+  sleep,
+} from '@brillout/test-e2e'
 import { ensureWasClientSideRouted, expectUrl, testCounter, expectPageContextJsonRequest } from '../utils'
 
 function testRun(
@@ -226,6 +237,28 @@ function testRun(
     await testCounter(1)
     await ensureWasClientSideRouted('/pages/index')
   })
+
+  // Static assets are handled only in production
+  if (!isDev) {
+    test('rewrite - upon hydration after a failed prefetch', async () => {
+      const glob = '**/assets/entries/pages_about.*.js'
+      await page.route(glob, (route) => route.abort())
+      let documentRequests = 0
+      const onRequest = (request: { isNavigationRequest(): boolean }) => {
+        if (request.isNavigationRequest()) documentRequests++
+      }
+      page.on('request', onRequest)
+      await page.goto(getServerUrl() + '/render-after-prefetch')
+      await sleep(1500) // Long enough for several reloads
+      page.off('request', onRequest)
+      await page.unroute(glob)
+      // One reload: the reloaded page doesn't reload again
+      expect(documentRequests).toBe(2)
+      const filter = (log: { logSource: string }) => log.logSource === 'Browser Error'
+      expectLog('Failed to load resource: net::ERR_FAILED', { filter })
+      expectLog('Failed to fetch dynamically imported module', { filter })
+    })
+  }
 }
 
 async function hydrationDone() {
