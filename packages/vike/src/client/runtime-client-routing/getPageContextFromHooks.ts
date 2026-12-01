@@ -261,7 +261,6 @@ async function getPageContextFromHooksServer_errorPage(
   pageContext: {
     pageId: string
     abortSignal: AbortSignal
-    isClientSideNavigation: boolean
     abortStatusCode?: number
     abortReason?: unknown
   } & PageContextCreatedClient,
