@@ -62,18 +62,13 @@ function testRun(
   test('rewrite - upon hydration to a page whose .pageContext.json is missing', async () => {
     const glob = '**/server-data/index.pageContext.json'
     await page.route(glob, (route) => route.fulfill({ status: 404, contentType: 'text/plain', body: 'Not Found' }))
-    let documentRequests = 0
-    const onRequest = (request: { isNavigationRequest(): boolean }) => {
-      if (request.isNavigationRequest()) documentRequests++
-    }
-    page.on('request', onRequest)
+    const stopCounting = countDocumentRequests()
     await page.goto(getServerUrl() + '/render-server-data')
     await autoRetry(async () => {
       expect(await page.textContent('p')).toBe('Something went wrong.')
     })
-    page.off('request', onRequest)
     await page.unroute(glob)
-    expect(documentRequests).toBe(1)
+    expect(stopCounting()).toBe(1)
     await expectUrl('/render-server-data')
     expectLog("/server-data/index.pageContext.json couldn't be fetched", {
       filter: (log) => log.logSource === 'Browser Error',
@@ -391,11 +386,16 @@ function testRun(
         const glob = '**/assets/entries/pages_error.*.js'
         await page.route(glob, (route) => route.abort())
         const stopCounting = countDocumentRequests()
+        let pageErrors = 0
+        const onPageError = () => pageErrors++
+        page.on('pageerror', onPageError)
         await page.goto(url + '?late') // The page throws on its own after every load
         await sleep(1500) // Long enough for several reloads
         await page.unroute(glob)
+        page.off('pageerror', onPageError)
         // One reload: the reloaded page doesn't reload again
         expect(stopCounting()).toBe(2)
+        expect(pageErrors).toBe(0) // The loading error is logged, not thrown
         await expectErrThrown()
         await autoRetry(() => expectBrowserError('Failed to fetch dynamically imported module'))
         expectBrowserError('Failed to load resource: net::ERR_FAILED')
@@ -412,6 +412,13 @@ function testRun(
         expect(await page.textContent('p')).toBe('Something went wrong.')
         await expectErrThrown()
         expectBrowserError('Failed to load resource: net::ERR_FAILED')
+        const stopCountingLink = countDocumentRequests()
+        await page.click('a[href="/"]')
+        await expectUrl('/')
+        await autoRetry(async () => {
+          expect(await page.textContent('h1')).toBe('Welcome')
+        })
+        expect(stopCountingLink()).toBe(1) // Client Routing is disabled
       })
     }
   }
@@ -421,21 +428,16 @@ function testRun(
     test('rewrite - upon hydration to a page whose JavaScript is missing', async () => {
       const glob = '**/assets/entries/pages_about.*.js'
       await page.route(glob, (route) => route.abort())
-      let documentRequests = 0
-      const onRequest = (request: { isNavigationRequest(): boolean }) => {
-        if (request.isNavigationRequest()) documentRequests++
-      }
-      page.on('request', onRequest)
+      const stopCounting = countDocumentRequests()
       await page.goto(getServerUrl() + '/render-about')
       await autoRetry(() =>
         expectLog('Failed to fetch dynamically imported module', {
           filter: (log) => log.logSource === 'Browser Error',
         }),
       )
-      page.off('request', onRequest)
       await page.unroute(glob)
       // One reload: the reloaded page doesn't reload again
-      expect(documentRequests).toBe(2)
+      expect(stopCounting()).toBe(2)
       await expectUrl('/render-about')
       expect(await page.textContent('p')).toBe(
         "I'm only shown until hydration since the guard() hook executes `throw render()` on the client-side.",
