@@ -4,6 +4,7 @@ import { onPopStateBegin, type HistoryInfo } from './history.js'
 import { renderPageClient } from './renderPageClient.js'
 import { type ScrollTarget, setScrollPosition } from './setScrollPosition.js'
 import { catchInfiniteLoop } from '../../utils/catchInfiniteLoop.js'
+import { removeHash } from '../../utils/removeHash.js'
 import '../assertEnvClient.js'
 // The 'popstate' event is triggered when the browser doesn't fully load the new URL, for example:
 // - `location.hash='#foo'` triggers the popstate event while `location.href='/foo'` doesn't.
@@ -60,8 +61,4 @@ async function handleHistoryNavigation(previous: HistoryInfo, current: HistoryIn
       : current.state.vike.timestamp < previous.state.vike.timestamp
 
   await renderPageClient({ scrollTarget, isBackwardNavigation, doNotReRenderIfSamePage, isHistoryNavigation: true })
-}
-
-function removeHash(url: `/${string}`) {
-  return url.split('#')[0]!
 }
