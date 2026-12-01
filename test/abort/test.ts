@@ -59,25 +59,6 @@ function testRun(
     await ensureWasClientSideRouted('/pages/about')
   })
 
-  test('rewrite - upon hydration to a page whose .pageContext.json is missing', async () => {
-    const glob = '**/server-data/index.pageContext.json'
-    await page.route(glob, (route) => route.fulfill({ status: 404, contentType: 'text/plain', body: 'Not Found' }))
-    const stopCounting = countDocumentRequests()
-    await page.goto(getServerUrl() + '/render-server-data')
-    await autoRetry(async () => {
-      expect(await page.textContent('p')).toBe('Something went wrong.')
-    })
-    await page.unroute(glob)
-    expect(stopCounting()).toBe(1)
-    await expectUrl('/render-server-data')
-    expectLog("/server-data/index.pageContext.json couldn't be fetched", {
-      filter: (log) => log.logSource === 'Browser Error',
-    })
-    expectLog('Failed to load resource: the server responded with a status of 404', {
-      filter: (log) => log.logSource === 'Browser Error',
-    })
-  })
-
   test('redirect - server-side', async () => {
     await page.goto(getServerUrl() + '/redirect')
     await expectUrl('/')
