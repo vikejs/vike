@@ -1,7 +1,6 @@
 export { redirectHard }
 export { redirectHardOrRenderErrorPage }
 export { isInfiniteReloadLoopSafe }
-// TODO/ai: use it
 export type { PageContextRedirectHardOrRenderErrorPage }
 
 function redirectHard(url: string) {

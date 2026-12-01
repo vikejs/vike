@@ -12,7 +12,11 @@ import { getGlobalObject } from '../../utils/getGlobalObject.js'
 import { hasProp } from '../../utils/hasProp.js'
 import { isObject } from '../../utils/isObject.js'
 import { objectAssign } from '../../utils/objectAssign.js'
-import { isInfiniteReloadLoopSafe, redirectHard } from '../../utils/redirectHard.js'
+import {
+  isInfiniteReloadLoopSafe,
+  redirectHard,
+  type PageContextRedirectHardOrRenderErrorPage,
+} from '../../utils/redirectHard.js'
 import { getPageContextSerializedInHtml } from '../shared/getJsonSerializedInHtml.js'
 import { readPageContextJson } from './streamedValues.js'
 import type { PageContextConfig, PageFile } from '../../shared-server-client/getPageFiles.js'
@@ -23,7 +27,7 @@ import { getPageConfig } from '../../shared-server-client/page-configs/helpers.j
 import { getConfigValueRuntime } from '../../shared-server-client/page-configs/getConfigValueRuntime.js'
 import { assertOnBeforeRenderHookReturn } from '../../shared-server-client/assertOnBeforeRenderHookReturn.js'
 import { execHookGuard } from '../../shared-server-client/route/execHookGuard.js'
-import { AbortRender, isAbortPageContext, type PageContextAborted } from '../../shared-server-client/route/abort.js'
+import { AbortRender, isAbortPageContext } from '../../shared-server-client/route/abort.js'
 import { pageContextInitIsPassedToClient } from '../../shared-server-client/misc/pageContextInitIsPassedToClient.js'
 import { execHook } from '../../shared-server-client/hooks/execHook.js'
 import type { HookName } from '../../types/Config.js'
@@ -292,13 +296,9 @@ async function getPageContextFromHooksServer_errorPage(
 }
 
 async function fetchPageContextFromServer(
-  pageContext: {
-    urlOriginal: string
-    _urlRewrite?: string
+  pageContext: PageContextRedirectHardOrRenderErrorPage & {
     abortSignal: AbortSignal
-    isClientSideNavigation?: boolean
     isPrefetch?: true
-    pageContextsAborted?: PageContextAborted[]
   },
   errorPageInfo?: ErrorPageInfo,
 ) {
