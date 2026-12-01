@@ -2,6 +2,7 @@ export { renderPageClient }
 export { getRenderCount }
 export { disableClientRouting }
 export { getPageContextClient }
+export { getPreviousPageContextAbortSignal }
 export { createPageContextFromServer_experimentalRSC }
 export type { PageContextBegin }
 export type { PageContextInternalClientAfterRender }
@@ -115,16 +116,9 @@ type RenderArgs = {
   doNotReRenderIfSamePage?: boolean
   isClientSideNavigation?: boolean
   pageContextInitClient?: Record<string, unknown>
-  externalError?: { err: unknown } // An error thrown outside of Vike's hooks, passed to handleExternalError()
+  externalError?: { err: unknown; isHandedOver: boolean } // An error thrown outside of Vike's hooks, passed to handleExternalError()
 }
 async function renderPageClient(renderArgs: RenderArgs) {
-  const { externalError } = renderArgs
-  const { previousPageContext } = globalObject // The page that threw externalError.err
-  const isHandedOver = await renderPageClient_(renderArgs)
-  // Not handed over to onErrorHandler() (which logs it) => logged here, whichever early return dropped it
-  if (externalError && !isHandedOver) logErrorClient(externalError.err, previousPageContext?.abortSignal)
-}
-async function renderPageClient_(renderArgs: RenderArgs) {
   catchInfiniteLoop('renderPageClient()')
 
   const {
@@ -182,8 +176,9 @@ async function renderPageClient_(renderArgs: RenderArgs) {
   const { previousPageContext } = globalObject
 
   if (externalError) {
+    externalError.isHandedOver = true
     await onErrorHandler(externalError)
-    return true
+    return
   }
   return await renderPageNominal()
 
@@ -800,6 +795,10 @@ function getIsRenderOutdated(abortController: AbortController) {
 }
 function getRenderCount(): number {
   return globalObject.renderCounter
+}
+
+function getPreviousPageContextAbortSignal(): AbortSignal | undefined {
+  return globalObject.previousPageContext?.abortSignal
 }
 
 // Once the navigation is committed the navigation cannot be reverted:

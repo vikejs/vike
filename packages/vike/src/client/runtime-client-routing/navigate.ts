@@ -5,7 +5,8 @@ export { handleExternalError }
 // import { modifyUrlSameOrigin, ModifyUrlSameOriginOptions } from '../../shared/modifyUrlSameOrigin.js'
 import { getCurrentUrl } from '../shared/getCurrentUrl.js'
 import { normalizeUrlArgument } from './normalizeUrlArgument.js'
-import { renderPageClient } from './renderPageClient.js'
+import { getPreviousPageContextAbortSignal, renderPageClient } from './renderPageClient.js'
+import { logErrorClient } from './logErrorClient.js'
 import type { ScrollTarget } from './setScrollPosition.js'
 import { assertClientRouting } from '../../utils/assertRoutingType.js'
 import { initClientRouter } from './initClientRouter.js'
@@ -58,9 +59,13 @@ async function reload(): Promise<void> {
  */
 async function handleExternalError(err: unknown): Promise<void> {
   initClientRouter()
+  const abortSignal = getPreviousPageContextAbortSignal() // Of the page that threw `err`
+  const externalError = { err, isHandedOver: false }
   await renderPageClient({
     scrollTarget: { preserveScroll: false },
-    externalError: { err },
+    externalError,
     isClientSideNavigation: false, // Nothing navigated
   })
+  // Not handed over to onErrorHandler() (which logs it) => logged here, whichever early return of renderPageClient() dropped it
+  if (!externalError.isHandedOver) logErrorClient(err, abortSignal)
 }
