@@ -4,6 +4,8 @@ export { isInfiniteReloadLoopSafe }
 // TODO/ai: use it
 export type { PageContextRedirectHardOrRenderErrorPage }
 
+import { assert } from './assert.js'
+
 function redirectHard(url: string) {
   window.location.href = url
 }
@@ -34,10 +36,11 @@ function isInfiniteReloadLoopSafe(pageContext: {
   isPrefetch?: true
   pageContextsAborted?: { _pageContextAbort: { _urlRedirect?: unknown } }[]
 }): boolean {
+  // Prefetching never fully reloads the page
+  assert(!pageContext.isPrefetch)
   // TODO/ai: add comment for each condition explaining it
   return (
     pageContext.isClientSideNavigation === true ||
-    !!pageContext.pageContextsAborted?.some((p) => p._pageContextAbort._urlRedirect) ||
-    pageContext.isPrefetch === true
+    !!pageContext.pageContextsAborted?.some((p) => p._pageContextAbort._urlRedirect)
   )
 }
