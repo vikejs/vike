@@ -33,10 +33,12 @@ function isInfiniteReloadLoopSafe(pageContext: {
   isPrefetch?: true
   pageContextsAborted?: { _pageContextAbort: { _urlRedirect?: unknown } }[]
 }): boolean {
-  // TODO/ai: add comment for each condition explaining it
   return (
+    // Client-side navigation => the full load opens the target URL instead of re-running the navigation
     pageContext.isClientSideNavigation === true ||
+    // Redirect => the full load opens the redirect's target URL, which usually doesn't re-run the rendering that redirected (it can loop if loading that URL repeats what triggered the full load)
     !!pageContext.pageContextsAborted?.some((p) => p._pageContextAbort._urlRedirect) ||
+    // Prefetch => the full load opens the prefetched URL as a document, instead of re-running the prefetch
     pageContext.isPrefetch === true
   )
 }
