@@ -281,7 +281,7 @@ async function getPageContextFromHooksServer_errorPage(
 
   // The server already sent the error page's pageContext when a server-side error occurs upon a normal page (a page that isn't the error page)
   if (hasProp(err, _pageContextErrorPage, 'object')) {
-    return { pageContextFromHooksServer: { _hasPageContextFromServer: true, ...err[_pageContextErrorPage] } }
+    return { pageContextFromHooksServer: { ...err[_pageContextErrorPage], _hasPageContextFromServer: true } }
   }
 
   const { abortStatusCode, abortReason } = pageContext
