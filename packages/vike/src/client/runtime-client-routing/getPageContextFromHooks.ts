@@ -265,23 +265,17 @@ async function getPageContextFromHooksServer_errorPage(
     abortReason?: unknown
   } & PageContextCreatedClient,
   err: unknown,
-): Promise<
-  | { isNonJson404: true }
-  | {
-      isNonJson404?: undefined
-      pageContextFromHooksServer: PageContextFromHooksServer
-    }
-> {
+): Promise<(PageContextFromHooksServer & { isNonJson404?: undefined }) | { isNonJson404: true }> {
   if (
     !globalThis.__VIKE__FETCH_PAGE_CONTEXT_OF_ERROR_PAGE_FROM_SERVER // Save client-side KBs
   ) {
-    return { pageContextFromHooksServer: { _hasPageContextFromServer: false } }
+    return { _hasPageContextFromServer: false }
   }
   assert(hasServerOnlyHook(pageContext))
 
   // The server already sent the error page's pageContext when a server-side error occurs upon a normal page (a page that isn't the error page)
   if (hasProp(err, _pageContextErrorPage, 'object')) {
-    return { pageContextFromHooksServer: { _hasPageContextFromServer: true, ...err[_pageContextErrorPage] } }
+    return { _hasPageContextFromServer: true, ...err[_pageContextErrorPage] }
   }
 
   const { abortStatusCode, abortReason } = pageContext
@@ -297,7 +291,7 @@ async function getPageContextFromHooksServer_errorPage(
   // string) — we keep the client-side lossless version
   delete pageContextFromServer.abortReason
 
-  return { pageContextFromHooksServer: pageContextFromServer }
+  return pageContextFromServer
 }
 
 async function fetchPageContextFromServer(

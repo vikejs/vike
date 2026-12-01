@@ -463,7 +463,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     try {
       const result = await getPageContextFromHooksServer_errorPage(pageContext, args.err)
       if (result.isNonJson404) return
-      pageContextFromHooksServer = result.pageContextFromHooksServer
+      pageContextFromHooksServer = result
     } catch (err: unknown) {
       onError(err)
       return
