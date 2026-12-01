@@ -319,9 +319,7 @@ async function fetchPageContextFromServer(
     if (response.status === 404) {
       // Prefetch => don't redirect: hovering a link shouldn't navigate the user to it
       if (pageContext.isPrefetch) return { isStaticHost404: true as const }
-      if (!isInfiniteReloadLoopSafe(pageContext)) {
-        throw getProjectError(errMsg)
-      }
+      if (!isInfiniteReloadLoopSafe(pageContext)) throw getProjectError(errMsg)
       redirectHard(pageContext.urlOriginal)
       return { isStaticHost404: true as const }
     }
