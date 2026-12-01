@@ -354,7 +354,9 @@ async function renderPageClient(renderArgs: RenderArgs) {
       // A redirect upon hydration is loaded as a document only after the whole redirect chain ran here, so that a redirect leading back is caught by the infinite loop check of addNewPageContextAborted()
       if (
         globalObject.clientRoutingIsDisabled &&
-        isInfiniteReloadLoopSafe({ isClientSideNavigation, pageContextsAborted })
+        // A client-side navigation that began with client routing enabled renders here: a document load would drop the pageContext passed to navigate()
+        !isClientSideNavigation &&
+        isInfiniteReloadLoopSafe({ pageContextsAborted })
       ) {
         redirectHard(urlOriginal)
         return
