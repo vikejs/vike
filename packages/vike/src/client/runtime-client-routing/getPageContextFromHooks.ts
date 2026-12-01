@@ -318,6 +318,9 @@ async function fetchPageContextFromServer(
     // Static host + new deployment: when .pageContext.json doesn't exist because a newer deployment removed the page => static hosts answers 404
     // - The error page's .pageContext.json is also missing when, e.g., a tab runs the bundle of an older deployment that had a server, or the server's build has no error page
     if (response.status === 404) {
+      // Prefetch => don't redirect: hovering a link shouldn't navigate the user to it
+      // TODO/after-merge rename is404ServerSideRouted (a prefetch also returns it, without a full page load)
+      if (pageContext.isPrefetch) return { is404ServerSideRouted: true as const }
       if (!isInfiniteReloadLoopSafe(pageContext)) {
         throw getProjectError(errMsg)
       }
