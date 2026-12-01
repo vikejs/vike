@@ -12,7 +12,7 @@ import { getGlobalObject } from '../../utils/getGlobalObject.js'
 import { hasProp } from '../../utils/hasProp.js'
 import { isObject } from '../../utils/isObject.js'
 import { objectAssign } from '../../utils/objectAssign.js'
-import { redirectHard } from '../../utils/redirectHard.js'
+import { isInfiniteReloadLoopSafe, redirectHard } from '../../utils/redirectHard.js'
 import { getPageContextSerializedInHtml } from '../shared/getJsonSerializedInHtml.js'
 import { readPageContextJson } from './streamedValues.js'
 import type { PageContextConfig, PageFile } from '../../shared-server-client/getPageFiles.js'
@@ -23,7 +23,7 @@ import { getPageConfig } from '../../shared-server-client/page-configs/helpers.j
 import { getConfigValueRuntime } from '../../shared-server-client/page-configs/getConfigValueRuntime.js'
 import { assertOnBeforeRenderHookReturn } from '../../shared-server-client/assertOnBeforeRenderHookReturn.js'
 import { execHookGuard } from '../../shared-server-client/route/execHookGuard.js'
-import { AbortRender, isAbortPageContext } from '../../shared-server-client/route/abort.js'
+import { AbortRender, isAbortPageContext, type PageContextAborted } from '../../shared-server-client/route/abort.js'
 import { pageContextInitIsPassedToClient } from '../../shared-server-client/misc/pageContextInitIsPassedToClient.js'
 import { execHook } from '../../shared-server-client/hooks/execHook.js'
 import type { HookName } from '../../types/Config.js'
@@ -297,6 +297,8 @@ async function fetchPageContextFromServer(
     _urlRewrite?: string
     abortSignal: AbortSignal
     isClientSideNavigation?: boolean
+    isPrefetch?: true
+    pageContextsAborted?: PageContextAborted[]
   },
   errorPageInfo?: ErrorPageInfo,
 ) {
@@ -314,11 +316,7 @@ async function fetchPageContextFromServer(
     // Static host + new deployment: when .pageContext.json doesn't exist because a newer deployment removed the page => static hosts answers 404
     // - The error page's .pageContext.json is also missing when, e.g., a tab runs the bundle of an older deployment that had a server, or the server's build has no error page
     if (response.status === 404) {
-      if (
-        errorPageInfo &&
-        // Reloading upon the first render would lead to an infinite reload loop: the reloaded page fails again and requests the error page's .pageContext.json again
-        !pageContext.isClientSideNavigation
-      ) {
+      if (!isInfiniteReloadLoopSafe(pageContext)) {
         throw getProjectError(errMsg)
       }
       redirectHard(pageContext.urlOriginal)
