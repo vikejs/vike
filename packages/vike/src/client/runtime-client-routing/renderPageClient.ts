@@ -927,7 +927,7 @@ async function loadPageConfigsLazyClientSideAndExecHook<
 }
 async function onErrorFetchingStaticAssets(
   err: unknown,
-  pageContext: PageContextRedirectHardOrRenderErrorPage,
+  pageContext: PageContextRedirectHardOrRenderErrorPage & { urlOriginal: string },
 ): Promise<boolean> {
   if (import.meta.env.DEV) return false
   if (!isErrorFetchingStaticAssets(err)) return false // Syntax error in user file

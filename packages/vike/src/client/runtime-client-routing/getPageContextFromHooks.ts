@@ -297,6 +297,8 @@ async function getPageContextFromHooksServer_errorPage(
 
 async function fetchPageContextFromServer(
   pageContext: PageContextRedirectHardOrRenderErrorPage & {
+    urlOriginal: string
+    _urlRewrite?: string
     abortSignal: AbortSignal
     isPrefetch?: true
   },
