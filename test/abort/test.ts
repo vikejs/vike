@@ -415,14 +415,38 @@ function testRun(
       }
       page.on('request', onRequest)
       await page.goto(getServerUrl() + '/render-after-prefetch')
-      await sleep(1500) // Long enough for several reloads
+      const filter = (log: { logSource: string }) => log.logSource === 'Browser Error'
+      // The reload waits for the connection check, which can take up to 4 seconds
+      await autoRetry(() => expectLog('Failed to fetch dynamically imported module', { filter }), {
+        timeout: 10 * 1000,
+      })
       page.off('request', onRequest)
       await page.unroute(glob)
-      // One reload: the reloaded page doesn't reload again
+      // One reload: the reloaded page throws the error instead of reloading again
       expect(documentRequests).toBe(2)
-      const filter = (log: { logSource: string }) => log.logSource === 'Browser Error'
       expectLog('Failed to load resource: net::ERR_FAILED', { filter })
-      expectLog('Failed to fetch dynamically imported module', { filter })
+    })
+
+    test('rewrite - upon hydration after a failed prefetch, to a page that redirects back', async () => {
+      const glob = '**/assets/entries/pages_about.*.js'
+      await page.route(glob, (route) => route.abort())
+      let documentRequests = 0
+      const onRequest = (request: { isNavigationRequest(): boolean }) => {
+        if (request.isNavigationRequest()) documentRequests++
+      }
+      page.on('request', onRequest)
+      await page.goto(getServerUrl() + '/render-after-prefetch-loop')
+      const filter = (log: { logSource: string }) => log.logSource === 'Browser Error'
+      await autoRetry(
+        () =>
+          expectLog('Infinite loop: render("/redirect-back") => redirect("/render-after-prefetch-loop")', { filter }),
+        { timeout: 10 * 1000 },
+      )
+      page.off('request', onRequest)
+      await page.unroute(glob)
+      // No reload: Vike's infinite loop check catches the redirect back
+      expect(documentRequests).toBe(1)
+      expectLog('Failed to load resource: net::ERR_FAILED', { filter })
     })
   }
 }
