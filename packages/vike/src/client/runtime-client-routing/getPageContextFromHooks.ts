@@ -355,7 +355,8 @@ async function fetchPageContextFromServer(
   }
 
   if (
-    'serverSideError' in pageContextFromServer ||
+    // Vike's `{ serverSideError: true }` answer, not a page's pageContext that has a `serverSideError` key (from passToClient)
+    ('serverSideError' in pageContextFromServer && !('pageId' in pageContextFromServer)) ||
     // The server couldn't render the page being navigated to and sent the error page's pageContext instead => we throw an error => the error handling of renderPageClient() renders the error page (while automatically picking up the error page's pageContext from `err._pageContextErrorPage`)
     (pageContextFromServer.isErrorPage && !errorPageInfo)
   ) {
