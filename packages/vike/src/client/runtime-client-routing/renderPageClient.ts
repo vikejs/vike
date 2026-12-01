@@ -998,7 +998,7 @@ async function onErrorFetchingStaticAssets(
     return hardReload(pageContext.urlOriginal)
   }
 
-  // === First render (or a `throw render()` upon hydration) ===
+  // === In-place rendering ===
 
   // Avoid infinite reload loop: we don't reload a page that was itself loaded by a reload
   if (isPageReload()) {
