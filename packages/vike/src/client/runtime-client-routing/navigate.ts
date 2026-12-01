@@ -1,6 +1,6 @@
 export { navigate }
 export { reload }
-export { handleError }
+export { handleExternalError }
 
 // import { modifyUrlSameOrigin, ModifyUrlSameOriginOptions } from '../../shared/modifyUrlSameOrigin.js'
 import { getCurrentUrl } from '../shared/getCurrentUrl.js'
@@ -52,15 +52,15 @@ async function reload(): Promise<void> {
 
 /** Let Vike handle an error thrown outside of Vike's hooks, as if a hook threw it: Vike tries to render the error page, or follows `throw render()` and `throw redirect()`.
  *
- * https://vike.dev/handleError
+ * https://vike.dev/handleExternalError
  *
  * @param err - The thrown value, e.g. the error of a UI component that threw after its page rendered.
  */
-async function handleError(err: unknown): Promise<void> {
+async function handleExternalError(err: unknown): Promise<void> {
   initClientRouter()
   await renderPageClient({
     scrollTarget: { preserveScroll: false },
-    thrown: { err },
+    externalError: { err },
     isClientSideNavigation: false, // Nothing navigated
   })
 }

@@ -2,7 +2,7 @@ export default Page
 
 import React, { useEffect, useState } from 'react'
 import { redirect, render } from 'vike/abort'
-import { handleError, prefetch } from 'vike/client/router'
+import { handleExternalError, prefetch } from 'vike/client/router'
 import { Counter } from '../index/Counter'
 import { usePageContext } from '../../renderer/usePageContext'
 
@@ -30,16 +30,16 @@ function Page() {
       <button id="throw" onClick={() => setShouldThrow(true)}>
         Throw
       </button>
-      <button id="redirect-self" onClick={() => handleError(redirect('/throw-after-render'))}>
+      <button id="redirect-self" onClick={() => handleExternalError(redirect('/throw-after-render'))}>
         Hand over redirect() to this page
       </button>
       <button
         id="value-after-error-page"
         onClick={async () => {
-          await handleError(new Error('First value'))
+          await handleExternalError(new Error('First value'))
           // The error page is shown
-          await handleError(render(404))
-          console.log('handleError() settled')
+          await handleExternalError(render(404))
+          console.log('handleExternalError() settled')
         }}
       >
         Hand over a value once the error page is shown

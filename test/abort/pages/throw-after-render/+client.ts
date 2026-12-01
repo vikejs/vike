@@ -1,7 +1,7 @@
-import { handleError } from 'vike/client/router'
+import { handleExternalError } from 'vike/client/router'
 
 if (location.search === '?two-values') {
-  Promise.all([handleError(new Error('First value')), handleError(new Error('Second value'))]).then(() =>
-    console.log('handleError() settled'),
+  Promise.all([handleExternalError(new Error('First value')), handleExternalError(new Error('Second value'))]).then(
+    () => console.log('handleExternalError() settled'),
   )
 }

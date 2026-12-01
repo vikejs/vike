@@ -242,7 +242,7 @@ function testRun(
     const url = getServerUrl() + '/throw-after-render'
     const expectErrThrown = () => autoRetry(() => expectBrowserError('Thrown after render'))
 
-    test('handleError() - UI component throws after its page rendered', async () => {
+    test('handleExternalError() - UI component throws after its page rendered', async () => {
       await page.goto(url)
       await hydrationDone()
       const historyLength = await page.evaluate(() => window.history.length)
@@ -258,7 +258,7 @@ function testRun(
       await ensureWasClientSideRouted('/pages/throw-after-render')
     })
 
-    test("handleError() - no hard reload when the error page's .pageContext.json is missing", async () => {
+    test("handleExternalError() - no hard reload when the error page's .pageContext.json is missing", async () => {
       const glob = '**/*.pageContext.json*'
       await page.route(glob, (route) => route.fulfill({ status: 404, contentType: 'text/plain', body: 'Not Found' }))
       await page.goto(url)
@@ -272,7 +272,7 @@ function testRun(
       expectBrowserError('Failed to load resource: the server responded with a status of 404')
     })
 
-    test("handleError() - no hard reload when `throw render('/some-url')` can't be rendered on the client-side", async () => {
+    test("handleExternalError() - no hard reload when `throw render('/some-url')` can't be rendered on the client-side", async () => {
       const stopCounting = countDocumentRequests()
       await page.goto(url + '?render-url') // The page throws on its own after every load
       await sleep(1500) // Long enough for several reloads
@@ -282,14 +282,14 @@ function testRun(
       await autoRetry(() => expectBrowserError("Can't render /does-not-exist"))
     })
 
-    test('handleError() - a value that a newer rendering replaces is logged', async () => {
+    test('handleExternalError() - a value that a newer rendering replaces is logged', async () => {
       await page.goto(url + '?two-values')
       await autoRetry(() => expectBrowserError('First value'))
       expectBrowserError('Second value')
-      await autoRetry(() => expectLog('handleError() settled'))
+      await autoRetry(() => expectLog('handleExternalError() settled'))
     })
 
-    test('handleError() - a navigation goes on when the page it replaces throws', async () => {
+    test('handleExternalError() - a navigation goes on when the page it replaces throws', async () => {
       // Holds the navigation to /about until it loads the code of /about
       const isAboutCode = (u: URL) => u.pathname.includes('pages_about') || u.pathname.includes('/pages/about/')
       let releaseAbout!: () => void
@@ -310,11 +310,11 @@ function testRun(
       await expectUrl('/about')
     })
 
-    test('handleError() - a value handed over once the error page is shown is logged', async () => {
+    test('handleExternalError() - a value handed over once the error page is shown is logged', async () => {
       await page.goto(url)
       await hydrationDone()
       await page.click('#value-after-error-page')
-      await autoRetry(() => expectLog('handleError() settled'))
+      await autoRetry(() => expectLog('handleExternalError() settled'))
       // Not the render(404) handed over second
       expect(await page.textContent('p')).toBe('Something went wrong.')
       expectBrowserError('First value')
@@ -322,7 +322,7 @@ function testRun(
     })
 
     if (isMakingPageContextJsonRequest) {
-      test("handleError() - no hard reload when the .pageContext.json of `throw render('/some-url')` is missing", async () => {
+      test("handleExternalError() - no hard reload when the .pageContext.json of `throw render('/some-url')` is missing", async () => {
         const glob = '**/about/index.pageContext.json'
         await page.route(glob, (route) => route.fulfill({ status: 404, contentType: 'text/plain', body: 'Not Found' }))
         const stopCounting = countDocumentRequests()
@@ -336,7 +336,7 @@ function testRun(
       })
     }
 
-    test("handleError() - `throw redirect('/some-url')` can hard load a page the client can't render", async () => {
+    test("handleExternalError() - `throw redirect('/some-url')` can hard load a page the client can't render", async () => {
       await page.goto(url + '?redirect-html-only')
       await expectUrl('/html-only')
       await autoRetry(async () => {
@@ -345,7 +345,7 @@ function testRun(
     })
 
     if (isMakingPageContextJsonRequest) {
-      test('handleError() - `throw redirect()` to the URL of the page that threw can hard load it', async () => {
+      test('handleExternalError() - `throw redirect()` to the URL of the page that threw can hard load it', async () => {
         await page.goto(url)
         await hydrationDone()
         const glob = '**/throw-after-render/index.pageContext.json'
@@ -363,7 +363,7 @@ function testRun(
 
     // Static assets are hard reloaded only in production
     if (!isDev) {
-      test("handleError() - no hard reload loop when the error page's JavaScript is missing", async () => {
+      test("handleExternalError() - no hard reload loop when the error page's JavaScript is missing", async () => {
         const glob = '**/assets/entries/pages_error.*.js'
         await page.route(glob, (route) => route.abort())
         const stopCounting = countDocumentRequests()
@@ -382,7 +382,7 @@ function testRun(
         expectBrowserError('Failed to load resource: net::ERR_FAILED')
       })
 
-      test('handleError() - no hard reload loop after a failed prefetch disabled client routing', async () => {
+      test('handleExternalError() - no hard reload loop after a failed prefetch disabled client routing', async () => {
         const glob = '**/assets/entries/pages_about.*.js'
         await page.route(glob, (route) => route.abort())
         const stopCounting = countDocumentRequests()

@@ -115,7 +115,7 @@ type RenderArgs = {
   doNotReRenderIfSamePage?: boolean
   isClientSideNavigation?: boolean
   pageContextInitClient?: Record<string, unknown>
-  thrown?: { err: unknown }
+  externalError?: { err: unknown }
 }
 async function renderPageClient(renderArgs: RenderArgs) {
   catchInfiniteLoop('renderPageClient()')
@@ -129,11 +129,11 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isClientSideNavigation = true,
     pageContextInitClient,
     pageContextsAborted = [],
-    thrown,
+    externalError,
   } = renderArgs
   let { scrollTarget } = renderArgs
 
-  if (thrown) {
+  if (externalError) {
     const { previousPageContext } = globalObject
     if (
       previousPageContext &&
@@ -142,7 +142,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
         // A newer rendering is already replacing the page that threw
         previousPageContext.abortSignal.aborted)
     ) {
-      logErrorClient(thrown.err, previousPageContext.abortSignal)
+      logErrorClient(externalError.err, previousPageContext.abortSignal)
       return
     }
   }
@@ -172,13 +172,13 @@ async function renderPageClient(renderArgs: RenderArgs) {
   if (!isFirstRender) {
     await globalObject.hydrationAwaitPromise
     if (abortIfOutdated()) {
-      if (thrown) logErrorClient(thrown.err, abortController.signal)
+      if (externalError) logErrorClient(externalError.err, abortController.signal)
       return
     }
   }
   const { previousPageContext } = globalObject
 
-  if (thrown) return await onErrorHandler(thrown)
+  if (externalError) return await onErrorHandler(externalError)
   return await renderPageNominal()
 
   async function renderPageNominal() {
@@ -536,7 +536,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (pageContextAbort._urlRewrite) {
       await renderPageClient({
         ...renderArgs,
-        thrown: undefined,
+        externalError: undefined,
         scrollTarget: undefined,
         pageContextsAborted,
       })
@@ -553,7 +553,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       } else {
         await renderPageClient({
           ...renderArgs,
-          thrown: undefined,
+          externalError: undefined,
           scrollTarget: undefined,
           urlOriginal: urlRedirect,
           overwriteLastHistoryEntry: false,
