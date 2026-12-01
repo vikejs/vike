@@ -6,21 +6,28 @@ import { ConfigSpec } from '../../components'
   global={null}
 />
 
-The `handleError()` function lets Vike handle a value thrown outside of Vike's hooks, as if a hook threw it. If an <Link href="/error-page">error page</Link> is defined, Vike tries to show it at the current URL without adding a browser history entry. If none is defined, the promise rejects.
+The `handleError()` function shows the <Link href="/error-page">error page</Link> for an error thrown outside of Vike's hooks, at the current URL and without adding a browser history entry.
 
 > `handleError()` works only with <Link href="/client-routing">Client Routing</Link>.
 
-The most common use case is a custom <Link href="/onRenderClient">`+onRenderClient`</Link>: when a component throws after its page rendered, no Vike hook is running, so Vike can't catch the error. With React 19, an error that no error boundary catches leaves the user with a blank page, unless the root's `onUncaughtError` option passes it to `handleError()`.
+Use it when a component throws after its page rendered: no Vike hook is running then, so Vike can't catch the error itself. For example, with React 19 an error that no error boundary catches leaves a blank page. Pass it to `handleError()` from the root's `onUncaughtError` option in your <Link href="/onRenderClient">`+onRenderClient`</Link> hook:
 
 ```tsx
 // /renderer/+onRenderClient.tsx
+// Environment: client
+
+export { onRenderClient }
 
 import ReactDOM from 'react-dom/client'
+import type { PageContextClient } from 'vike/types'
 import { handleError } from 'vike/client/router'
 
 let root: ReactDOM.Root
-function onRenderClient(pageContext) {
-  // ...
+function onRenderClient(pageContext: PageContextClient) {
+  const { Page } = pageContext
+  const page = <Page />
+  const container = document.getElementById('root')!
+
   if (pageContext.isHydration) {
     root = ReactDOM.hydrateRoot(container, page, { onUncaughtError })
   } else {
@@ -35,16 +42,20 @@ function onUncaughtError(err: unknown) {
 }
 ```
 
-The thrown value decides what happens:
+A component can also throw <Link href="/render">`render()`</Link> or <Link href="/redirect">`redirect()`</Link>, imported from `vike/abort`, for example `throw render(404)`. The thrown value decides what happens:
 
-| Value | Result |
+| Thrown value | Result |
 | --- | --- |
 | An error | The error page |
-| <Link href="/render">`render(404)`</Link> | The error page, with `pageContext.is404` |
-| <Link href="/render">`render('/login')`</Link> | The page `/login`, at the current URL |
-| <Link href="/redirect">`redirect('/some-url')`</Link> | A navigation to `/some-url` |
+| `render(404)` | The error page, with `pageContext.is404` |
+| `render('/login')` | The page `/login`, at the current URL |
+| `redirect('/some-url')` | A navigation to `/some-url` |
 
-> Vike reloads the page that threw only when a <Link href="/redirect">`redirect()`</Link> points to that page, or at most once when JavaScript it needs fails to load (e.g. after a new deployment). If the error page itself threw, or if another page is already replacing the page that threw, then Vike only logs the error. If the JavaScript still fails to load after that reload, Vike keeps the page's HTML and `handleError()` rejects with the loading error. On a blank page, Vike tries the error page instead, and logs the loading error if the error page can't load either.
+If no error page is defined, `handleError()` rejects for an error or `render(404)`.
+
+> If the error page itself threw, or the user already navigated to another page, Vike only logs the error.
+
+> Vike reloads the page only when a `redirect()` points to it, or at most once when JavaScript it needs fails to load (e.g. after a new deployment). If the JavaScript still can't load, `handleError()` rejects with the loading error.
 
 
 ## See also
