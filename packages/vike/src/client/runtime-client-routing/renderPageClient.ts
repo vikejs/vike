@@ -326,7 +326,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       } else {
         try {
           const result = await getPageContextFromHooksServer(pageContext)
-          if (result.isStaticHost404) return
+          if (result.is404ServerSideRouted) return
           pageContextFromHooksServer = result.pageContextFromHooksServer
           // TO-DO/pageContext-prefetch: remove or change, because this only makes sense for a pre-rendered page
           populatePageContextPrefetchCache(pageContext, result)
@@ -457,7 +457,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     let pageContextFromHooksServer: PageContextFromHooksServer
     try {
       const result = await getPageContextFromHooksServer_errorPage(pageContext, args.err)
-      if (result.isStaticHost404) return
+      if (result.is404ServerSideRouted) return
       pageContextFromHooksServer = result
     } catch (err: unknown) {
       onError(err)
