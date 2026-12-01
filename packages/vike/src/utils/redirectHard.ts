@@ -34,11 +34,11 @@ function isInfiniteReloadLoopSafe(pageContext: {
   pageContextsAborted?: { _pageContextAbort: { _urlRedirect?: unknown } }[]
 }): boolean {
   return (
-    // Client-side navigation => loading the target URL doesn't repeat the navigation
+    // Client-side navigation => assumes the target URL's document doesn't start the same navigation again
     pageContext.isClientSideNavigation === true ||
-    // Redirect => assumes loading the redirect's target URL doesn't repeat the redirect (it loops if it does, e.g. the target's server response sends the browser back to the page that redirected)
+    // Redirect => assumes the redirect's target URL doesn't lead back to the page that redirected while the same failure persists
     !!pageContext.pageContextsAborted?.some((p) => p._pageContextAbort._urlRedirect) ||
-    // Prefetch => loading the prefetched URL doesn't repeat the prefetch
+    // Prefetch => assumes the prefetched URL's document doesn't start the same prefetch again
     pageContext.isPrefetch === true
   )
 }
