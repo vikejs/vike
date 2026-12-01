@@ -1,17 +1,6 @@
 export { testRun as test }
 
-import {
-  run,
-  page,
-  test,
-  expect,
-  getServerUrl,
-  fetchHtml,
-  autoRetry,
-  expectLog,
-  partRegex,
-  sleep,
-} from '@brillout/test-e2e'
+import { run, page, test, expect, getServerUrl, fetchHtml, autoRetry, expectLog, partRegex } from '@brillout/test-e2e'
 import { ensureWasClientSideRouted, expectUrl, testCounter, expectPageContextJsonRequest } from '../utils'
 
 function testRun(
@@ -249,16 +238,16 @@ function testRun(
       }
       page.on('request', onRequest)
       await page.goto(getServerUrl() + '/render-after-prefetch')
+      const filter = (log: { logSource: string }) => log.logSource === 'Browser Error'
       // The reload waits for the connection check, which can take up to 4 seconds
-      await autoRetry(() => expect(documentRequests).toBe(2), { timeout: 10 * 1000 })
-      await sleep(500) // Long enough for several reloads
+      await autoRetry(() => expectLog('Failed to fetch dynamically imported module', { filter }), {
+        timeout: 10 * 1000,
+      })
       page.off('request', onRequest)
       await page.unroute(glob)
-      // One reload: the reloaded page doesn't reload again
+      // One reload: the reloaded page throws the error instead of reloading again
       expect(documentRequests).toBe(2)
-      const filter = (log: { logSource: string }) => log.logSource === 'Browser Error'
       expectLog('Failed to load resource: net::ERR_FAILED', { filter })
-      expectLog('Failed to fetch dynamically imported module', { filter })
     })
 
     test('rewrite - upon hydration after a failed prefetch, to a page that redirects back', async () => {
