@@ -36,7 +36,7 @@ function isInfiniteReloadLoopSafe(pageContext: {
   isPrefetch?: true
   pageContextsAborted?: { _pageContextAbort: { _urlRedirect?: unknown } }[]
 }): boolean {
-  // Prefetching never fully reloads the page
+  // Prefetching should never load the page it prefetches
   assert(!pageContext.isPrefetch)
   // TODO/ai: add comment for each condition explaining it
   return (
