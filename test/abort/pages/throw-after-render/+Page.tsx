@@ -12,8 +12,8 @@ function Page() {
   useEffect(() => {
     if (location.search === '?late-after-prefetch') {
       prefetch('/about').then(() => setShouldThrow(true))
-    } else if (location.search === '?throw-on-leave') {
-      // E.g. a fetch() aborted by pageContext.abortSignal
+    } else if (location.search === '?throw-on-leave' || location.search === '?abort-on-leave') {
+      // The page throws once a navigation aborts it
       pageContext.abortSignal.addEventListener('abort', () => setShouldThrow(true))
     } else if (
       location.search &&
@@ -23,7 +23,7 @@ function Page() {
       setTimeout(() => setShouldThrow(true), 100)
     }
   }, [])
-  if (shouldThrow) throw getThrown()
+  if (shouldThrow) throw getThrown(pageContext.abortSignal)
   return (
     <>
       <h1>Throw after render</h1>
@@ -49,7 +49,8 @@ function Page() {
   )
 }
 
-function getThrown() {
+function getThrown(abortSignal: AbortSignal) {
+  if (location.search === '?abort-on-leave') return abortSignal.reason // E.g. what fetch() rejects with when pageContext.abortSignal fires
   if (location.search === '?render-url') return render('/does-not-exist')
   if (location.search === '?render-about') return render('/about')
   if (location.search === '?redirect-html-only') return redirect('/html-only')

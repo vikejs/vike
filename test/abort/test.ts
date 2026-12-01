@@ -289,8 +289,8 @@ function testRun(
       await autoRetry(() => expectLog('handleExternalError() settled'))
     })
 
-    test('handleExternalError() - a navigation goes on when the page it replaces throws', async () => {
-      // Holds the navigation to /about until it loads the code of /about
+    // Holds the navigation to /about until it loads the code of /about
+    const holdNavigationToAbout = async () => {
       const isAboutCode = (u: URL) => u.pathname.includes('pages_about') || u.pathname.includes('/pages/about/')
       let releaseAbout!: () => void
       const aboutReleased = new Promise<void>((resolve) => (releaseAbout = resolve))
@@ -298,16 +298,35 @@ function testRun(
         await aboutReleased
         await route.continue()
       })
+      return async function releaseNavigationToAbout() {
+        releaseAbout()
+        await autoRetry(async () => {
+          expect(await page.textContent('h1')).toBe('About')
+        })
+        await page.unroute(isAboutCode)
+        await expectUrl('/about')
+      }
+    }
+
+    test('handleExternalError() - a navigation goes on when the page it replaces throws', async () => {
+      const releaseNavigationToAbout = await holdNavigationToAbout()
       await page.goto(url + '?throw-on-leave') // The page throws once a navigation aborts it
       await hydrationDone()
       await page.click('a[href="/about"]')
       await expectErrThrown()
-      releaseAbout()
+      await releaseNavigationToAbout()
+    })
+
+    test("handleExternalError() - an error caused by firing pageContext.abortSignal isn't logged", async () => {
+      const releaseNavigationToAbout = await holdNavigationToAbout()
+      await page.goto(url + '?abort-on-leave') // The page throws `pageContext.abortSignal.reason` once a navigation aborts it
+      await hydrationDone()
+      await page.click('a[href="/about"]')
+      // React unmounts the page that threw
       await autoRetry(async () => {
-        expect(await page.textContent('h1')).toBe('About')
+        expect(await page.textContent('#root')).toBe('')
       })
-      await page.unroute(isAboutCode)
-      await expectUrl('/about')
+      await releaseNavigationToAbout()
     })
 
     test('handleExternalError() - a value handed over once the error page is shown is logged', async () => {
