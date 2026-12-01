@@ -2,7 +2,7 @@ export default Page
 
 import React, { useEffect, useState } from 'react'
 import { redirect, render } from 'vike/abort'
-import { handleExternalError, prefetch } from 'vike/client/router'
+import { handleExternalError } from 'vike/client/router'
 import { Counter } from '../index/Counter'
 import { usePageContext } from '../../renderer/usePageContext'
 
@@ -10,9 +10,7 @@ function Page() {
   const pageContext = usePageContext()
   const [shouldThrow, setShouldThrow] = useState(false)
   useEffect(() => {
-    if (location.search === '?late-after-prefetch') {
-      prefetch('/about').then(() => setShouldThrow(true))
-    } else if (location.search === '?throw-on-leave' || location.search === '?abort-on-leave') {
+    if (location.search === '?throw-on-leave' || location.search === '?abort-on-leave') {
       // The page throws once a navigation aborts it
       pageContext.abortSignal.addEventListener('abort', () => setShouldThrow(true))
     } else if (

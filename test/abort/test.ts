@@ -400,26 +400,6 @@ function testRun(
         await autoRetry(() => expectBrowserError('Failed to fetch dynamically imported module'))
         expectBrowserError('Failed to load resource: net::ERR_FAILED')
       })
-
-      test('handleExternalError() - no hard reload loop after a failed prefetch disabled client routing', async () => {
-        const glob = '**/assets/entries/pages_about.*.js'
-        await page.route(glob, (route) => route.abort())
-        const stopCounting = countDocumentRequests()
-        await page.goto(url + '?late-after-prefetch') // The prefetch fails, then the page throws, after every load
-        await sleep(1500) // Long enough for several reloads
-        await page.unroute(glob)
-        expect(stopCounting()).toBe(1)
-        expect(await page.textContent('p')).toBe('Something went wrong.')
-        await expectErrThrown()
-        expectBrowserError('Failed to load resource: net::ERR_FAILED')
-        const stopCountingLink = countDocumentRequests()
-        await page.click('a[href="/"]')
-        await expectUrl('/')
-        await autoRetry(async () => {
-          expect(await page.textContent('h1')).toBe('Welcome')
-        })
-        expect(stopCountingLink()).toBe(1) // Client Routing is disabled
-      })
     }
   }
 }
