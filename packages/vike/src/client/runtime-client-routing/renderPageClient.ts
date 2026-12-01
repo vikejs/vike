@@ -14,7 +14,7 @@ import { hasProp } from '../../utils/hasProp.js'
 import { isCallable } from '../../utils/isCallable.js'
 import { isReact } from '../../utils/isReact.js'
 import { objectAssign } from '../../utils/objectAssign.js'
-import { redirectHard } from '../../utils/redirectHard.js'
+import { redirectHard, redirectHardOrRenderErrorPage } from '../../utils/redirectHard.js'
 import { updateType } from '../../utils/updateType.js'
 import { wrapFalsyError } from '../../utils/wrapFalsyError.js'
 import {
@@ -215,15 +215,11 @@ async function renderPageClient(renderArgs: RenderArgs) {
       if (!isFirstRender) {
         if (!pageContextFromRoute.pageId) {
           /*
-          // We don't use the client router to render the 404 page:
-          //  - So that the +redirects setting (https://vike.dev/redirects) can be applied.
-          //    - This is the main argument.
-          //    - See also failed CI: https://github.com/vikejs/vike/pull/1871
-          //  - So that server-side error tracking can track 404 links?
-          //    - We do use the client router for rendering the error page, so I don't think this is much of an argument.
+          // We avoid rendering the 404 page on the client-side, only because we prefer rendering it on the server-side:
+          // - So that the +redirects setting (https://vike.dev/redirects) can be applied
           await renderErrorPage({ is404: true })
           */
-          redirectHard(urlOriginal)
+          await redirectHardOrRenderErrorPage(pageContext, onError)
           return
         }
 
@@ -231,7 +227,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
         const isClientRoutable = await isClientSideRoutable(pageContextFromRoute.pageId, pageContext)
         if (abortIfOutdated()) return
         if (!isClientRoutable) {
-          redirectHard(urlOriginal)
+          await redirectHardOrRenderErrorPage(pageContext, onError)
           return
         }
 
