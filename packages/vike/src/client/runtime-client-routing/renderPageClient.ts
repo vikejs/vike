@@ -117,6 +117,7 @@ type RenderArgs = {
   isClientSideNavigation?: boolean
   pageContextInitClient?: Record<string, unknown>
   errExternalInfo?: { err: unknown; isHandled: boolean } // An error thrown outside of Vike's hooks, passed to handleExternalError()
+  isErrExternalRecovery?: true // Kept across `throw render('/some-url')`, which clears errExternalInfo
 }
 async function renderPageClient(renderArgs: RenderArgs) {
   catchInfiniteLoop('renderPageClient()')
@@ -131,6 +132,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     pageContextInitClient,
     pageContextsAborted = [],
     errExternalInfo,
+    isErrExternalRecovery,
   } = renderArgs
   let { scrollTarget } = renderArgs
 
@@ -547,6 +549,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
           scrollTarget: undefined,
           urlOriginal: urlRedirect,
           overwriteLastHistoryEntry: false,
+          isClientSideNavigation: isErrExternalRecovery || isClientSideNavigation, // Unlike the recovery, the redirect navigates
           pageContextsAborted,
         })
       }

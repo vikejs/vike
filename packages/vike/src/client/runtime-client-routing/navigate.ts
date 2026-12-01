@@ -65,6 +65,7 @@ async function handleExternalError(errExternal: unknown): Promise<void> {
   await renderPageClient({
     scrollTarget: { preserveScroll: false },
     errExternalInfo,
+    isErrExternalRecovery: true,
     isClientSideNavigation: false, // Nothing navigated
   })
   // Not handled by onErrorHandler() (which logs it) => logged here, whichever early return of renderPageClient() dropped it
