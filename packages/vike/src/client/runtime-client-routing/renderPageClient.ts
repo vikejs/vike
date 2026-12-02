@@ -141,10 +141,13 @@ async function renderPageClient(renderArgs: RenderArgs) {
   const abortController = new AbortController()
   const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled, isFirstRender } =
     getIsRenderOutdated(abortController)
-  // Following isn't true upon `throw redirect()` and `throw render()` during hydration: the re-render isn't the first render, but it's still part of the initial page load
-  if (pageContextsAborted.length === 0) {
-    assert(isFirstRender === !isClientSideNavigation)
-    assert(isFirstRender === !triggeredByUserAction)
+
+  if (
+    // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration
+    pageContextsAborted.length === 0
+  ) {
+    assert(isFirstRender === !isClientSideNavigation) // Might change in the future
+    assert(isFirstRender === !triggeredByUserAction) // Might change in the future
   }
 
   const pageContextBeginArgs = {
