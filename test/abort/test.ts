@@ -328,6 +328,16 @@ function testRun(
       await expectErrThrown()
     })
 
+    test('handleExternalError() - `throw redirect()` handed over by the page a navigation replaces is swallowed', async () => {
+      await page.goto(url + '?redirect-on-leave')
+      await hydrationDone()
+      await page.click('a[href="/about"]')
+      await autoRetry(async () => {
+        expect(await page.textContent('h1')).toBe('About')
+      })
+      await expectUrl('/about')
+    })
+
     test("handleExternalError() - an error caused by firing pageContext.abortSignal isn't logged", async () => {
       const releaseNavigationToAbout = await holdNavigationToAbout()
       await page.goto(url + '?abort-on-leave') // The page throws `pageContext.abortSignal.reason` once a navigation aborts it

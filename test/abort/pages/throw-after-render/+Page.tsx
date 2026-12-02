@@ -13,9 +13,10 @@ function Page() {
     if (location.search === '?throw-on-leave' || location.search === '?abort-on-leave') {
       // The page throws once a navigation aborts it
       pageContext.abortSignal.addEventListener('abort', () => setShouldThrow(true))
-    } else if (location.search === '?hand-over-on-leave') {
+    } else if (location.search === '?hand-over-on-leave' || location.search === '?redirect-on-leave') {
       // The page hands over an error from within the abort event
-      pageContext.abortSignal.addEventListener('abort', () => handleExternalError(new Error('Thrown after render')))
+      const err = location.search === '?redirect-on-leave' ? redirect('/') : new Error('Thrown after render')
+      pageContext.abortSignal.addEventListener('abort', () => handleExternalError(err))
     } else if (location.search === '?throw-on-unmount') {
       return () => {
         // React unmounts the page once the next page renders (not when <React.StrictMode> re-runs the effect)
