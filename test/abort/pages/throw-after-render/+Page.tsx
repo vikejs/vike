@@ -59,6 +59,16 @@ function Page() {
       >
         Hand over redirect() once the error page failed to render
       </button>
+      <button
+        id="abort-reason-after-error-page-failed"
+        onClick={async () => {
+          await handleExternalError(new Error('First value')) // The test makes rendering the error page fail
+          await handleExternalError(pageContext.abortSignal.reason) // E.g. what fetch() rejects with when pageContext.abortSignal fires
+          console.log('handleExternalError() settled')
+        }}
+      >
+        Hand over pageContext.abortSignal.reason once the error page failed to render
+      </button>
       <Counter />
     </>
   )

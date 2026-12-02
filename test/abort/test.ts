@@ -408,6 +408,23 @@ function testRun(
       expectBrowserError('Failed to load resource: the server responded with a status of 404')
     })
 
+    test("handleExternalError() - an error caused by firing pageContext.abortSignal isn't handled once the error page failed to render", async () => {
+      await page.goto(url)
+      await hydrationDone()
+      const glob = '**/*.server.pageContext.json*' // The error page's request
+      await page.route(glob, (route) => route.fulfill({ status: 404, contentType: 'text/plain', body: 'Not Found' }), {
+        times: 1,
+      })
+      await page.click('#abort-reason-after-error-page-failed')
+      await autoRetry(() => expectLog('handleExternalError() settled'))
+      await page.unroute(glob)
+      expect(await page.textContent('h1')).toBe('Throw after render')
+      await expectUrl('/throw-after-render')
+      expectBrowserError('First value')
+      expectBrowserError("couldn't be fetched")
+      expectBrowserError('Failed to load resource: the server responded with a status of 404')
+    })
+
     test('handleExternalError() - a value handed over once the error page is shown is logged', async () => {
       await page.goto(url)
       await hydrationDone()

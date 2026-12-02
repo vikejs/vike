@@ -2,6 +2,7 @@ export { handleExternalError }
 
 import { getPreviousPageContextAbortSignal, renderPageClient } from './renderPageClient.js'
 import { logErrorClient } from './logErrorClient.js'
+import { isAbortSignalError } from '../../shared-server-client/isAbortSignalError.js'
 import { assertClientRouting } from '../../utils/assertRoutingType.js'
 import { initClientRouter } from './initClientRouter.js'
 import type { PageContextClient } from '../../types/PageContext.js'
@@ -19,8 +20,9 @@ assertClientRouting()
 async function handleExternalError(errExternal: unknown, options?: { pageContext?: PageContextClient }): Promise<void> {
   initClientRouter()
   const pageContext = options?.pageContext
-  // To skip logging an error caused by firing the throwing page's pageContext.abortSignal (e.g. its fetch() rejecting once the user navigates away)
   const abortSignal = pageContext ? pageContext.abortSignal : getPreviousPageContextAbortSignal()
+  // Caused by firing the throwing page's pageContext.abortSignal (e.g. its fetch() rejecting once the user navigates away) => expected, neither handled nor logged
+  if (isAbortSignalError(errExternal, abortSignal)) return
   const errExternalInfo = { err: errExternal, isHandled: false, pageContext }
   await renderPageClient({
     scrollTarget: { preserveScroll: false },
