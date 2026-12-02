@@ -42,6 +42,7 @@ function renderFirstPage() {
   renderPageClient({
     scrollTarget: { preserveScroll: true },
     isClientSideNavigation: false,
+    triggeredByUserAction: false,
   })
 }
 

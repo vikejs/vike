@@ -112,6 +112,7 @@ type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
 
 type RenderArgs = {
   isClientSideNavigation: boolean
+  triggeredByUserAction: boolean
   scrollTarget: ScrollTarget
   isBackwardNavigation?: boolean | null // `null` when window.history.state.timestamp is missing
   isHistoryNavigation?: true
@@ -152,11 +153,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
     abortSignal: abortController.signal,
   }
 
-  // Fall back to Server Routing — unless the full page load re-runs this rendering (infinite reload loop), e.g. upon `throw render('/some-url')` while hydrating
-  if (
-    globalObject.clientRoutingIsDisabled &&
-    isInfiniteReloadLoopSafe({ isClientSideNavigation, pageContextsAborted })
-  ) {
+  // Only upon a user action: the full page load doesn't repeat it, thus it cannot lead to an infinite reload loop
+  if (globalObject.clientRoutingIsDisabled && renderArgs.triggeredByUserAction) {
     redirectHard(urlOriginal)
     return
   }
@@ -1044,6 +1042,7 @@ if (import.meta.env.DEV && import.meta.hot)
     if (pageContext?.pageId && isErrorPage(pageContext.pageId, pageContext._globalContext._pageConfigs)) {
       renderPageClient({
         isClientSideNavigation: true,
+        triggeredByUserAction: false,
         scrollTarget: { preserveScroll: false },
         urlOriginal: getCurrentUrl(),
         overwriteLastHistoryEntry: true,
