@@ -148,6 +148,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isHistoryNavigation,
     pageContextsAborted,
     isClientSideNavigation,
+    isTriggeredByUserAction: renderArgs.triggeredByUserAction,
     pageContextInitClient,
     isFirstRender,
     // https://vike.dev/pageContext#abortSignal
@@ -666,6 +667,7 @@ async function getPageContextBegin(
     isHistoryNavigation,
     pageContextsAborted,
     isClientSideNavigation,
+    isTriggeredByUserAction,
     pageContextInitClient,
     isFirstRender,
     abortSignal,
@@ -675,6 +677,7 @@ async function getPageContextBegin(
     isHistoryNavigation: boolean
     pageContextsAborted: PageContextAborted[]
     isClientSideNavigation: boolean
+    isTriggeredByUserAction: boolean
     pageContextInitClient: Record<string, unknown> | undefined
     isFirstRender: boolean
     abortSignal: AbortSignal
@@ -688,6 +691,7 @@ async function getPageContextBegin(
     isBackwardNavigation,
     isHistoryNavigation,
     isClientSideNavigation,
+    _isTriggeredByUserAction: isTriggeredByUserAction,
     isHydration: isFirstRender && !isForErrorPage,
     isErrorPage: isForErrorPage,
     previousPageContext,
