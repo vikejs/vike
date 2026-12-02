@@ -153,10 +153,11 @@ async function renderPageClient(renderArgs: RenderArgs) {
     abortSignal: abortController.signal,
   }
 
-  // Client Routing is disabled => full page load, but only if the user triggered the rendering (e.g. link click):
-  // - The full page load doesn't repeat the user action => no infinite reload loop
-  // - Whereas the full page load may repeat a rendering not triggered by the user (e.g. `throw render()` upon hydration) => infinite reload loop
-  if (globalObject.clientRoutingIsDisabled && renderArgs.triggeredByUserAction) {
+  if (
+    globalObject.clientRoutingIsDisabled &&
+    // Only upon a user action: the full page load doesn't repeat it, thus it cannot lead to an infinite reload loop
+    renderArgs.triggeredByUserAction
+  ) {
     redirectHard(urlOriginal)
     return
   }
