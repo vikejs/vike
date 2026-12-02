@@ -603,8 +603,8 @@ const headings = [
   },
   {
     level: 2,
-    title: '`handleExternalError()`',
-    url: '/handleExternalError',
+    title: '`handleErrorExternal()`',
+    url: '/handleErrorExternal',
   },
   {
     level: 2,

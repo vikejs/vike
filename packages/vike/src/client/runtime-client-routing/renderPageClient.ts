@@ -124,7 +124,7 @@ type RenderArgs = {
   pageContextsAborted?: PageContextAborted[]
   doNotReRenderIfSamePage?: boolean
   pageContextInitClient?: Record<string, unknown>
-  errExternalInfo?: { err: unknown; abortSignal: AbortSignal | undefined } // An error thrown outside of Vike's hooks, passed to handleExternalError()
+  errExternalInfo?: { err: unknown; abortSignal: AbortSignal | undefined } // An error thrown outside of Vike's hooks, passed to handleErrorExternal()
 }
 async function renderPageClient(renderArgs: RenderArgs) {
   catchInfiniteLoop('renderPageClient()')
@@ -167,7 +167,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     getIsRenderOutdated(abortController)
 
   if (
-    // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration, nor upon handleExternalError()
+    // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration, nor upon handleErrorExternal()
     pageContextsAborted.length === 0 &&
     !errExternalInfo
   ) {
@@ -836,7 +836,7 @@ function getPreviousPageContextAbortSignal(): AbortSignal | undefined {
 // - The user cannot `throw abort()` anymore — see https://vike.dev/onBeforeRoute#throw-abort
 // - However, it can be superseded by a new navigation (i.e. `if (abortIfOutdated()) return`)
 async function commitNavigation(abortController: AbortController) {
-  // Before firing `pageContext.abortSignal`: an `abort` listener can call handleExternalError() synchronously
+  // Before firing `pageContext.abortSignal`: an `abort` listener can call handleErrorExternal() synchronously
   globalObject.isReplacingPage = true
   // Fire `pageContext.abortSignal` of the previous page
   abortPreviousNavigation(abortController)

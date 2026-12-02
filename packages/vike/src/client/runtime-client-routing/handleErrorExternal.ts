@@ -1,4 +1,4 @@
-export { handleExternalError }
+export { handleErrorExternal }
 
 import { getPreviousPageContextAbortSignal, renderPageClient } from './renderPageClient.js'
 import { isAbortSignalError } from '../../shared-server-client/isAbortSignalError.js'
@@ -11,12 +11,12 @@ assertClientRouting()
 
 /** Let Vike handle an error thrown outside of Vike's hooks, as if a hook threw it: Vike tries to render the error page, or follows `throw render()` and `throw redirect()`.
  *
- * https://vike.dev/handleExternalError
+ * https://vike.dev/handleErrorExternal
  *
  * @param errExternal - The thrown value, e.g. the error of a UI component that threw after its page rendered.
  * @param options.pageContext - The `pageContext` of the page that threw. Defaults to Vike's latest `pageContext`, which belongs to the next page as soon as Vike calls its `+onRenderClient` hook.
  */
-async function handleExternalError(errExternal: unknown, options?: { pageContext?: PageContextClient }): Promise<void> {
+async function handleErrorExternal(errExternal: unknown, options?: { pageContext?: PageContextClient }): Promise<void> {
   initClientRouter()
   const pageContext = options?.pageContext
   const abortSignal = pageContext ? pageContext.abortSignal : getPreviousPageContextAbortSignal()

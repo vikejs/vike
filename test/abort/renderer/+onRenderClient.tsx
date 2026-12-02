@@ -2,7 +2,7 @@ export default onRenderClient
 
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import { handleExternalError } from 'vike/client/router'
+import { handleErrorExternal } from 'vike/client/router'
 import { Layout } from './Layout'
 import { assert } from '../utils/assert'
 import type { PageContextClient } from './types'
@@ -34,7 +34,7 @@ async function onRenderClient(pageContext: PageContextClient) {
 }
 
 function onUncaughtError(err: unknown) {
-  handleExternalError(err, { pageContext: pageContextRendered }).then(() =>
-    console.log('handleExternalError() settled'),
+  handleErrorExternal(err, { pageContext: pageContextRendered }).then(() =>
+    console.log('handleErrorExternal() settled'),
   )
 }

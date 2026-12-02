@@ -2,7 +2,7 @@ export default Page
 
 import React, { useEffect, useState } from 'react'
 import { redirect, render } from 'vike/abort'
-import { handleExternalError } from 'vike/client/router'
+import { handleErrorExternal } from 'vike/client/router'
 import { Counter } from '../index/Counter'
 import { usePageContext } from '../../renderer/usePageContext'
 
@@ -16,7 +16,7 @@ function Page() {
     } else if (location.search === '?hand-over-on-leave' || location.search === '?redirect-on-leave') {
       // The page hands over an error from within the abort event
       const err = location.search === '?redirect-on-leave' ? redirect('/') : new Error('Thrown after render')
-      pageContext.abortSignal.addEventListener('abort', () => handleExternalError(err))
+      pageContext.abortSignal.addEventListener('abort', () => handleErrorExternal(err))
     } else if (location.search === '?throw-on-unmount') {
       return () => {
         // React unmounts the page once the next page renders (not when <React.StrictMode> re-runs the effect)
@@ -37,16 +37,16 @@ function Page() {
       <button id="throw" onClick={() => setShouldThrow(true)}>
         Throw
       </button>
-      <button id="redirect-self" onClick={() => handleExternalError(redirect('/throw-after-render'))}>
+      <button id="redirect-self" onClick={() => handleErrorExternal(redirect('/throw-after-render'))}>
         Hand over redirect() to this page
       </button>
       <button
         id="value-after-error-page"
         onClick={async () => {
-          await handleExternalError(new Error('First value'))
+          await handleErrorExternal(new Error('First value'))
           // The error page is shown
-          await handleExternalError(render(404))
-          console.log('handleExternalError() settled')
+          await handleErrorExternal(render(404))
+          console.log('handleErrorExternal() settled')
         }}
       >
         Hand over a value once the error page is shown
@@ -54,8 +54,8 @@ function Page() {
       <button
         id="redirect-after-error-page-failed"
         onClick={async () => {
-          await handleExternalError(new Error('First value')) // The test makes rendering the error page fail
-          await handleExternalError(redirect('/about'))
+          await handleErrorExternal(new Error('First value')) // The test makes rendering the error page fail
+          await handleErrorExternal(redirect('/about'))
         }}
       >
         Hand over redirect() once the error page failed to render
@@ -63,9 +63,9 @@ function Page() {
       <button
         id="abort-reason-after-error-page-failed"
         onClick={async () => {
-          await handleExternalError(new Error('First value')) // The test makes rendering the error page fail
-          await handleExternalError(pageContext.abortSignal.reason) // E.g. what fetch() rejects with when pageContext.abortSignal fires
-          console.log('handleExternalError() settled')
+          await handleErrorExternal(new Error('First value')) // The test makes rendering the error page fail
+          await handleErrorExternal(pageContext.abortSignal.reason) // E.g. what fetch() rejects with when pageContext.abortSignal fires
+          console.log('handleErrorExternal() settled')
         }}
       >
         Hand over pageContext.abortSignal.reason once the error page failed to render
