@@ -140,6 +140,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   const abortController = new AbortController()
   const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled, isFirstRender } =
     getIsRenderOutdated(abortController)
+  assert(isFirstRender === !isClientSideNavigation) // Might change in the future
 
   const pageContextBeginArgs = {
     urlOriginal,
