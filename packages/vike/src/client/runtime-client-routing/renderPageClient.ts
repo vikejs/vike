@@ -530,7 +530,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       const urlRedirect = pageContextAbort._urlRedirect.url
       if (!urlRedirect.startsWith('/')) {
         // External redirection
-        fullPageLoad(urlRedirect) // No risk of infinite reload, because going to another website
+        fullPageLoad(urlRedirect) // No risk of infinite reload, because it loads the redirect target (usually another website)
         return { skip: true }
       } else {
         await renderPageClient({
