@@ -23,22 +23,25 @@ import type { PageContextClient } from 'vike/types'
 import { handleExternalError } from 'vike/client/router'
 
 let root: ReactDOM.Root
+let pageContextRendered: PageContextClient // The pageContext last given to React
 function onRenderClient(pageContext: PageContextClient) {
   const { Page } = pageContext
   const page = <Page />
   const container = document.getElementById('root')!
 
   if (pageContext.isHydration) {
+    pageContextRendered = pageContext
     root = ReactDOM.hydrateRoot(container, page, { onUncaughtError })
   } else {
     root ??= ReactDOM.createRoot(container, { onUncaughtError })
+    pageContextRendered = pageContext
     root.render(page)
   }
 }
 
 // React calls it only when no error boundary caught the error
 function onUncaughtError(err: unknown) {
-  handleExternalError(err).catch((recoveryError) => console.error(recoveryError))
+  handleExternalError(err, { pageContext: pageContextRendered }).catch((recoveryError) => console.error(recoveryError))
 }
 ```
 
@@ -60,7 +63,7 @@ If no error page is defined, `handleExternalError()` rejects for an error or `re
 
 ## Options
 
- - `handleExternalError(err, { pageContext })`: The <Link href="/pageContext">`pageContext`</Link> of the page that threw, e.g. the `pageContext` of the page that your `+onRenderClient` hook rendered last. Without it, Vike assumes that the page whose `+onRenderClient` hook was called last threw, which is wrong if the previous page throws while `+onRenderClient` awaits before rendering the next page.
+ - `handleExternalError(err, { pageContext })`: Tell Vike which page threw, by passing the <Link href="/pageContext">`pageContext`</Link> you last gave to your UI framework (as in the example above). Without it, Vike assumes that the page whose `+onRenderClient` hook was called last threw: if the previous page throws while `+onRenderClient` awaits before rendering the next page, Vike shows the error page instead of the next page.
 
 
 ## See also
