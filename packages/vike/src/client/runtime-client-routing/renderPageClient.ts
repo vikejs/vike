@@ -16,7 +16,7 @@ import { isReact } from '../../utils/isReact.js'
 import { objectAssign } from '../../utils/objectAssign.js'
 import {
   isInfiniteReloadLoopSafe,
-  isRedirectingHard,
+  isAlreadyRedirectingHard,
   redirectHard,
   redirectHardOrRenderErrorPage,
   type PageContextRedirectHardOrRenderErrorPage,
@@ -958,7 +958,7 @@ async function onErrorFetchingStaticAssets(
   const hardReload = (url?: string) => {
     reloadFrontendUponUserAction(err, true)
     // Don't cancel a full page load that's already underway (e.g. the user clicked a link while checking the connection)
-    if (isRedirectingHard()) return true
+    if (isAlreadyRedirectingHard()) return true
     if (url) {
       redirectHard(url)
     } else {
