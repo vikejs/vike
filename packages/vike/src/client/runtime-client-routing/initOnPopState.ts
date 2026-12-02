@@ -61,6 +61,7 @@ async function handleHistoryNavigation(previous: HistoryInfo, current: HistoryIn
 
   await renderPageClient({
     isClientSideNavigation: true,
+    triggeredByUserAction: true,
     scrollTarget,
     isBackwardNavigation,
     doNotReRenderIfSamePage,
