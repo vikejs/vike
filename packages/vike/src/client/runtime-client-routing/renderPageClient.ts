@@ -132,6 +132,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isHistoryNavigation = false,
     doNotReRenderIfSamePage = false,
     isClientSideNavigation,
+    triggeredByUserAction,
     pageContextInitClient,
     pageContextsAborted = [],
   } = renderArgs
@@ -140,7 +141,11 @@ async function renderPageClient(renderArgs: RenderArgs) {
   const abortController = new AbortController()
   const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled, isFirstRender } =
     getIsRenderOutdated(abortController)
-  assert(isFirstRender === !isClientSideNavigation) // Might change in the future
+  // Following isn't true upon `throw redirect()` and `throw render()` during hydration: the re-render isn't the first render, but it's still part of the initial page load
+  if (pageContextsAborted.length === 0) {
+    assert(isFirstRender === !isClientSideNavigation)
+    assert(isFirstRender === !triggeredByUserAction)
+  }
 
   const pageContextBeginArgs = {
     urlOriginal,
@@ -158,9 +163,9 @@ async function renderPageClient(renderArgs: RenderArgs) {
   if (
     globalObject.reloadFrontend &&
     // Only upon a user action, to avoid an infinite reload loop
-    renderArgs.triggeredByUserAction
+    triggeredByUserAction
   ) {
-    fullPageLoad(urlOriginal)
+    fullPageLoad(urlOriginal) // No risk of infinite reload, thanks to renderArgs.triggeredByUserAction
     return
   }
 
@@ -424,9 +429,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     pageContextAbort: PageContextAbort | undefined,
   ) {
     const onError = (err: unknown) => {
-      /* When we can't render the error page, we prefer showing a blank page over letting the server-side try because otherwise:
-         - We risk running into an infinite loop of reloads which would overload the server.
-         - An infinite reloading page is a even worse UX than a blank page.
+      /* When we can't render the error page, we prefer showing a blank page over letting the server-side try, because otherwise we risk running into an infinite reload loop
       fullPageLoad(urlOriginal)
       */
       logErrorClient(err, abortController.signal)
@@ -528,7 +531,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       const urlRedirect = pageContextAbort._urlRedirect.url
       if (!urlRedirect.startsWith('/')) {
         // External redirection
-        fullPageLoad(urlRedirect)
+        fullPageLoad(urlRedirect) // No risk of infinite reload, because going to another website
         return { skip: true }
       } else {
         await renderPageClient({
@@ -963,7 +966,7 @@ async function onErrorFetchingStaticAssets(
   const reloadPage = (url?: string) => {
     reloadFrontendUponUserAction(err, true)
     if (url) {
-      fullPageLoad(url)
+      fullPageLoad(url) // No risk of infinite reload, thanks to isInfiniteReloadLoopSafe() and isPageReload() usage below
     } else {
       // We use `location.reload()` instead of fullPageLoad(): navigating with `location.href = url` creates a `type: 'navigate'` entry, which would lead to an infinite reload loop — see isPageReload()
       window.location.reload()

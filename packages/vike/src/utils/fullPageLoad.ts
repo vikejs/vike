@@ -20,7 +20,7 @@ async function fullPageLoadOrRenderErrorPage(
   onError: (err: unknown) => Promise<void>,
 ) {
   if (isInfiniteReloadLoopSafe(pageContext)) {
-    fullPageLoad(pageContext.urlOriginal)
+    fullPageLoad(pageContext.urlOriginal) // No risk of infinite reload, thanks to isInfiniteReloadLoopSafe()
   } else {
     const url = pageContext._urlRewrite ?? pageContext.urlOriginal
     const err = new Error(`Can't render ${url}`)
