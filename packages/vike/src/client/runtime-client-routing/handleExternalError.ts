@@ -30,6 +30,6 @@ async function handleExternalError(errExternal: unknown, options?: { pageContext
     isClientSideNavigation: false, // A fullPageLoad() to the URL of the page that threw can lead to an infinite reload loop
     triggeredByUserAction: false, // The error may not originate from a user action (e.g. a component that throws upon hydration)
   })
-  // renderPageClient() returned before calling onErrorHandler() (which logs the error) => log it here
+  // renderPageClient() returned without handing the error to onErrorHandler() (e.g. the page that threw is being replaced) => log it here
   if (!errExternalInfo.isHandledByVike) logErrorClient(errExternal, abortSignal)
 }
