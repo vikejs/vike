@@ -1,26 +1,26 @@
-export { redirectHard }
-export { redirectHardOrRenderErrorPage }
+export { fullPageLoad }
+export { fullPageLoadOrRenderErrorPage }
 export { isInfiniteReloadLoopSafe }
-export type { PageContextRedirectHardOrRenderErrorPage }
+export type { PageContextFullPageLoadOrRenderErrorPage }
 
 import { assert } from './assert.js'
 
-function redirectHard(url: string) {
+function fullPageLoad(url: string) {
   window.location.href = url
 }
 
-type PageContextRedirectHardOrRenderErrorPage = {
+type PageContextFullPageLoadOrRenderErrorPage = {
   urlOriginal: string
   _urlRewrite?: string
   isClientSideNavigation?: boolean
   pageContextsAborted?: { _pageContextAbort: { _urlRedirect?: unknown } }[]
 }
-async function redirectHardOrRenderErrorPage(
-  pageContext: PageContextRedirectHardOrRenderErrorPage,
+async function fullPageLoadOrRenderErrorPage(
+  pageContext: PageContextFullPageLoadOrRenderErrorPage,
   onError: (err: unknown) => Promise<void>,
 ) {
   if (isInfiniteReloadLoopSafe(pageContext)) {
-    redirectHard(pageContext.urlOriginal)
+    fullPageLoad(pageContext.urlOriginal)
   } else {
     const url = pageContext._urlRewrite ?? pageContext.urlOriginal
     const err = new Error(`Can't render ${url}`)
