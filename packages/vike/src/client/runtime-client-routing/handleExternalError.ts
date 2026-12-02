@@ -26,6 +26,7 @@ async function handleExternalError(errExternal: unknown, options?: { pageContext
     scrollTarget: { preserveScroll: false },
     errExternalInfo,
     isClientSideNavigation: false, // Nothing navigated
+    triggeredByUserAction: false, // An error isn't a user action
   })
   // Not handled by onErrorHandler() (which logs it) => logged here, whichever early return of renderPageClient() dropped it
   if (!errExternalInfo.isHandled) logErrorClient(errExternal, abortSignal)

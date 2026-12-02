@@ -1,6 +1,6 @@
 export { renderPageClient }
 export { getRenderCount }
-export { disableClientRouting }
+export { reloadFrontendUponUserAction }
 export { getPageContextClient }
 export { getPreviousPageContextAbortSignal }
 export { createPageContextFromServer_experimentalRSC }
@@ -79,7 +79,7 @@ import '../assertEnvClient.js'
 type PageContextInternalClientAfterRender = NonNullable<Awaited<ReturnType<typeof renderPageClient>>>
 
 const globalObject = getGlobalObject<{
-  clientRoutingIsDisabled?: true
+  reloadFrontend?: true
   renderCounter: number
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
@@ -114,6 +114,8 @@ type PageContextRouted = { pageId: string; routeParams: Record<string, string> }
 type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
 
 type RenderArgs = {
+  isClientSideNavigation: boolean
+  triggeredByUserAction: boolean
   scrollTarget: ScrollTarget
   isBackwardNavigation?: boolean | null // `null` when window.history.state.timestamp is missing
   isHistoryNavigation?: true
@@ -121,7 +123,6 @@ type RenderArgs = {
   overwriteLastHistoryEntry?: boolean
   pageContextsAborted?: PageContextAborted[]
   doNotReRenderIfSamePage?: boolean
-  isClientSideNavigation?: boolean
   pageContextInitClient?: Record<string, unknown>
   errExternalInfo?: { err: unknown; isHandled: boolean; pageContext?: PageContextClient } // An error thrown outside of Vike's hooks, passed to handleExternalError()
 }
@@ -133,8 +134,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
     overwriteLastHistoryEntry = false,
     isBackwardNavigation = false,
     isHistoryNavigation = false,
-    doNotReRenderIfSamePage,
-    isClientSideNavigation = true,
+    doNotReRenderIfSamePage = false,
+    isClientSideNavigation,
     pageContextInitClient,
     pageContextsAborted = [],
     errExternalInfo,
@@ -175,7 +176,11 @@ async function renderPageClient(renderArgs: RenderArgs) {
     abortSignal: abortController.signal,
   }
 
-  if (globalObject.clientRoutingIsDisabled) {
+  if (
+    globalObject.reloadFrontend &&
+    // Only upon a user action, to avoid an infinite reload loop
+    renderArgs.triggeredByUserAction
+  ) {
     redirectHard(urlOriginal)
     return
   }
@@ -363,7 +368,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       } else {
         try {
           const result = await getPageContextFromHooksServer(pageContext)
-          if (result.isStaticHost404) return
+          if (result.isPageContextJson404) return
           pageContextFromHooksServer = result.pageContextFromHooksServer
           // TO-DO/pageContext-prefetch: remove or change, because this only makes sense for a pre-rendered page
           populatePageContextPrefetchCache(pageContext, result)
@@ -495,7 +500,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     let pageContextFromHooksServer: PageContextFromHooksServer
     try {
       const result = await getPageContextFromHooksServer_errorPage(pageContext, args.err)
-      if (result.isStaticHost404) return
+      if (result.isPageContextJson404) return
       pageContextFromHooksServer = result
     } catch (err: unknown) {
       onError(err)
@@ -755,8 +760,8 @@ declare global {
   var _vike: VikeGlobalInternal
 }
 
-function disableClientRouting(err: unknown, logError: boolean) {
-  globalObject.clientRoutingIsDisabled = true
+function reloadFrontendUponUserAction(err: unknown, logError: boolean) {
+  globalObject.reloadFrontend = true
 
   assert(isErrorFetchingStaticAssets(err))
   if (logError) console.log(err) // We purposely don't use console.error() to avoid flooding error trackers such as Sentry
@@ -979,26 +984,26 @@ async function onErrorFetchingStaticAssets(
 
   /** Show Vike's error page */
   const showErrorPage = () => {
-    disableClientRouting(err, false)
+    reloadFrontendUponUserAction(err, false)
     // Vike handles the error like any other error: Vike logs it with `console.error()` and renders Vike's error page
     return false
   }
   /** Show the rendered HTML (with broken hydration) */
   const showCurrentBrokenPage = () => {
-    disableClientRouting(err, false)
+    reloadFrontendUponUserAction(err, false)
     // Abort rendering (and don't show error page), not gracefully: the error throws (i.e. the error is handled by the browser and shown in the browser's developer console)
     throw err
   }
   /** Do a full (re-)load of the page */
   const hardReload = (url?: string) => {
-    disableClientRouting(err, true)
+    reloadFrontendUponUserAction(err, true)
     if (url) {
       redirectHard(url)
     } else {
       // We use `location.reload()` instead of redirectHard(): navigating with `location.href = url` creates a `type: 'navigate'` entry, which would lead to an infinite reload loop — see isPageReload()
       window.location.reload()
     }
-    // Abort rendering (and don't show error page), gracefully (i.e. without throwing nor logging any error)
+    // Abort rendering (and don't show error page), gracefully (without throwing, nor logging any error)
     return true
   }
 
@@ -1013,7 +1018,7 @@ async function onErrorFetchingStaticAssets(
   // We hard reload the next page whenever possible:
   // - New deployment => fully reloading the website is exactly what we want
   // - Connection problem => next page isn't shown => only useful action is to try again with a hard reload
-  //   - It's usually better to show the browser's offline page than to leave the user stuck on the old page. (This way, the user knows there's a connection problem instead of wondering whether the website is broken.)
+  //   - It's usually better to show the browser's offline page (e.g. Chrome's Dinosaur) than to leave the user stuck on the old page. (This way, the user knows there's a connection problem instead of wondering whether the website is broken.)
 
   if (isInfiniteReloadLoopSafe(pageContext)) {
     return hardReload(pageContext.urlOriginal)
@@ -1031,7 +1036,7 @@ async function onErrorFetchingStaticAssets(
   if (isBlankPage()) {
     return hardReload()
   } else {
-    globalObject.clientRoutingIsDisabled = true // Eagerly disable before connection check
+    globalObject.reloadFrontend = true // Eagerly set before connection check
     if (!(await isConnectionDown())) {
       // Most likely a new deployment (or the connection is back): either way, reloading fixes the page
       return hardReload()
@@ -1080,6 +1085,8 @@ if (import.meta.env.DEV && import.meta.hot)
     const pageContext = globalObject.renderedPageContext
     if (pageContext?.pageId && isErrorPage(pageContext.pageId, pageContext._globalContext._pageConfigs)) {
       renderPageClient({
+        isClientSideNavigation: true,
+        triggeredByUserAction: true, // The user modified a file
         scrollTarget: { preserveScroll: false },
         urlOriginal: getCurrentUrl(),
         overwriteLastHistoryEntry: true,

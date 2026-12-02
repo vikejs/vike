@@ -13,7 +13,7 @@ import { hasProp } from '../../utils/hasProp.js'
 import { objectAssign } from '../../utils/objectAssign.js'
 import { isErrorFetchingStaticAssets, loadPageConfigsLazyClientSide } from '../shared/loadPageConfigsLazyClientSide.js'
 import { isLinkSkipped } from './isLinkSkipped.js'
-import { disableClientRouting } from './renderPageClient.js'
+import { reloadFrontendUponUserAction } from './renderPageClient.js'
 import { isClientSideRoutable } from './isClientSideRoutable.js'
 import { createPageContextClient, type PageContextCreatedClient } from './createPageContextClient.js'
 import { route, type PageContextAfterRoute } from '../../shared-server-client/route/index.js'
@@ -65,7 +65,7 @@ function getPageContextPrefetched(
   if (!prefetchSettings.pageContext) return null
   const key = getCacheKey(pageContext.urlPathname)
   const found = globalObject.prefetchedPageContexts[key]
-  if (!found || found.result.isStaticHost404 || isExpired(found)) return null
+  if (!found || found.result.isPageContextJson404 || isExpired(found)) return null
   const pageContextPrefetched = found.result.pageContextFromHooksServer
   /* TO-DO/pageContext-prefetch: make it work for when resultMaxAge is Infinity.
   // We discard the prefetched pageContext whenever we use it, so that the user always sees fresh data upon naivgating.
@@ -87,8 +87,9 @@ async function prefetchAssets(pageContextLink: {
       pageContextLink._globalContext._pageConfigGlobal,
     )
   } catch (err) {
+    if (import.meta.env.DEV) throw err // Usually a transform error, which a full page load doesn't fix
     if (isErrorFetchingStaticAssets(err)) {
-      disableClientRouting(err, true)
+      reloadFrontendUponUserAction(err, true)
     } else {
       throw err
     }
