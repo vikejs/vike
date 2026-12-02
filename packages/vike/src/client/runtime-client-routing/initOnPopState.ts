@@ -59,7 +59,7 @@ async function handleHistoryNavigation(previous: HistoryInfo, current: HistoryIn
       ? null
       : current.state.vike.timestamp < previous.state.vike.timestamp
 
-  await renderPageClient({ scrollTarget, isBackwardNavigation, doNotReRenderIfSamePage, isHistoryNavigation: true })
+  await renderPageClient({ isClientSideNavigation: true, scrollTarget, isBackwardNavigation, doNotReRenderIfSamePage, isHistoryNavigation: true })
 }
 
 function removeHash(url: `/${string}`) {
