@@ -83,7 +83,7 @@ const globalObject = getGlobalObject<{
   renderCounter: number
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
-  // The abortController of the rendering replacing the page on screen, until that rendering settles
+  // The abortController of the rendering replacing the page on screen, until the latest rendering settles
   abortControllerReplacing?: AbortController
   isFirstRenderDone?: true
   isTransitioning?: true
@@ -194,8 +194,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
     }
     return await renderPageNominal()
   } finally {
-    // A rendering that failed before reaching +onRenderClient leaves the page on screen => that page can hand over an error again
-    if (globalObject.abortControllerReplacing === abortController) globalObject.abortControllerReplacing = undefined
+    // The latest rendering settled => nothing replaces the page on screen anymore, e.g. a rendering that failed before reaching +onRenderClient leaves that page on screen => it can hand over an error again
+    if (!abortIfOutdated()) globalObject.abortControllerReplacing = undefined
   }
 
   async function renderPageNominal() {

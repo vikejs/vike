@@ -357,6 +357,30 @@ function testRun(
       })
     })
 
+    test('handleExternalError() - a navigation goes on when the page it replaces throws once a navigation it superseded returned', async () => {
+      await page.goto(url)
+      await hydrationDone()
+      await page.evaluate(() => {
+        ;(window as any).transitionHeld = () => new Promise((resolve) => ((window as any).releaseTransition = resolve))
+      })
+      await page.click('a[href="/about"]')
+      await page.waitForFunction(() => (window as any).releaseTransition) // The navigation to /about is committed
+      await page.evaluate(() => {
+        ;(window as any).routingHeld = () => new Promise((resolve) => ((window as any).releaseRouting = resolve))
+      })
+      await page.click('a[href="/"]')
+      await page.waitForFunction(() => (window as any).releaseRouting) // The navigation to / isn't committed yet
+      await page.evaluate(() => (window as any).releaseTransition()) // The navigation to /about returns, superseded
+      await page.click('#throw')
+      await expectErrThrown()
+      await page.evaluate(() => (window as any).releaseRouting())
+      await autoRetry(async () => {
+        expect(await page.textContent('h1')).toBe('Welcome')
+      })
+      await expectUrl('/')
+      expectLog('asynchronous routing is deprecated', { filter: (log) => log.logSource === 'Browser Warning' })
+    })
+
     test('handleExternalError() - the error page shows when the page that React unmounts throws', async () => {
       await page.goto(url + '?throw-on-unmount') // The page throws once React unmounts it
       await hydrationDone()
