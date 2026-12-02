@@ -42,7 +42,7 @@ function renderFirstPage() {
   renderPageClient({
     scrollTarget: { preserveScroll: true },
     isClientSideNavigation: false,
-    // `false` even though the user loaded the page: a full page load repeats loading the page => infinite reload loop (e.g. upon `throw render()` while hydrating)
+    // Loading the page is not always triggered by the user, e.g. Vike may trigger a full page load => `true` could lead to an infinite reload loop
     triggeredByUserAction: false,
   })
 }
