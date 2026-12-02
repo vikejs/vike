@@ -8,6 +8,7 @@ import { assert } from '../utils/assert'
 import type { PageContextClient } from './types'
 
 let root: ReactDOM.Root
+let pageContextRendered: PageContextClient // The pageContext last given to React
 async function onRenderClient(pageContext: PageContextClient) {
   assert(Array.isArray(pageContext.pageContextsAborted))
 
@@ -20,11 +21,17 @@ async function onRenderClient(pageContext: PageContextClient) {
 
   const container = document.getElementById('root')!
   if (pageContext.isHydration) {
-    root = ReactDOM.hydrateRoot(container, page, { onUncaughtError: handleExternalError })
+    pageContextRendered = pageContext
+    root = ReactDOM.hydrateRoot(container, page, { onUncaughtError })
   } else {
     if (!root) {
-      root = ReactDOM.createRoot(container, { onUncaughtError: handleExternalError })
+      root = ReactDOM.createRoot(container, { onUncaughtError })
     }
+    pageContextRendered = pageContext
     root.render(page)
   }
+}
+
+function onUncaughtError(err: unknown) {
+  handleExternalError(err, { pageContext: pageContextRendered })
 }

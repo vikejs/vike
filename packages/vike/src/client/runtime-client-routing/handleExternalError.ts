@@ -4,6 +4,7 @@ import { getPreviousPageContextAbortSignal, renderPageClient } from './renderPag
 import { logErrorClient } from './logErrorClient.js'
 import { assertClientRouting } from '../../utils/assertRoutingType.js'
 import { initClientRouter } from './initClientRouter.js'
+import type { PageContextClient } from '../../types/PageContext.js'
 import '../assertEnvClient.js'
 
 assertClientRouting()
@@ -13,12 +14,14 @@ assertClientRouting()
  * https://vike.dev/handleExternalError
  *
  * @param errExternal - The thrown value, e.g. the error of a UI component that threw after its page rendered.
+ * @param options.pageContext - The `pageContext` of the page that threw. Defaults to the `pageContext` of the page rendered last.
  */
-async function handleExternalError(errExternal: unknown): Promise<void> {
+async function handleExternalError(errExternal: unknown, options?: { pageContext?: PageContextClient }): Promise<void> {
   initClientRouter()
+  const pageContext = options?.pageContext
   // To skip logging an error caused by firing the throwing page's pageContext.abortSignal (e.g. its fetch() rejecting once the user navigates away)
-  const abortSignal = getPreviousPageContextAbortSignal()
-  const errExternalInfo = { err: errExternal, isHandled: false }
+  const abortSignal = pageContext ? pageContext.abortSignal : getPreviousPageContextAbortSignal()
+  const errExternalInfo = { err: errExternal, isHandled: false, pageContext }
   await renderPageClient({
     scrollTarget: { preserveScroll: false },
     errExternalInfo,
