@@ -155,7 +155,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
   if (
     globalObject.clientRoutingIsDisabled &&
-    // Only upon a user action: the full page load doesn't repeat it, thus it cannot lead to an infinite reload loop
+    // Only upon a user action, to avoid an infinite reload loop
     renderArgs.triggeredByUserAction
   ) {
     redirectHard(urlOriginal)
