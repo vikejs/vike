@@ -13,7 +13,7 @@ import { hasProp } from '../../utils/hasProp.js'
 import { objectAssign } from '../../utils/objectAssign.js'
 import { isErrorFetchingStaticAssets, loadPageConfigsLazyClientSide } from '../shared/loadPageConfigsLazyClientSide.js'
 import { isLinkSkipped } from './isLinkSkipped.js'
-import { disableClientRouting } from './renderPageClient.js'
+import { fallBackToServerRouting } from './renderPageClient.js'
 import { isClientSideRoutable } from './isClientSideRoutable.js'
 import { createPageContextClient, type PageContextCreatedClient } from './createPageContextClient.js'
 import { route, type PageContextAfterRoute } from '../../shared-server-client/route/index.js'
@@ -88,7 +88,7 @@ async function prefetchAssets(pageContextLink: {
     )
   } catch (err) {
     if (isErrorFetchingStaticAssets(err)) {
-      disableClientRouting(err, true)
+      fallBackToServerRouting(err, true)
     } else {
       throw err
     }
