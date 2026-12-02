@@ -156,18 +156,15 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isHistoryNavigation,
     pageContextsAborted,
     isClientSideNavigation,
+    _isTriggeredByUserAction: triggeredByUserAction,
     pageContextInitClient,
     isFirstRender,
     // https://vike.dev/pageContext#abortSignal
     abortSignal: abortController.signal,
   }
 
-  if (
-    globalObject.reloadFrontend &&
-    // Only upon a user action, to avoid an infinite reload loop
-    triggeredByUserAction
-  ) {
-    fullPageLoad(urlOriginal) // No risk of infinite reload, thanks to renderArgs.triggeredByUserAction
+  if (globalObject.reloadFrontend && isInfiniteReloadLoopSafe(pageContextBeginArgs)) {
+    fullPageLoad(urlOriginal) // No risk of infinite reload, thanks to isInfiniteReloadLoopSafe()
     return
   }
 
@@ -672,6 +669,7 @@ async function getPageContextBegin(
     isHistoryNavigation,
     pageContextsAborted,
     isClientSideNavigation,
+    _isTriggeredByUserAction,
     pageContextInitClient,
     isFirstRender,
     abortSignal,
@@ -681,6 +679,7 @@ async function getPageContextBegin(
     isHistoryNavigation: boolean
     pageContextsAborted: PageContextAborted[]
     isClientSideNavigation: boolean
+    _isTriggeredByUserAction: boolean
     pageContextInitClient: Record<string, unknown> | undefined
     isFirstRender: boolean
     abortSignal: AbortSignal
@@ -694,6 +693,7 @@ async function getPageContextBegin(
     isBackwardNavigation,
     isHistoryNavigation,
     isClientSideNavigation,
+    _isTriggeredByUserAction,
     isHydration: isFirstRender && !isForErrorPage,
     isErrorPage: isForErrorPage,
     previousPageContext,
