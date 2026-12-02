@@ -42,6 +42,7 @@ function renderFirstPage() {
   renderPageClient({
     scrollTarget: { preserveScroll: true },
     isClientSideNavigation: false,
+    // `false` even though the user loaded the page: a full page load repeats loading the page => infinite reload loop (e.g. upon `throw render()` while hydrating)
     triggeredByUserAction: false,
   })
 }
