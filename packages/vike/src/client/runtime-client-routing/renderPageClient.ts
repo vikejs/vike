@@ -141,10 +141,13 @@ async function renderPageClient(renderArgs: RenderArgs) {
   const abortController = new AbortController()
   const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled, isFirstRender } =
     getIsRenderOutdated(abortController)
-  // Following isn't true upon `throw redirect()` and `throw render()` during hydration: the re-render isn't the first render, but it's still part of the initial page load
-  if (pageContextsAborted.length === 0) {
-    assert(isFirstRender === !isClientSideNavigation)
-    assert(isFirstRender === !isTriggeredByUserAction)
+
+  if (
+    // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration
+    pageContextsAborted.length === 0
+  ) {
+    assert(isFirstRender === !isClientSideNavigation) // Might change in the future
+    assert(isFirstRender === !isTriggeredByUserAction) // Might change in the future
   }
 
   const pageContextBeginArgs = {
@@ -153,18 +156,15 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isHistoryNavigation,
     pageContextsAborted,
     isClientSideNavigation,
+    _isTriggeredByUserAction: isTriggeredByUserAction,
     pageContextInitClient,
     isFirstRender,
     // https://vike.dev/pageContext#abortSignal
     abortSignal: abortController.signal,
   }
 
-  if (
-    globalObject.reloadFrontend &&
-    // Only upon a user action, to avoid an infinite reload loop
-    isTriggeredByUserAction
-  ) {
-    fullPageLoad(urlOriginal) // No risk of infinite reload, thanks to renderArgs.isTriggeredByUserAction
+  if (globalObject.reloadFrontend && isInfiniteReloadLoopSafe(pageContextBeginArgs)) {
+    fullPageLoad(urlOriginal) // No risk of infinite reload, thanks to isInfiniteReloadLoopSafe()
     return
   }
 
@@ -530,7 +530,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       const urlRedirect = pageContextAbort._urlRedirect.url
       if (!urlRedirect.startsWith('/')) {
         // External redirection
-        fullPageLoad(urlRedirect) // No risk of infinite reload, because going to another website
+        fullPageLoad(urlRedirect) // No risk of infinite reload, because it loads the redirect target (usually another website)
         return { skip: true }
       } else {
         await renderPageClient({
@@ -669,6 +669,7 @@ async function getPageContextBegin(
     isHistoryNavigation,
     pageContextsAborted,
     isClientSideNavigation,
+    _isTriggeredByUserAction,
     pageContextInitClient,
     isFirstRender,
     abortSignal,
@@ -678,6 +679,7 @@ async function getPageContextBegin(
     isHistoryNavigation: boolean
     pageContextsAborted: PageContextAborted[]
     isClientSideNavigation: boolean
+    _isTriggeredByUserAction: boolean
     pageContextInitClient: Record<string, unknown> | undefined
     isFirstRender: boolean
     abortSignal: AbortSignal
@@ -691,6 +693,7 @@ async function getPageContextBegin(
     isBackwardNavigation,
     isHistoryNavigation,
     isClientSideNavigation,
+    _isTriggeredByUserAction,
     isHydration: isFirstRender && !isForErrorPage,
     isErrorPage: isForErrorPage,
     previousPageContext,
@@ -757,16 +760,12 @@ function getIsRenderOutdated(abortController: AbortController) {
     onRenderClientCalled = true
   }
 
-  const isFirstRender = () => renderNumber === 1
+  const isFirstRender = renderNumber === 1
 
   /** Whether the rendering should be aborted because a new rendering has started. We should call this after each `await`. */
   const abortIfOutdated = () => {
     // Never abort first render if `hydrationCanBeAborted` isn't `true`
-    {
-      if (isFirstRender() && !hydrationCanBeAborted) {
-        return false
-      }
-    }
+    if (isFirstRender && !hydrationCanBeAborted) return false
 
     // If there is a newer rendering, we should abort all previous renderings
     const isOutdated = renderNumber !== globalObject.renderCounter
@@ -782,7 +781,7 @@ function getIsRenderOutdated(abortController: AbortController) {
     abortIfOutdated,
     setHydrationCanBeAborted,
     setOnRenderClientCalled,
-    isFirstRender: isFirstRender(),
+    isFirstRender,
   }
 }
 function getRenderCount(): number {
