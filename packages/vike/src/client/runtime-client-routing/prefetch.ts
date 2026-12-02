@@ -87,6 +87,7 @@ async function prefetchAssets(pageContextLink: {
       pageContextLink._globalContext._pageConfigGlobal,
     )
   } catch (err) {
+    if (import.meta.env.DEV) throw err // Usually a transform error, which a full page load doesn't fix
     if (isErrorFetchingStaticAssets(err)) {
       reloadFrontendUponUserAction(err, true)
     } else {
