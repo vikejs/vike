@@ -42,7 +42,7 @@ function renderFirstPage() {
   renderPageClient({
     scrollTarget: { preserveScroll: true },
     isClientSideNavigation: false,
-    // Loading the page isn't always triggered by the user, e.g. TODO/ai: concrete example (don't re-explain infinite loop rationale)
+    // Loading the page isn't always triggered by the user, e.g. Vike reloads the page upon a new deployment
     triggeredByUserAction: false,
   })
 }
