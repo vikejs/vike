@@ -329,6 +329,50 @@ function testRun(
       await releaseNavigationToAbout()
     })
 
+    test('handleExternalError() - a navigation goes on when the page it replaces throws while the next page renders', async () => {
+      await page.goto(url)
+      await hydrationDone()
+      await page.evaluate(() => {
+        ;(window as any).renderingHeld = new Promise((resolve) => ((window as any).releaseRendering = resolve))
+      })
+      await page.click('a[href="/about"]')
+      await expectUrl('/about') // +onRenderClient renders /about once the test releases it
+      await page.click('#throw')
+      await expectErrThrown()
+      await page.evaluate(() => (window as any).releaseRendering())
+      await autoRetry(() => expectLog('handleExternalError() settled'))
+      await autoRetry(async () => {
+        expect(await page.textContent('h1')).toBe('About')
+      })
+    })
+
+    test('handleExternalError() - the error page shows when the page that React unmounts throws', async () => {
+      await page.goto(url + '?throw-on-unmount') // The page throws once React unmounts it
+      await hydrationDone()
+      await page.click('a[href="/about"]')
+      await autoRetry(async () => {
+        expect(await page.textContent('p')).toBe('Something went wrong.')
+      })
+      await expectUrl('/about')
+      await expectErrThrown()
+    })
+
+    test('handleExternalError() - a value handed over once the error page failed to render is handled', async () => {
+      const glob = '**/*.server.pageContext.json*' // The error page's request
+      await page.route(glob, (route) => route.fulfill({ status: 404, contentType: 'text/plain', body: 'Not Found' }))
+      await page.goto(url)
+      await hydrationDone()
+      await page.click('#redirect-after-error-page-failed')
+      await autoRetry(async () => {
+        expect(await page.textContent('h1')).toBe('About')
+      })
+      await page.unroute(glob)
+      await expectUrl('/about')
+      expectBrowserError('First value')
+      expectBrowserError("couldn't be fetched")
+      expectBrowserError('Failed to load resource: the server responded with a status of 404')
+    })
+
     test('handleExternalError() - a value handed over once the error page is shown is logged', async () => {
       await page.goto(url)
       await hydrationDone()

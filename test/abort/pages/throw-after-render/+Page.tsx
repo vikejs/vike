@@ -13,6 +13,11 @@ function Page() {
     if (location.search === '?throw-on-leave' || location.search === '?abort-on-leave') {
       // The page throws once a navigation aborts it
       pageContext.abortSignal.addEventListener('abort', () => setShouldThrow(true))
+    } else if (location.search === '?throw-on-unmount') {
+      return () => {
+        // React unmounts the page once the next page renders (not when <React.StrictMode> re-runs the effect)
+        if (pageContext.abortSignal.aborted) throw new Error('Thrown after render')
+      }
     } else if (
       location.search &&
       // The +client.ts file hands over the values of `?two-values`
@@ -41,6 +46,15 @@ function Page() {
         }}
       >
         Hand over a value once the error page is shown
+      </button>
+      <button
+        id="redirect-after-error-page-failed"
+        onClick={async () => {
+          await handleExternalError(new Error('First value')) // The test makes rendering the error page fail
+          await handleExternalError(redirect('/about'))
+        }}
+      >
+        Hand over redirect() once the error page failed to render
       </button>
       <Counter />
     </>
