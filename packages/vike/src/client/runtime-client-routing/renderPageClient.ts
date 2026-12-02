@@ -962,7 +962,7 @@ async function onErrorFetchingStaticAssets(
       // We use `location.reload()` instead of redirectHard(): navigating with `location.href = url` creates a `type: 'navigate'` entry, which would lead to an infinite reload loop — see isPageReload()
       window.location.reload()
     }
-    // Abort rendering (and don't show error page), gracefully (i.e. without throwing nor logging any error)
+    // Abort rendering (and don't show error page), gracefully (without throwing, nor logging any error)
     return true
   }
 
