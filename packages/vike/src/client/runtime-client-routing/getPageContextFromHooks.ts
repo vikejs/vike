@@ -304,7 +304,7 @@ async function fetchPageContextFromServer(
   errorPageInfo?: ErrorPageInfo,
 ) {
   const pageContextUrl = getPageContextRequestUrl(pageContext._urlRewrite ?? pageContext.urlOriginal, errorPageInfo)
-  const errMsg = `${pageContextUrl} couldn't be fetched`
+  const errMsg = `${pageContextUrl} couldn't be fetched` as const
 
   // Navigating away aborts the request, including the streamed values that are still pending
   // - https://vike.dev/passToClient#streaming
