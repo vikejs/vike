@@ -19,13 +19,14 @@ Use it when a component throws after its page rendered: Vike didn't call the cod
 export { onRenderClient }
 
 import ReactDOM from 'react-dom/client'
+import type { ComponentType } from 'react'
 import type { PageContextClient } from 'vike/types'
 import { handleExternalError } from 'vike/client/router'
 
 let root: ReactDOM.Root
 let pageContextRendered: PageContextClient // The pageContext last given to React
 function onRenderClient(pageContext: PageContextClient) {
-  const { Page } = pageContext
+  const Page = pageContext.Page as ComponentType
   const page = <Page />
   const container = document.getElementById('root')!
 
@@ -56,7 +57,7 @@ A component can also throw <Link href="/render">`render()`</Link> or <Link href=
 
 If no error page is defined, `handleExternalError()` rejects for an error or `render(404)`.
 
-> Vike doesn't render the error page if the error page itself threw, or if a navigation is replacing or has replaced the page that threw.
+> Vike doesn't render the error page if the error page itself threw, or if a navigation is replacing or has replaced the page whose `pageContext` you passed.
 
 > Vike can reload the page if a `redirect()` to the current URL can't be handled by Client Routing, or if JavaScript fails to load (e.g. after a new deployment).
 
