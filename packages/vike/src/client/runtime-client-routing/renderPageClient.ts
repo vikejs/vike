@@ -141,10 +141,13 @@ async function renderPageClient(renderArgs: RenderArgs) {
   const abortController = new AbortController()
   const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled, isFirstRender } =
     getIsRenderOutdated(abortController)
-  // Following isn't true upon `throw redirect()` and `throw render()` during hydration: the re-render isn't the first render, but it's still part of the initial page load
-  if (pageContextsAborted.length === 0) {
-    assert(isFirstRender === !isClientSideNavigation)
-    assert(isFirstRender === !triggeredByUserAction)
+
+  if (
+    // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration
+    pageContextsAborted.length === 0
+  ) {
+    assert(isFirstRender === !isClientSideNavigation) // Might change in the future
+    assert(isFirstRender === !triggeredByUserAction) // Might change in the future
   }
 
   const pageContextBeginArgs = {
@@ -531,7 +534,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       const urlRedirect = pageContextAbort._urlRedirect.url
       if (!urlRedirect.startsWith('/')) {
         // External redirection
-        fullPageLoad(urlRedirect) // No risk of infinite reload, because going to another website
+        fullPageLoad(urlRedirect) // No risk of infinite reload, because it loads the redirect target (usually another website)
         return { skip: true }
       } else {
         await renderPageClient({
