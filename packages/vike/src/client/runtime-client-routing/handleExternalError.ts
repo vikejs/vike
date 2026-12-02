@@ -23,7 +23,7 @@ async function handleExternalError(errExternal: unknown, options?: { pageContext
   const abortSignal = pageContext ? pageContext.abortSignal : getPreviousPageContextAbortSignal()
   // Caused by firing the throwing page's pageContext.abortSignal (e.g. its fetch() rejecting once the user navigates away) => expected, neither handled nor logged
   if (isAbortSignalError(errExternal, abortSignal)) return
-  const errExternalInfo = { err: errExternal, isHandled: false, pageContext }
+  const errExternalInfo = { err: errExternal, isHandled: false, abortSignal }
   await renderPageClient({
     scrollTarget: { preserveScroll: false },
     errExternalInfo,

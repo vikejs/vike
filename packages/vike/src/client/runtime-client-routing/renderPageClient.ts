@@ -124,7 +124,7 @@ type RenderArgs = {
   pageContextsAborted?: PageContextAborted[]
   doNotReRenderIfSamePage?: boolean
   pageContextInitClient?: Record<string, unknown>
-  errExternalInfo?: { err: unknown; isHandled: boolean; pageContext?: PageContextClient } // An error thrown outside of Vike's hooks, passed to handleExternalError()
+  errExternalInfo?: { err: unknown; isHandled: boolean; abortSignal: AbortSignal | undefined } // An error thrown outside of Vike's hooks, passed to handleExternalError()
 }
 async function renderPageClient(renderArgs: RenderArgs) {
   catchInfiniteLoop('renderPageClient()')
@@ -144,17 +144,13 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
   if (errExternalInfo) {
     const { previousPageContext } = globalObject
-    // The page that threw
-    const pageContext = errExternalInfo.pageContext
-      ? errExternalInfo.pageContext.dangerouslyUseInternals._originalObject
-      : previousPageContext
+    const { abortSignal } = errExternalInfo // The pageContext.abortSignal of the page that threw
     if (
-      pageContext &&
-      // The error page itself threw => rendering the error page again can lead to infinite loop
-      (isErrorPage(pageContext.pageId, pageContext._globalContext._pageConfigs) ||
-        (pageContext.abortSignal.aborted &&
-          // A newer rendering is replacing, or has replaced, the page that threw
-          (globalObject.isReplacingPage || pageContext !== previousPageContext)))
+      (abortSignal?.aborted &&
+        // A newer rendering is replacing, or has replaced, the page that threw
+        (globalObject.isReplacingPage || abortSignal !== previousPageContext?.abortSignal)) ||
+      // Otherwise the page on screen threw: if it's the error page, rendering the error page again can lead to infinite loop
+      (previousPageContext && isErrorPage(previousPageContext.pageId, previousPageContext._globalContext._pageConfigs))
     ) {
       return
     }
