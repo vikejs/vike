@@ -115,7 +115,7 @@ type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
 
 type RenderArgs = {
   isClientSideNavigation: boolean
-  isTriggeredByUserAction: boolean
+  isTriggeredByUserAction: boolean // Whether the rendering originates from a user action (e.g. click on a button)
   scrollTarget: ScrollTarget
   isBackwardNavigation?: boolean | null // `null` when window.history.state.timestamp is missing
   isHistoryNavigation?: true
