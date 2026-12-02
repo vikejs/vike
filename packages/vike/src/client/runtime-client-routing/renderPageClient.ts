@@ -195,7 +195,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     }
     return await renderPageNominal()
   } finally {
-    // Let the previous page hand over errors again once the latest rendering settles without reaching +onRenderClient
+    // Let the page on screen hand over errors again once the latest rendering settles
     if (!abortIfOutdated()) globalObject.isReplacingPage = undefined
   }
 
