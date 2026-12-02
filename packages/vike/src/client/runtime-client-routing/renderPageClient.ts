@@ -153,7 +153,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isHistoryNavigation,
     pageContextsAborted,
     isClientSideNavigation,
-    isTriggeredByUserAction: renderArgs.triggeredByUserAction,
+    isTriggeredByUserAction: triggeredByUserAction,
     pageContextInitClient,
     isFirstRender,
     // https://vike.dev/pageContext#abortSignal
