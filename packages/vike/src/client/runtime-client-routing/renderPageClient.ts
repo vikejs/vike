@@ -965,7 +965,7 @@ async function onErrorFetchingStaticAssets(
       // We use `location.reload()` instead of redirectHard(): navigating with `location.href = url` creates a `type: 'navigate'` entry, which would lead to an infinite reload loop — see isPageReload()
       window.location.reload()
     }
-    // Abort rendering (and don't show error page), gracefully (i.e. without throwing nor logging any error)
+    // Abort rendering (and don't show error page), gracefully (without throwing, nor logging any error)
     return true
   }
 
@@ -980,7 +980,7 @@ async function onErrorFetchingStaticAssets(
   // We hard reload the next page whenever possible:
   // - New deployment => fully reloading the website is exactly what we want
   // - Connection problem => next page isn't shown => only useful action is to try again with a hard reload
-  //   - It's usually better to show the browser's offline page than to leave the user stuck on the old page. (This way, the user knows there's a connection problem instead of wondering whether the website is broken.)
+  //   - It's usually better to show the browser's offline page (e.g. Chrome's Dinosaur) than to leave the user stuck on the old page. (This way, the user knows there's a connection problem instead of wondering whether the website is broken.)
 
   if (isInfiniteReloadLoopSafe(pageContext)) {
     return hardReload(pageContext.urlOriginal)
