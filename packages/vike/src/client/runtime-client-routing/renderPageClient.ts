@@ -153,7 +153,9 @@ async function renderPageClient(renderArgs: RenderArgs) {
     abortSignal: abortController.signal,
   }
 
-  // Only upon a user action: the full page load doesn't repeat it, thus it cannot lead to an infinite reload loop
+  // Client Routing is disabled => full page load, but only if the user triggered the rendering (e.g. link click):
+  // - The full page load doesn't repeat the user action => no infinite reload loop
+  // - Whereas the full page load may repeat a rendering not triggered by the user (e.g. `throw render()` upon hydration) => infinite reload loop
   if (globalObject.clientRoutingIsDisabled && renderArgs.triggeredByUserAction) {
     redirectHard(urlOriginal)
     return
@@ -1042,7 +1044,7 @@ if (import.meta.env.DEV && import.meta.hot)
     if (pageContext?.pageId && isErrorPage(pageContext.pageId, pageContext._globalContext._pageConfigs)) {
       renderPageClient({
         isClientSideNavigation: true,
-        triggeredByUserAction: false,
+        triggeredByUserAction: true, // The user changed a file
         scrollTarget: { preserveScroll: false },
         urlOriginal: getCurrentUrl(),
         overwriteLastHistoryEntry: true,
