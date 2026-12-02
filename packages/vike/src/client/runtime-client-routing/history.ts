@@ -11,7 +11,7 @@ import { getCurrentUrl } from '../shared/getCurrentUrl.js'
 import { assert, assertUsage } from '../../utils/assert.js'
 import { getGlobalObject } from '../../utils/getGlobalObject.js'
 import { isObject } from '../../utils/isObject.js'
-import { redirectHard } from '../../utils/redirectHard.js'
+import { fullPageLoad } from '../../utils/fullPageLoad.js'
 import '../assertEnvClient.js'
 
 const globalObject = getGlobalObject('history.ts', {
@@ -80,9 +80,9 @@ function onPopStateBegin() {
   const isStatePristine = window.history.state === null
 
   if (!isStateEnhanced && !isStatePristine) {
-    // Going to a history entry not created by Vike — entering another "SPA realm" => hard reload
+    // Going to a history entry not created by Vike — entering another "SPA realm" => full page load
     // https://github.com/vikejs/vike/issues/2801#issuecomment-3490431479
-    redirectHard(getCurrentUrl())
+    fullPageLoad(getCurrentUrl())
     return { skip: true as const }
   }
   if (!isStateEnhanced) enhanceState()
