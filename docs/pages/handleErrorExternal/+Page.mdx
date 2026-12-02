@@ -64,7 +64,7 @@ If no error page is defined, `handleErrorExternal()` rejects for an error or `re
 
 ## Options
 
- - `handleErrorExternal(err, { pageContext })`: Pass the <Link href="/pageContext">`pageContext`</Link> you last gave to your UI framework (as in the example above), even if the error comes from the previous page: React 19, for example, removes the whole page upon an uncaught error, including the next page. Without it, Vike uses its latest `pageContext`, which belongs to the next page as soon as Vike calls its `+onRenderClient` hook: if the previous page throws while `+onRenderClient` awaits before rendering the next page, Vike can show the error page instead of the next page.
+ - `handleErrorExternal(err, { pageContext })`: Pass the <Link href="/pageContext">`pageContext`</Link> of the page that threw, e.g. from that page's event handler. From a root error callback, such as React's `onUncaughtError` in the example above, pass the `pageContext` you last gave to your UI framework instead: React 19 removes the whole page upon an uncaught error, including the next page. Without it, Vike uses its latest `pageContext`, which belongs to the next page as soon as Vike calls its `+onRenderClient` hook: if the previous page throws while `+onRenderClient` awaits before rendering the next page, Vike can show the error page instead of the next page.
 
 
 ## See also
