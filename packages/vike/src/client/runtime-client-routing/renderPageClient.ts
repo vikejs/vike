@@ -152,7 +152,11 @@ async function renderPageClient(renderArgs: RenderArgs) {
     abortSignal: abortController.signal,
   }
 
-  if (globalObject.clientRoutingIsDisabled) {
+  // Fall back to Server Routing — unless the full page load re-runs this rendering (infinite reload loop), e.g. upon `throw render('/some-url')` while hydrating
+  if (
+    globalObject.clientRoutingIsDisabled &&
+    isInfiniteReloadLoopSafe({ isClientSideNavigation, pageContextsAborted })
+  ) {
     redirectHard(urlOriginal)
     return
   }
