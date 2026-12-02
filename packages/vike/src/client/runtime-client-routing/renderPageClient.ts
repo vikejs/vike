@@ -159,7 +159,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // Only upon a user action, to avoid an infinite reload loop
     renderArgs.isTriggeredByUserAction
   ) {
-    fullPageLoad(urlOriginal) // No risk of infinite reload, thanks to renderArgs.triggeredByUserAction
+    fullPageLoad(urlOriginal) // No risk of infinite reload, thanks to renderArgs.isTriggeredByUserAction
     return
   }
 
