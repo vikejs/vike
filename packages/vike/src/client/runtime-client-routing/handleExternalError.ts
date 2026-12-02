@@ -1,7 +1,6 @@
 export { handleExternalError }
 
 import { getPreviousPageContextAbortSignal, renderPageClient } from './renderPageClient.js'
-import { logErrorClient } from './logErrorClient.js'
 import { isAbortSignalError } from '../../shared-server-client/isAbortSignalError.js'
 import { assertClientRouting } from '../../utils/assertRoutingType.js'
 import { initClientRouter } from './initClientRouter.js'
@@ -23,13 +22,10 @@ async function handleExternalError(errExternal: unknown, options?: { pageContext
   const abortSignal = pageContext ? pageContext.abortSignal : getPreviousPageContextAbortSignal()
   // Caused by firing the throwing page's pageContext.abortSignal (e.g. its fetch() rejecting once the user navigates away) => expected, neither handled nor logged
   if (isAbortSignalError(errExternal, abortSignal)) return
-  const errExternalInfo = { err: errExternal, isHandledByVike: false, abortSignal }
   await renderPageClient({
     scrollTarget: { preserveScroll: false },
-    errExternalInfo,
+    errExternalInfo: { err: errExternal, abortSignal },
     isClientSideNavigation: false,
     isTriggeredByUserAction: false, // The error may not originate from a user action (e.g. a component that throws upon hydration)
   })
-  // renderPageClient() returned without handing the error to onErrorHandler() (e.g. the page that threw is being replaced) => log it here
-  if (!errExternalInfo.isHandledByVike) logErrorClient(errExternal, abortSignal)
 }

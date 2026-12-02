@@ -124,7 +124,7 @@ type RenderArgs = {
   pageContextsAborted?: PageContextAborted[]
   doNotReRenderIfSamePage?: boolean
   pageContextInitClient?: Record<string, unknown>
-  errExternalInfo?: { err: unknown; isHandledByVike: boolean; abortSignal: AbortSignal | undefined } // An error thrown outside of Vike's hooks, passed to handleExternalError()
+  errExternalInfo?: { err: unknown; abortSignal: AbortSignal | undefined } // An error thrown outside of Vike's hooks, passed to handleExternalError()
 }
 async function renderPageClient(renderArgs: RenderArgs) {
   catchInfiniteLoop('renderPageClient()')
@@ -154,6 +154,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
         // A newer rendering is replacing, or has replaced, the page that threw
         (globalObject.isReplacingPage || abortSignal !== previousPageContext?.abortSignal))
     ) {
+      logErrorClient(errExternalInfo.err, abortSignal)
       return
     }
   }
@@ -192,7 +193,11 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // Await hydration (unless +hydrationCanBeAborted)
   if (!isFirstRender) {
     await globalObject.hydrationAwaitPromise
-    if (abortIfOutdated()) return
+    if (abortIfOutdated()) {
+      // A newer rendering superseded the rendering of the external error => log it here
+      if (errExternalInfo) logErrorClient(errExternalInfo.err, errExternalInfo.abortSignal)
+      return
+    }
   }
   const { previousPageContext } = globalObject
 
@@ -405,8 +410,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // - Can be a URL rewrite upon `throw render('/some-url')`
   // - Can be rendering the error page
   // - Can be rendering Vike's generic error page (if no error page is defined, or if the error page throws an error)
-  async function onErrorHandler(args: { err: unknown; isHandledByVike?: boolean }) {
-    args.isHandledByVike = true
+  async function onErrorHandler(args: { err: unknown }) {
     const err = wrapFalsyError(args.err) // A user hook can `throw null`
     assert(err)
 
