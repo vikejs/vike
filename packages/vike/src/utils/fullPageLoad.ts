@@ -39,11 +39,12 @@ function isInfiniteReloadLoopSafe(pageContext: {
 }): boolean {
   // Prefetching should never load the page it prefetches
   assert(!pageContext.isPrefetch)
+  // A client-side navigation is always triggered by a user action (but this might change in the future)
   if (pageContext.isClientSideNavigation) assert(pageContext._isTriggeredByUserAction)
   return (
     // Triggered by a user action => the full reload doesn't re-run the user action
     pageContext._isTriggeredByUserAction === true ||
-    /* Not needed, since a client-side navigation is always triggered by a user action (see assertion above)
+    /* Not needed, see assert() above
     pageContext.isClientSideNavigation === true ||
     */
     // Redirect => the full reload loads the redirect target, which likely doesn't re-run the redirect
