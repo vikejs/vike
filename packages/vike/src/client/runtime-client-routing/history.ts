@@ -82,7 +82,7 @@ function onPopStateBegin() {
   if (!isStateEnhanced && !isStatePristine) {
     // Going to a history entry not created by Vike — entering another "SPA realm" => full page load
     // https://github.com/vikejs/vike/issues/2801#issuecomment-3490431479
-    fullPageLoad(getCurrentUrl())
+    fullPageLoad(getCurrentUrl()) // No risk of infinite reload, because onPopStateBegin() is triggered by a user action
     return { skip: true as const }
   }
   if (!isStateEnhanced) enhanceState()
