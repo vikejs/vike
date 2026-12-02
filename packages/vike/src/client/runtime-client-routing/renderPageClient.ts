@@ -954,7 +954,7 @@ async function onErrorFetchingStaticAssets(
     throw err
   }
   /** Do a full (re-)load of the page */
-  const hardReload = (url?: string) => {
+  const fullPageLoad = (url?: string) => {
     reloadFrontendUponUserAction(err, true)
     if (url) {
       redirectHard(url)
@@ -974,13 +974,13 @@ async function onErrorFetchingStaticAssets(
   // - New deployment
   // - Connection problem
 
-  // We hard reload the next page whenever possible:
+  // We do a full page load of the next page whenever possible:
   // - New deployment => fully reloading the website is exactly what we want
-  // - Connection problem => next page isn't shown => only useful action is to try again with a hard reload
+  // - Connection problem => next page isn't shown => only useful action is to try again with a full page load
   //   - It's usually better to show the browser's offline page (e.g. Chrome's Dinosaur) than to leave the user stuck on the old page. (This way, the user knows there's a connection problem instead of wondering whether the website is broken.)
 
   if (isInfiniteReloadLoopSafe(pageContext)) {
-    return hardReload(pageContext.urlOriginal)
+    return fullPageLoad(pageContext.urlOriginal)
   }
 
   // Avoid infinite reload loop: we don't reload a page that was itself loaded by a reload
@@ -993,12 +993,12 @@ async function onErrorFetchingStaticAssets(
   }
 
   if (isBlankPage()) {
-    return hardReload()
+    return fullPageLoad()
   } else {
     globalObject.reloadFrontend = true // Eagerly set before connection check
     if (!(await isConnectionDown())) {
       // Most likely a new deployment (or the connection is back): either way, reloading fixes the page
-      return hardReload()
+      return fullPageLoad()
     } else {
       // - Reloading is counterproductive since it would likely get another connection error, resulting in either: the browser's offline page, or repeating this asset loading failure.
       // - Handling flaky connections is the browser's job (e.g. the user reloads the page)
