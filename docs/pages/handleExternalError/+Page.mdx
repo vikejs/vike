@@ -53,9 +53,14 @@ A component can also throw <Link href="/render">`render()`</Link> or <Link href=
 
 If no error page is defined, `handleExternalError()` rejects for an error or `render(404)`.
 
-> If the error page itself threw, or a navigation is already replacing the page that threw, Vike only logs the error.
+> If the error page itself threw, or a navigation is replacing or has replaced the page that threw, Vike only logs the error.
 
 > Vike can reload the page if a `redirect()` to the current URL can't be handled by Client Routing, or if JavaScript fails to load (e.g. after a new deployment). If the JavaScript still can't load, `handleExternalError()` rejects with the loading error, except on a page with no content, where Vike logs it instead.
+
+
+## Options
+
+ - `handleExternalError(err, { pageContext })`: The <Link href="/pageContext">`pageContext`</Link> of the page that threw, e.g. the `pageContext` of the page that your `+onRenderClient` hook rendered last. Without it, Vike assumes that the page whose `+onRenderClient` hook was called last threw, which is wrong if the previous page throws while `+onRenderClient` awaits before rendering the next page.
 
 
 ## See also
