@@ -111,6 +111,7 @@ type PageContextRouted = { pageId: string; routeParams: Record<string, string> }
 type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
 
 type RenderArgs = {
+  isClientSideNavigation: boolean
   scrollTarget: ScrollTarget
   isBackwardNavigation?: boolean | null // `null` when window.history.state.timestamp is missing
   isHistoryNavigation?: true
@@ -118,7 +119,6 @@ type RenderArgs = {
   overwriteLastHistoryEntry?: boolean
   pageContextsAborted?: PageContextAborted[]
   doNotReRenderIfSamePage?: boolean
-  isClientSideNavigation?: boolean
   pageContextInitClient?: Record<string, unknown>
 }
 async function renderPageClient(renderArgs: RenderArgs) {
@@ -129,8 +129,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
     overwriteLastHistoryEntry = false,
     isBackwardNavigation = false,
     isHistoryNavigation = false,
-    doNotReRenderIfSamePage,
-    isClientSideNavigation = true,
+    doNotReRenderIfSamePage = false,
+    isClientSideNavigation,
     pageContextInitClient,
     pageContextsAborted = [],
   } = renderArgs
@@ -1039,6 +1039,7 @@ if (import.meta.env.DEV && import.meta.hot)
     const pageContext = globalObject.renderedPageContext
     if (pageContext?.pageId && isErrorPage(pageContext.pageId, pageContext._globalContext._pageConfigs)) {
       renderPageClient({
+        isClientSideNavigation: true,
         scrollTarget: { preserveScroll: false },
         urlOriginal: getCurrentUrl(),
         overwriteLastHistoryEntry: true,
