@@ -132,6 +132,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isHistoryNavigation = false,
     doNotReRenderIfSamePage = false,
     isClientSideNavigation,
+    isTriggeredByUserAction,
     pageContextInitClient,
     pageContextsAborted = [],
   } = renderArgs
@@ -140,7 +141,11 @@ async function renderPageClient(renderArgs: RenderArgs) {
   const abortController = new AbortController()
   const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled, isFirstRender } =
     getIsRenderOutdated(abortController)
-  assert(isFirstRender === !isClientSideNavigation) // Might change in the future
+  // Following isn't true upon `throw redirect()` and `throw render()` during hydration: the re-render isn't the first render, but it's still part of the initial page load
+  if (pageContextsAborted.length === 0) {
+    assert(isFirstRender === !isClientSideNavigation)
+    assert(isFirstRender === !isTriggeredByUserAction)
+  }
 
   const pageContextBeginArgs = {
     urlOriginal,
@@ -157,7 +162,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   if (
     globalObject.reloadFrontend &&
     // Only upon a user action, to avoid an infinite reload loop
-    renderArgs.isTriggeredByUserAction
+    isTriggeredByUserAction
   ) {
     fullPageLoad(urlOriginal) // No risk of infinite reload, thanks to renderArgs.isTriggeredByUserAction
     return
