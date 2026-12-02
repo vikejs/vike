@@ -145,10 +145,10 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
   if (errExternalInfo) {
     const { previousPageContext } = globalObject
-    const { abortSignal } = errExternalInfo // The pageContext.abortSignal of the page that threw
-    // A newer rendering is replacing, or has replaced, the page that threw
+    const { abortSignal } = errExternalInfo // The abortSignal of the pageContext passed to handleErrorExternal(), or of Vike's latest pageContext
+    // A newer rendering is replacing, or has replaced, that page
     if (abortSignal?.aborted && (globalObject.isReplacingPage || abortSignal !== previousPageContext?.abortSignal)) {
-      // We swallow `throw redirect()` and `throw render()`, since the page that threw is gone
+      // We swallow `throw redirect()` and `throw render()`, since that page is gone
       if (!isAbortError(errExternalInfo.err)) logErrorClient(errExternalInfo.err, abortSignal)
       return
     }

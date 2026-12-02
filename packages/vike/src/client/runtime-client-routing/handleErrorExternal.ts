@@ -14,13 +14,13 @@ assertClientRouting()
  * https://vike.dev/handleErrorExternal
  *
  * @param errExternal - The thrown value, e.g. the error of a UI component that threw after its page rendered.
- * @param options.pageContext - The `pageContext` of the page that threw. Defaults to Vike's latest `pageContext`, which belongs to the next page as soon as Vike calls its `+onRenderClient` hook.
+ * @param options.pageContext - The `pageContext` you last gave to your UI framework, even if the error comes from the previous page. Defaults to Vike's latest `pageContext`, which belongs to the next page as soon as Vike calls its `+onRenderClient` hook.
  */
 async function handleErrorExternal(errExternal: unknown, options?: { pageContext?: PageContextClient }): Promise<void> {
   initClientRouter()
   const pageContext = options?.pageContext
   const abortSignal = pageContext ? pageContext.abortSignal : getPreviousPageContextAbortSignal()
-  // Caused by firing the throwing page's pageContext.abortSignal (e.g. its fetch() rejecting once the user navigates away) => expected, neither handled nor logged
+  // Caused by firing pageContext.abortSignal (e.g. the page's fetch() rejecting once the user navigates away) => expected, neither handled nor logged
   if (isAbortSignalError(errExternal, abortSignal)) return
   await renderPageClient({
     scrollTarget: { preserveScroll: false },
