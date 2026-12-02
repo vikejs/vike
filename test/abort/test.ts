@@ -317,6 +317,17 @@ function testRun(
       await releaseNavigationToAbout()
     })
 
+    test('handleExternalError() - a navigation goes on when the page it replaces hands over an error once aborted', async () => {
+      await page.goto(url + '?hand-over-on-leave')
+      await hydrationDone()
+      await page.click('a[href="/about"]')
+      await autoRetry(async () => {
+        expect(await page.textContent('h1')).toBe('About')
+      })
+      await expectUrl('/about')
+      await expectErrThrown()
+    })
+
     test("handleExternalError() - an error caused by firing pageContext.abortSignal isn't logged", async () => {
       const releaseNavigationToAbout = await holdNavigationToAbout()
       await page.goto(url + '?abort-on-leave') // The page throws `pageContext.abortSignal.reason` once a navigation aborts it

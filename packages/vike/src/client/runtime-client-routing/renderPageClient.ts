@@ -822,9 +822,10 @@ function getPreviousPageContextAbortSignal(): AbortSignal | undefined {
 // - The user cannot `throw abort()` anymore — see https://vike.dev/onBeforeRoute#throw-abort
 // - However, it can be superseded by a new navigation (i.e. `if (abortIfOutdated()) return`)
 async function commitNavigation(abortController: AbortController) {
+  // Before firing `pageContext.abortSignal`: an `abort` listener can call handleExternalError() synchronously
+  globalObject.abortControllerReplacing = abortController
   // Fire `pageContext.abortSignal` of the previous page
   abortPreviousNavigation(abortController)
-  globalObject.abortControllerReplacing = abortController
 
   // Ensure no concurrent +onRenderClient calls
   // - We could `await globalObject.onRenderClientPreviousPromise` later just before execHookOnRenderClient() but we prefer doing it early so that `getPageContext()` returns the pageContext of the next page and not the pageContext of the currently shown page (i.e. `getPageContext() === usePageContext()`)
