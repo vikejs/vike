@@ -754,16 +754,12 @@ function getIsRenderOutdated(abortController: AbortController) {
     onRenderClientCalled = true
   }
 
-  const isFirstRender = () => renderNumber === 1
+  const isFirstRender = renderNumber === 1
 
   /** Whether the rendering should be aborted because a new rendering has started. We should call this after each `await`. */
   const abortIfOutdated = () => {
     // Never abort first render if `hydrationCanBeAborted` isn't `true`
-    {
-      if (isFirstRender() && !hydrationCanBeAborted) {
-        return false
-      }
-    }
+    if (isFirstRender && !hydrationCanBeAborted) return false
 
     // If there is a newer rendering, we should abort all previous renderings
     const isOutdated = renderNumber !== globalObject.renderCounter
@@ -779,7 +775,7 @@ function getIsRenderOutdated(abortController: AbortController) {
     abortIfOutdated,
     setHydrationCanBeAborted,
     setOnRenderClientCalled,
-    isFirstRender: isFirstRender(),
+    isFirstRender,
   }
 }
 function getRenderCount(): number {
