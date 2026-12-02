@@ -16,7 +16,7 @@ import { isReact } from '../../utils/isReact.js'
 import { objectAssign } from '../../utils/objectAssign.js'
 import {
   isInfiniteReloadLoopSafe,
-  isAlreadyRedirectingHard,
+  isRedirectingHard,
   redirectHard,
   redirectHardOrRenderErrorPage,
   type PageContextRedirectHardOrRenderErrorPage,
@@ -957,13 +957,12 @@ async function onErrorFetchingStaticAssets(
   /** Do a full (re-)load of the page */
   const hardReload = (url?: string) => {
     reloadFrontendUponUserAction(err, true)
-    // Don't cancel a full page load that's already underway (e.g. the user clicked a link while checking the connection)
-    if (isAlreadyRedirectingHard()) return true
     if (url) {
       redirectHard(url)
     } else {
       // We use `location.reload()` instead of redirectHard(): navigating with `location.href = url` creates a `type: 'navigate'` entry, which would lead to an infinite reload loop — see isPageReload()
-      window.location.reload()
+      // We don't cancel a full page load that's already underway (e.g. the user clicked a link while checking the connection)
+      if (!isRedirectingHard()) window.location.reload()
     }
     // Abort rendering (and don't show error page), gracefully (without throwing, nor logging any error)
     return true

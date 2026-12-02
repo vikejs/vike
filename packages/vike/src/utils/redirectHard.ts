@@ -1,5 +1,5 @@
 export { redirectHard }
-export { isAlreadyRedirectingHard }
+export { isRedirectingHard }
 export { redirectHardOrRenderErrorPage }
 export { isInfiniteReloadLoopSafe }
 export type { PageContextRedirectHardOrRenderErrorPage }
@@ -14,7 +14,7 @@ function redirectHard(url: string) {
   window.location.href = url
 }
 // Whether a full page load is underway
-function isAlreadyRedirectingHard(): boolean {
+function isRedirectingHard(): boolean {
   return !!globalObject.isRedirectingHard
 }
 
