@@ -112,7 +112,7 @@ type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
 
 type RenderArgs = {
   isClientSideNavigation: boolean
-  triggeredByUserAction: boolean
+  isTriggeredByUserAction: boolean
   scrollTarget: ScrollTarget
   isBackwardNavigation?: boolean | null // `null` when window.history.state.timestamp is missing
   isHistoryNavigation?: true
@@ -132,7 +132,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isHistoryNavigation = false,
     doNotReRenderIfSamePage = false,
     isClientSideNavigation,
-    triggeredByUserAction,
+    isTriggeredByUserAction,
     pageContextInitClient,
     pageContextsAborted = [],
   } = renderArgs
@@ -147,7 +147,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     pageContextsAborted.length === 0
   ) {
     assert(isFirstRender === !isClientSideNavigation) // Might change in the future
-    assert(isFirstRender === !triggeredByUserAction) // Might change in the future
+    assert(isFirstRender === !isTriggeredByUserAction) // Might change in the future
   }
 
   const pageContextBeginArgs = {
@@ -156,7 +156,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isHistoryNavigation,
     pageContextsAborted,
     isClientSideNavigation,
-    _isTriggeredByUserAction: triggeredByUserAction,
+    _isTriggeredByUserAction: isTriggeredByUserAction,
     pageContextInitClient,
     isFirstRender,
     // https://vike.dev/pageContext#abortSignal
@@ -1049,7 +1049,7 @@ if (import.meta.env.DEV && import.meta.hot)
     if (pageContext?.pageId && isErrorPage(pageContext.pageId, pageContext._globalContext._pageConfigs)) {
       renderPageClient({
         isClientSideNavigation: true,
-        triggeredByUserAction: true, // The user modified a file
+        isTriggeredByUserAction: true, // The user modified a file
         scrollTarget: { preserveScroll: false },
         urlOriginal: getCurrentUrl(),
         overwriteLastHistoryEntry: true,
