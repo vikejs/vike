@@ -16,6 +16,7 @@ import { isReact } from '../../utils/isReact.js'
 import { objectAssign } from '../../utils/objectAssign.js'
 import {
   isInfiniteReloadLoopSafe,
+  isRedirectingHard,
   redirectHard,
   redirectHardOrRenderErrorPage,
   type PageContextRedirectHardOrRenderErrorPage,
@@ -79,7 +80,6 @@ type PageContextInternalClientAfterRender = NonNullable<Awaited<ReturnType<typeo
 
 const globalObject = getGlobalObject<{
   reloadFrontend?: true
-  isReloadingFrontend?: true
   renderCounter: number
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
@@ -159,7 +159,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // Only upon a user action, to avoid an infinite reload loop
     renderArgs.triggeredByUserAction
   ) {
-    globalObject.isReloadingFrontend = true
     redirectHard(urlOriginal)
     return
   }
@@ -958,8 +957,8 @@ async function onErrorFetchingStaticAssets(
   /** Do a full (re-)load of the page */
   const hardReload = (url?: string) => {
     reloadFrontendUponUserAction(err, true)
-    // Don't cancel the full page load triggered by a user action (e.g. a link click while checking the connection)
-    if (globalObject.isReloadingFrontend) return true
+    // Don't cancel a full page load that's already underway (e.g. the user clicked a link while checking the connection)
+    if (isRedirectingHard()) return true
     if (url) {
       redirectHard(url)
     } else {

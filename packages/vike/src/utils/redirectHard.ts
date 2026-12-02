@@ -1,12 +1,21 @@
 export { redirectHard }
+export { isRedirectingHard }
 export { redirectHardOrRenderErrorPage }
 export { isInfiniteReloadLoopSafe }
 export type { PageContextRedirectHardOrRenderErrorPage }
 
 import { assert } from './assert.js'
+import { getGlobalObject } from './getGlobalObject.js'
+
+const globalObject = getGlobalObject<{ isRedirectingHard?: true }>('utils/redirectHard.ts', {})
 
 function redirectHard(url: string) {
+  globalObject.isRedirectingHard = true
   window.location.href = url
+}
+// Whether a full page load is underway
+function isRedirectingHard(): boolean {
+  return !!globalObject.isRedirectingHard
 }
 
 type PageContextRedirectHardOrRenderErrorPage = {
