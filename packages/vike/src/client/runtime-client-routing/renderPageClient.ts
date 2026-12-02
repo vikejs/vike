@@ -83,8 +83,8 @@ const globalObject = getGlobalObject<{
   renderCounter: number
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
-  // The abortController of the rendering replacing the page on screen, until the latest rendering settles
-  abortControllerReplacing?: AbortController
+  // A rendering committed and replaces the page on screen, until the latest rendering settles
+  isReplacingPage?: true
   isFirstRenderDone?: true
   isTransitioning?: true
   //https://vike.dev/pageContext#previousPageContext
@@ -153,7 +153,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       (isErrorPage(pageContext.pageId, pageContext._globalContext._pageConfigs) ||
         (pageContext.abortSignal.aborted &&
           // A newer rendering is replacing, or has replaced, the page that threw
-          (globalObject.abortControllerReplacing || pageContext !== previousPageContext)))
+          (globalObject.isReplacingPage || pageContext !== previousPageContext)))
     ) {
       return
     }
@@ -194,8 +194,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
     }
     return await renderPageNominal()
   } finally {
-    // The latest rendering settled => nothing replaces the page on screen anymore, e.g. a rendering that failed before reaching +onRenderClient leaves that page on screen => it can hand over an error again
-    if (!abortIfOutdated()) globalObject.abortControllerReplacing = undefined
+    // Let the previous page hand over errors again once the latest rendering settles without reaching +onRenderClient
+    if (!abortIfOutdated()) globalObject.isReplacingPage = undefined
   }
 
   async function renderPageNominal() {
@@ -823,7 +823,7 @@ function getPreviousPageContextAbortSignal(): AbortSignal | undefined {
 // - However, it can be superseded by a new navigation (i.e. `if (abortIfOutdated()) return`)
 async function commitNavigation(abortController: AbortController) {
   // Before firing `pageContext.abortSignal`: an `abort` listener can call handleExternalError() synchronously
-  globalObject.abortControllerReplacing = abortController
+  globalObject.isReplacingPage = true
   // Fire `pageContext.abortSignal` of the previous page
   abortPreviousNavigation(abortController)
 
