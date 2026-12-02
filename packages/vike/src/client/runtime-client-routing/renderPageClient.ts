@@ -129,7 +129,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     overwriteLastHistoryEntry = false,
     isBackwardNavigation = false,
     isHistoryNavigation = false,
-    doNotReRenderIfSamePage,
+    doNotReRenderIfSamePage = false,
     isClientSideNavigation = true,
     pageContextInitClient,
     pageContextsAborted = [],
