@@ -111,6 +111,7 @@ type PageContextRouted = { pageId: string; routeParams: Record<string, string> }
 type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
 
 type RenderArgs = {
+  isClientSideNavigation?: boolean
   scrollTarget: ScrollTarget
   isBackwardNavigation?: boolean | null // `null` when window.history.state.timestamp is missing
   isHistoryNavigation?: true
@@ -118,7 +119,6 @@ type RenderArgs = {
   overwriteLastHistoryEntry?: boolean
   pageContextsAborted?: PageContextAborted[]
   doNotReRenderIfSamePage?: boolean
-  isClientSideNavigation?: boolean
   pageContextInitClient?: Record<string, unknown>
 }
 async function renderPageClient(renderArgs: RenderArgs) {
