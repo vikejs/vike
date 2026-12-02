@@ -338,6 +338,22 @@ function testRun(
       await expectUrl('/about')
     })
 
+    test('handleErrorExternal() - `throw redirect()` handed over by the page that the error page replaces is swallowed', async () => {
+      await page.goto(url)
+      await hydrationDone()
+      await page.evaluate(() => {
+        ;(window as any).renderingHeld = new Promise((resolve) => ((window as any).releaseRendering = resolve))
+      })
+      await page.click('a[href="/render-404"]')
+      await expectUrl('/render-404') // +onRenderClient renders the error page once the test releases it
+      await page.click('#redirect-about')
+      await page.evaluate(() => (window as any).releaseRendering())
+      await autoRetry(async () => {
+        expect(await page.textContent('p')).toBe('Page not found.')
+      })
+      await expectUrl('/render-404')
+    })
+
     test("handleErrorExternal() - an error caused by firing pageContext.abortSignal isn't logged", async () => {
       const releaseNavigationToAbout = await holdNavigationToAbout()
       await page.goto(url + '?abort-on-leave') // The page throws `pageContext.abortSignal.reason` once a navigation aborts it

@@ -146,18 +146,18 @@ async function renderPageClient(renderArgs: RenderArgs) {
   if (errExternalInfo) {
     const { previousPageContext } = globalObject
     const { abortSignal } = errExternalInfo // The pageContext.abortSignal of the page that threw
+    // A newer rendering is replacing, or has replaced, the page that threw
+    if (abortSignal?.aborted && (globalObject.isReplacingPage || abortSignal !== previousPageContext?.abortSignal)) {
+      // We swallow `throw redirect()` and `throw render()`, since the page that threw is gone
+      if (!isAbortError(errExternalInfo.err)) logErrorClient(errExternalInfo.err, abortSignal)
+      return
+    }
     // The error page itself threw => rendering the error page again can lead to infinite loop
     if (
       previousPageContext &&
       isErrorPage(previousPageContext.pageId, previousPageContext._globalContext._pageConfigs)
     ) {
       logErrorClient(errExternalInfo.err, abortSignal)
-      return
-    }
-    // A newer rendering is replacing, or has replaced, the page that threw
-    if (abortSignal?.aborted && (globalObject.isReplacingPage || abortSignal !== previousPageContext?.abortSignal)) {
-      // We swallow `throw redirect()` and `throw render()`, since the page that threw is gone
-      if (!isAbortError(errExternalInfo.err)) logErrorClient(errExternalInfo.err, abortSignal)
       return
     }
   }

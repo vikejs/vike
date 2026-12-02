@@ -5,6 +5,7 @@ import { redirect, render } from 'vike/abort'
 import { handleErrorExternal } from 'vike/client/router'
 import { Counter } from '../index/Counter'
 import { usePageContext } from '../../renderer/usePageContext'
+import type { PageContextClient } from '../../renderer/types'
 
 function Page() {
   const pageContext = usePageContext()
@@ -39,6 +40,12 @@ function Page() {
       </button>
       <button id="redirect-self" onClick={() => handleErrorExternal(redirect('/throw-after-render'))}>
         Hand over redirect() to this page
+      </button>
+      <button
+        id="redirect-about"
+        onClick={() => handleErrorExternal(redirect('/about'), { pageContext: pageContext as PageContextClient })}
+      >
+        Hand over redirect() with the pageContext of this page
       </button>
       <button
         id="value-after-error-page"
