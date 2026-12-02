@@ -132,6 +132,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isHistoryNavigation = false,
     doNotReRenderIfSamePage = false,
     isClientSideNavigation,
+    triggeredByUserAction,
     pageContextInitClient,
     pageContextsAborted = [],
   } = renderArgs
@@ -144,6 +145,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   assert(isFirstRender === !isClientSideNavigation)
   assert(isFirstRender === !triggeredByUserAction)
   */
+  assert(isFirstRender === (!triggeredByUserAction && pageContextsAborted.length === 0))
 
   const pageContextBeginArgs = {
     urlOriginal,
@@ -160,7 +162,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   if (
     globalObject.reloadFrontend &&
     // Only upon a user action, to avoid an infinite reload loop
-    renderArgs.triggeredByUserAction
+    triggeredByUserAction
   ) {
     fullPageLoad(urlOriginal)
     return
