@@ -436,6 +436,22 @@ function testRun(
       expectBrowserError('AbortRender')
     })
 
+    test('handleExternalError() - an error of the error page is logged once', async () => {
+      let errorPageErrors = 0
+      const onConsole = (msg: { type(): string; text(): string }) => {
+        if (msg.type() === 'error' && msg.text().includes('Thrown by the error page')) errorPageErrors++
+      }
+      page.on('console', onConsole)
+      await page.goto(url + '?error-page-throws') // The page throws on its own, then the error page throws
+      await autoRetry(() => expectBrowserError('Thrown by the error page'))
+      await sleep(1000) // Long enough for a second error page
+      page.off('console', onConsole)
+      expect(errorPageErrors).toBe(1)
+      expect(await page.textContent('#root')).toBe('') // React unmounted the error page that threw
+      await expectUrl('/throw-after-render?error-page-throws')
+      await expectErrThrown()
+    })
+
     if (isMakingPageContextJsonRequest) {
       test("handleExternalError() - no hard reload when the .pageContext.json of `throw render('/some-url')` is missing", async () => {
         const glob = '**/about/index.pageContext.json'
