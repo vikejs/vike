@@ -63,7 +63,7 @@ If no error page is defined, `handleExternalError()` rejects for an error or `re
 
 ## Options
 
- - `handleExternalError(err, { pageContext })`: Tell Vike which page threw, by passing the <Link href="/pageContext">`pageContext`</Link> you last gave to your UI framework (as in the example above). Without it, Vike assumes that the page whose `+onRenderClient` hook was called last threw: if the previous page throws while `+onRenderClient` awaits before rendering the next page, Vike shows the error page instead of the next page.
+ - `handleExternalError(err, { pageContext })`: Tell Vike which page threw, by passing the <Link href="/pageContext">`pageContext`</Link> you last gave to your UI framework (as in the example above). Without it, Vike assumes that the page it started rendering last threw: if the previous page throws while `+onRenderClient` awaits before rendering the next page, Vike can show the error page instead of the next page.
 
 
 ## See also

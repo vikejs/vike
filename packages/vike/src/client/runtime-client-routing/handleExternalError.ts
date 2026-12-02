@@ -14,7 +14,7 @@ assertClientRouting()
  * https://vike.dev/handleExternalError
  *
  * @param errExternal - The thrown value, e.g. the error of a UI component that threw after its page rendered.
- * @param options.pageContext - The `pageContext` of the page that threw. Defaults to the `pageContext` passed to the most recent `+onRenderClient` call.
+ * @param options.pageContext - The `pageContext` of the page that threw. Defaults to the `pageContext` of the page Vike started rendering last.
  */
 async function handleExternalError(errExternal: unknown, options?: { pageContext?: PageContextClient }): Promise<void> {
   initClientRouter()
