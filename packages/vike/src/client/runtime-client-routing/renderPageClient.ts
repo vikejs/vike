@@ -83,6 +83,8 @@ const globalObject = getGlobalObject<{
   renderCounter: number
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
+  // The abortController of the rendering replacing the page on screen, until that rendering settles
+  abortControllerReplacing?: AbortController
   isFirstRenderDone?: true
   isTransitioning?: true
   //https://vike.dev/pageContext#previousPageContext
@@ -146,7 +148,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       // The error page itself threw => rendering the error page again can lead to infinite loop
       (isErrorPage(previousPageContext.pageId, previousPageContext._globalContext._pageConfigs) ||
         // A newer rendering is already replacing the page that threw
-        previousPageContext.abortSignal.aborted)
+        (previousPageContext.abortSignal.aborted && globalObject.abortControllerReplacing))
     ) {
       return
     }
@@ -180,11 +182,16 @@ async function renderPageClient(renderArgs: RenderArgs) {
   }
   const { previousPageContext } = globalObject
 
-  if (errExternalInfo) {
-    await onErrorHandler(errExternalInfo)
-    return
+  try {
+    if (errExternalInfo) {
+      await onErrorHandler(errExternalInfo)
+      return
+    }
+    return await renderPageNominal()
+  } finally {
+    // A rendering that failed before reaching +onRenderClient leaves the page on screen => that page can hand over an error again
+    if (globalObject.abortControllerReplacing === abortController) globalObject.abortControllerReplacing = undefined
   }
-  return await renderPageNominal()
 
   async function renderPageNominal() {
     const onError = async (err: unknown) => {
@@ -812,6 +819,7 @@ function getPreviousPageContextAbortSignal(): AbortSignal | undefined {
 async function commitNavigation(abortController: AbortController) {
   // Fire `pageContext.abortSignal` of the previous page
   abortPreviousNavigation(abortController)
+  globalObject.abortControllerReplacing = abortController
 
   // Ensure no concurrent +onRenderClient calls
   // - We could `await globalObject.onRenderClientPreviousPromise` later just before execHookOnRenderClient() but we prefer doing it early so that `getPageContext()` returns the pageContext of the next page and not the pageContext of the currently shown page (i.e. `getPageContext() === usePageContext()`)
