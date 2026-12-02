@@ -225,7 +225,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       if (!isFirstRender) {
         if (!pageContextFromRoute.pageId) {
           /*
-          // We avoid rendering the 404 page on the client-side, only because we prefer rendering it on the server-side:
+          // We avoid rendering the 404 page on the client-side, because we prefer rendering it on the server-side:
           // - So that the +redirects setting (https://vike.dev/redirects) can be applied
           await renderErrorPage({ is404: true })
           */
