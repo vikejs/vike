@@ -320,7 +320,7 @@ async function fetchPageContextFromServer(
       // Prefetch => don't call fullPageLoad() since hovering a link shouldn't navigate the user to it
       if (pageContext.isPrefetch) return { isPageContextJson404: true as const }
       if (!isInfiniteReloadLoopSafe(pageContext)) throw getProjectError(errMsg)
-      fullPageLoad(pageContext.urlOriginal)
+      fullPageLoad(pageContext.urlOriginal) // No risk of infinite reload, thanks to isInfiniteReloadLoopSafe()
       return { isPageContextJson404: true as const }
     }
     assertUsage(
