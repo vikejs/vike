@@ -14,9 +14,9 @@ import { isObject } from '../../utils/isObject.js'
 import { objectAssign } from '../../utils/objectAssign.js'
 import {
   isInfiniteReloadLoopSafe,
-  redirectHard,
-  type PageContextRedirectHardOrRenderErrorPage,
-} from '../../utils/redirectHard.js'
+  fullPageLoad,
+  type PageContextFullPageLoadOrRenderErrorPage,
+} from '../../utils/fullPageLoad.js'
 import { getPageContextSerializedInHtml } from '../shared/getJsonSerializedInHtml.js'
 import { readPageContextJson } from './streamedValues.js'
 import type { PageContextConfig, PageFile } from '../../shared-server-client/getPageFiles.js'
@@ -295,7 +295,7 @@ async function getPageContextFromHooksServer_errorPage(
 }
 
 async function fetchPageContextFromServer(
-  pageContext: PageContextRedirectHardOrRenderErrorPage & {
+  pageContext: PageContextFullPageLoadOrRenderErrorPage & {
     urlOriginal: string
     _urlRewrite?: string
     abortSignal: AbortSignal
@@ -304,7 +304,7 @@ async function fetchPageContextFromServer(
   errorPageInfo?: ErrorPageInfo,
 ) {
   const pageContextUrl = getPageContextRequestUrl(pageContext._urlRewrite ?? pageContext.urlOriginal, errorPageInfo)
-  const errMsg = `${pageContextUrl} couldn't be fetched`
+  const errMsg = `${pageContextUrl} couldn't be fetched` as const
 
   // Navigating away aborts the request, including the streamed values that are still pending
   // - https://vike.dev/passToClient#streaming
@@ -317,10 +317,10 @@ async function fetchPageContextFromServer(
     // Static host + new deployment: when .pageContext.json doesn't exist because a newer deployment removed the page => static hosts answers 404
     // - The error page's .pageContext.json is also missing when, e.g., a tab runs the bundle of an older deployment that had a server, or the server's build has no error page
     if (response.status === 404) {
-      // Prefetch => don't redirectHard() since hovering a link shouldn't navigate the user to it
+      // Prefetch => don't call fullPageLoad() since hovering a link shouldn't navigate the user to it
       if (pageContext.isPrefetch) return { isPageContextJson404: true as const }
       if (!isInfiniteReloadLoopSafe(pageContext)) throw getProjectError(errMsg)
-      redirectHard(pageContext.urlOriginal)
+      fullPageLoad(pageContext.urlOriginal)
       return { isPageContextJson404: true as const }
     }
     assertUsage(

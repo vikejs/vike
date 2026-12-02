@@ -17,10 +17,10 @@ import { isReact } from '../../utils/isReact.js'
 import { objectAssign } from '../../utils/objectAssign.js'
 import {
   isInfiniteReloadLoopSafe,
-  redirectHard,
-  redirectHardOrRenderErrorPage,
-  type PageContextRedirectHardOrRenderErrorPage,
-} from '../../utils/redirectHard.js'
+  fullPageLoad,
+  fullPageLoadOrRenderErrorPage,
+  type PageContextFullPageLoadOrRenderErrorPage,
+} from '../../utils/fullPageLoad.js'
 import { updateType } from '../../utils/updateType.js'
 import { wrapFalsyError } from '../../utils/wrapFalsyError.js'
 import {
@@ -177,7 +177,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // Only upon a user action, to avoid an infinite reload loop
     renderArgs.triggeredByUserAction
   ) {
-    redirectHard(urlOriginal)
+    fullPageLoad(urlOriginal)
     return
   }
 
@@ -257,7 +257,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
           // - So that the +redirects setting (https://vike.dev/redirects) can be applied
           await renderErrorPage({ is404: true })
           */
-          await redirectHardOrRenderErrorPage(pageContext, onError)
+          await fullPageLoadOrRenderErrorPage(pageContext, onError)
           return
         }
 
@@ -265,7 +265,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
         const isClientRoutable = await isClientSideRoutable(pageContextFromRoute.pageId, pageContext)
         if (abortIfOutdated()) return
         if (!isClientRoutable) {
-          await redirectHardOrRenderErrorPage(pageContext, onError)
+          await fullPageLoadOrRenderErrorPage(pageContext, onError)
           return
         }
 
@@ -454,7 +454,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       /* When we can't render the error page, we prefer showing a blank page over letting the server-side try because otherwise:
          - We risk running into an infinite loop of reloads which would overload the server.
          - An infinite reloading page is a even worse UX than a blank page.
-      redirectHard(urlOriginal)
+      fullPageLoad(urlOriginal)
       */
       logErrorClient(err, abortController.signal)
     }
@@ -556,7 +556,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       const urlRedirect = pageContextAbort._urlRedirect.url
       if (!urlRedirect.startsWith('/')) {
         // External redirection
-        redirectHard(urlRedirect)
+        fullPageLoad(urlRedirect)
         return { skip: true }
       } else {
         await renderPageClient({
@@ -969,7 +969,7 @@ async function loadPageConfigsLazyClientSideAndExecHook<
 }
 async function onErrorFetchingStaticAssets(
   err: unknown,
-  pageContext: PageContextRedirectHardOrRenderErrorPage & { urlOriginal: string },
+  pageContext: PageContextFullPageLoadOrRenderErrorPage & { urlOriginal: string },
 ): Promise<boolean> {
   if (import.meta.env.DEV) return false
   if (!isErrorFetchingStaticAssets(err)) return false // Syntax error in user file
@@ -991,12 +991,12 @@ async function onErrorFetchingStaticAssets(
     throw err
   }
   /** Do a full (re-)load of the page */
-  const hardReload = (url?: string) => {
+  const reloadPage = (url?: string) => {
     reloadFrontendUponUserAction(err, true)
     if (url) {
-      redirectHard(url)
+      fullPageLoad(url)
     } else {
-      // We use `location.reload()` instead of redirectHard(): navigating with `location.href = url` creates a `type: 'navigate'` entry, which would lead to an infinite reload loop — see isPageReload()
+      // We use `location.reload()` instead of fullPageLoad(): navigating with `location.href = url` creates a `type: 'navigate'` entry, which would lead to an infinite reload loop — see isPageReload()
       window.location.reload()
     }
     // Abort rendering (and don't show error page), gracefully (without throwing, nor logging any error)
@@ -1011,13 +1011,13 @@ async function onErrorFetchingStaticAssets(
   // - New deployment
   // - Connection problem
 
-  // We hard reload the next page whenever possible:
+  // We do a full page load of the next page whenever possible:
   // - New deployment => fully reloading the website is exactly what we want
-  // - Connection problem => next page isn't shown => only useful action is to try again with a hard reload
+  // - Connection problem => next page isn't shown => only useful action is to try again with a full page load
   //   - It's usually better to show the browser's offline page (e.g. Chrome's Dinosaur) than to leave the user stuck on the old page. (This way, the user knows there's a connection problem instead of wondering whether the website is broken.)
 
   if (isInfiniteReloadLoopSafe(pageContext)) {
-    return hardReload(pageContext.urlOriginal)
+    return reloadPage(pageContext.urlOriginal)
   }
 
   // Avoid infinite reload loop: we don't reload a page that was itself loaded by a reload
@@ -1030,12 +1030,12 @@ async function onErrorFetchingStaticAssets(
   }
 
   if (isBlankPage()) {
-    return hardReload()
+    return reloadPage()
   } else {
     globalObject.reloadFrontend = true // Eagerly set before connection check
     if (!(await isConnectionDown())) {
       // Most likely a new deployment (or the connection is back): either way, reloading fixes the page
-      return hardReload()
+      return reloadPage()
     } else {
       // - Reloading is counterproductive since it would likely get another connection error, resulting in either: the browser's offline page, or repeating this asset loading failure.
       // - Handling flaky connections is the browser's job (e.g. the user reloads the page)

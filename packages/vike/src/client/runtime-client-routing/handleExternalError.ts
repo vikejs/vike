@@ -27,7 +27,7 @@ async function handleExternalError(errExternal: unknown, options?: { pageContext
   await renderPageClient({
     scrollTarget: { preserveScroll: false },
     errExternalInfo,
-    isClientSideNavigation: false, // A redirectHard() to the URL of the page that threw can lead to an infinite reload loop
+    isClientSideNavigation: false, // A fullPageLoad() to the URL of the page that threw can lead to an infinite reload loop
     triggeredByUserAction: false, // An error isn't a user action
   })
   // Not handled by onErrorHandler() (which logs it) => logged here, whichever early return of renderPageClient() dropped it
