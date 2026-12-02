@@ -509,6 +509,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // throw render('/some-url')
     if (pageContextAbort._urlRewrite) {
       await renderPageClient({
+        // Inherits `isClientSideNavigation`: upon hydration it must stay `false`, otherwise isInfiniteReloadLoopSafe() would allow a full reload of the same URL, which re-runs the same `throw render()`
         ...renderArgs,
         scrollTarget: undefined,
         pageContextsAborted,
@@ -525,6 +526,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
         return { skip: true }
       } else {
         await renderPageClient({
+          // Inherits `isClientSideNavigation`: a redirect upon hydration is treated like a server-side redirect, i.e. the redirect target is the first page the user visits
           ...renderArgs,
           scrollTarget: undefined,
           urlOriginal: urlRedirect,
