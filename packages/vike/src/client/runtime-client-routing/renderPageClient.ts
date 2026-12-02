@@ -163,8 +163,9 @@ async function renderPageClient(renderArgs: RenderArgs) {
     getIsRenderOutdated(abortController)
 
   if (
-    // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration
-    pageContextsAborted.length === 0
+    // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration, nor upon handleExternalError()
+    pageContextsAborted.length === 0 &&
+    !errExternalInfo
   ) {
     assert(isFirstRender === !isClientSideNavigation) // Might change in the future
     assert(isFirstRender === !triggeredByUserAction) // Might change in the future
