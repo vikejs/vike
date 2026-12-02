@@ -85,6 +85,8 @@ const globalObject = getGlobalObject<{
   abortController?: AbortController
   // A rendering committed and replaces the page on screen, until the latest rendering settles
   isReplacingPage?: true
+  // The number of the latest rendering that committed
+  renderCommitted?: number
   isFirstRenderDone?: true
   isTransitioning?: true
   //https://vike.dev/pageContext#previousPageContext
@@ -163,8 +165,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
   }
 
   const abortController = new AbortController()
-  const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled, isFirstRender } =
-    getIsRenderOutdated(abortController)
+  const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled, isFirstRender, renderNumber } =
+    getIsRenderOutdated(abortController, !!errExternalInfo)
 
   if (
     // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration, nor upon handleErrorExternal()
@@ -197,7 +199,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   if (!isFirstRender) {
     await globalObject.hydrationAwaitPromise
     if (abortIfOutdated()) {
-      // A newer rendering superseded the rendering of the external error => log it here
+      // A newer rendering replaced the page that threw => log it here
       if (errExternalInfo) logErrorClient(errExternalInfo.err, errExternalInfo.abortSignal)
       return
     }
@@ -303,7 +305,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // - The navigation is committed early
     //   - Good for UI performance: we should call abortPreviousNavigation() ASAP
     //   - In production, it's committed synchronously after the user click, see NOT-REALLY-ASYNC comments
-    await commitNavigation(abortController)
+    await commitNavigation(abortController, renderNumber)
     if (abortIfOutdated()) return
 
     globalObject.currentPageContext = pageContext
@@ -439,7 +441,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     })
 
     // We also call commitNavigation() here, because the error may have been thrown during routing before the other commitNavigation() above was called
-    await commitNavigation(abortController)
+    await commitNavigation(abortController, renderNumber)
     if (abortIfOutdated()) return
 
     // throw redirect()/render()
@@ -785,7 +787,7 @@ function reloadFrontendUponUserAction(err: unknown, logError: boolean) {
   )
 }
 
-function getIsRenderOutdated(abortController: AbortController) {
+function getIsRenderOutdated(abortController: AbortController, isErrExternal: boolean) {
   const renderNumber = ++globalObject.renderCounter
   assert(renderNumber >= 1)
 
@@ -808,7 +810,10 @@ function getIsRenderOutdated(abortController: AbortController) {
     if (isFirstRender && !hydrationCanBeAborted) return false
 
     // If there is a newer rendering, we should abort all previous renderings
-    const isOutdated = renderNumber !== globalObject.renderCounter
+    const isOutdated = isErrExternal
+      ? // The rendering of a value handed to handleErrorExternal() is outdated only once a newer rendering commits: a newer rendering that doesn't commit (e.g. `throw abort()`) leaves the page that threw on screen
+        (globalObject.renderCommitted ?? 0) > renderNumber
+      : renderNumber !== globalObject.renderCounter
     // Nothing renders this navigation anymore => we fire `pageContext.abortSignal`
     // - Only until +onRenderClient was called:
     //   - Before +onRenderClient, this navigation is aborted (via `if (abortIfOutdated()) return`) and didn't render the new page (the old page is still fully rendered) => always fire `pageContext.abortSignal`
@@ -822,6 +827,7 @@ function getIsRenderOutdated(abortController: AbortController) {
     setHydrationCanBeAborted,
     setOnRenderClientCalled,
     isFirstRender,
+    renderNumber,
   }
 }
 function getRenderCount(): number {
@@ -835,7 +841,8 @@ function getPreviousPageContextAbortSignal(): AbortSignal | undefined {
 // Once the navigation is committed the navigation cannot be reverted:
 // - The user cannot `throw abort()` anymore — see https://vike.dev/onBeforeRoute#throw-abort
 // - However, it can be superseded by a new navigation (i.e. `if (abortIfOutdated()) return`)
-async function commitNavigation(abortController: AbortController) {
+async function commitNavigation(abortController: AbortController, renderNumber: number) {
+  globalObject.renderCommitted = renderNumber
   // Before firing `pageContext.abortSignal`: an `abort` listener can call handleErrorExternal() synchronously
   globalObject.isReplacingPage = true
   // Fire `pageContext.abortSignal` of the previous page

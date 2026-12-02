@@ -5,3 +5,7 @@ if (location.search === '?two-values') {
     () => console.log('handleErrorExternal() settled'),
   )
 }
+
+if (location.search === '?hand-over-during-hydration') {
+  ;(window as any).handOver = () => handleErrorExternal(new Error('Thrown after render'))
+}

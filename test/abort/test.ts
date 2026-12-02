@@ -418,6 +418,102 @@ function testRun(
       await expectErrThrown()
     })
 
+    const expectErrorPage = () =>
+      autoRetry(
+        async () => {
+          // Not page.textContent('p'), which waits for a <p>: React may have unmounted the page
+          expect(await page.evaluate(() => document.getElementById('root')!.innerHTML)).toContain(
+            'Something went wrong.',
+          )
+        },
+        { timeout: 5000 },
+      )
+
+    // Holds the error page's pageContext.json request until releaseErrorPage()
+    const holdErrorPage = async () => {
+      const isErrorPageRequest = (u: URL) => u.pathname.endsWith('.pageContext.json')
+      let release!: () => void
+      const errorPageReleased = new Promise<void>((resolve) => (release = resolve))
+      let setHeld!: () => void
+      const errorPageHeld = new Promise<void>((resolve) => (setHeld = resolve))
+      await page.route(isErrorPageRequest, async (route) => {
+        setHeld()
+        await errorPageReleased
+        await route.continue()
+      })
+      return {
+        errorPageHeld,
+        async releaseErrorPage() {
+          release()
+          await expectErrorPage()
+          await page.unroute(isErrorPageRequest)
+        },
+      }
+    }
+
+    test('handleErrorExternal() - the error page shows when `throw abort()` cancels the navigation that superseded it', async () => {
+      await page.goto(url)
+      await hydrationDone()
+      const { errorPageHeld, releaseErrorPage } = await holdErrorPage()
+      await page.click('#throw') // React unmounts the page
+      await errorPageHeld
+      await page.evaluate(() => {
+        ;(window as any).hasUnsavedChanges = true
+        // A link outside of the React root
+        const a = document.createElement('a')
+        a.href = '/'
+        a.id = 'outside-link'
+        a.textContent = 'Outside link'
+        document.body.append(a)
+      })
+      const dialog = answerConfirm(false)
+      await page.click('#outside-link')
+      await dialog
+      await releaseErrorPage()
+      await page.evaluate(() => ((window as any).hasUnsavedChanges = false))
+      await expectUrl('/throw-after-render')
+      await expectErrThrown()
+    })
+
+    test('handleErrorExternal() - the error page shows when a same-page Back superseded it', async () => {
+      await page.goto(url)
+      await hydrationDone()
+      await page.evaluate(() => window.history.pushState(null, '', '/throw-after-render?tab=2'))
+      const { errorPageHeld, releaseErrorPage } = await holdErrorPage()
+      await page.click('#throw') // React unmounts the page
+      await errorPageHeld
+      await page.goBack()
+      await expectUrl('/throw-after-render')
+      await releaseErrorPage()
+      await expectErrThrown()
+    })
+
+    test('handleErrorExternal() - the error page shows when `throw abort()` cancels the navigation that superseded it during hydration', async () => {
+      // Holds the hydration, not the navigations after it
+      await page.addInitScript(() => {
+        if (location.search !== '?hand-over-during-hydration') return
+        ;(window as any).routingHeld = () => {
+          delete (window as any).routingHeld
+          return new Promise((resolve) => ((window as any).releaseRouting = resolve))
+        }
+      })
+      await page.goto(url + '?hand-over-during-hydration')
+      await page.waitForFunction(() => (window as any).releaseRouting && (window as any).handOver)
+      await page.evaluate(() => {
+        ;(window as any).handOver()
+        ;(window as any).hasUnsavedChanges = true
+      })
+      await page.click('a[href="/"]')
+      const dialog = answerConfirm(false)
+      await page.evaluate(() => (window as any).releaseRouting())
+      await dialog
+      await expectErrorPage()
+      await page.evaluate(() => ((window as any).hasUnsavedChanges = false))
+      await expectUrl('/throw-after-render?hand-over-during-hydration')
+      await expectErrThrown()
+      expectLog('asynchronous routing is deprecated', { filter: (log) => log.logSource === 'Browser Warning' })
+    })
+
     test('handleErrorExternal() - a value handed over once the error page failed to render is handled', async () => {
       const glob = '**/*.server.pageContext.json*' // The error page's request
       await page.route(glob, (route) => route.fulfill({ status: 404, contentType: 'text/plain', body: 'Not Found' }))

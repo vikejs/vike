@@ -25,8 +25,9 @@ function Page() {
       }
     } else if (
       location.search &&
-      // The +client.ts file hands over the values of `?two-values`
-      location.search !== '?two-values'
+      // The +client.ts file hands over the values of `?two-values` and `?hand-over-during-hydration`
+      location.search !== '?two-values' &&
+      location.search !== '?hand-over-during-hydration'
     ) {
       setTimeout(() => setShouldThrow(true), 100)
     }
