@@ -136,6 +136,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isHistoryNavigation = false,
     doNotReRenderIfSamePage = false,
     isClientSideNavigation,
+    triggeredByUserAction,
     pageContextInitClient,
     pageContextsAborted = [],
     errExternalInfo,
@@ -161,6 +162,14 @@ async function renderPageClient(renderArgs: RenderArgs) {
   const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled, isFirstRender } =
     getIsRenderOutdated(abortController)
 
+  if (
+    // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration
+    pageContextsAborted.length === 0
+  ) {
+    assert(isFirstRender === !isClientSideNavigation) // Might change in the future
+    assert(isFirstRender === !triggeredByUserAction) // Might change in the future
+  }
+
   const pageContextBeginArgs = {
     urlOriginal,
     isBackwardNavigation,
@@ -176,9 +185,9 @@ async function renderPageClient(renderArgs: RenderArgs) {
   if (
     globalObject.reloadFrontend &&
     // Only upon a user action, to avoid an infinite reload loop
-    renderArgs.triggeredByUserAction
+    triggeredByUserAction
   ) {
-    fullPageLoad(urlOriginal)
+    fullPageLoad(urlOriginal) // No risk of infinite reload, thanks to renderArgs.triggeredByUserAction
     return
   }
 
@@ -254,7 +263,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       if (!isFirstRender) {
         if (!pageContextFromRoute.pageId) {
           /*
-          // We avoid rendering the 404 page on the client-side, only because we prefer rendering it on the server-side:
+          // We avoid rendering the 404 page on the client-side, because we prefer rendering it on the server-side:
           // - So that the +redirects setting (https://vike.dev/redirects) can be applied
           await renderErrorPage({ is404: true })
           */
@@ -452,9 +461,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     pageContextAbort: PageContextAbort | undefined,
   ) {
     const onError = (err: unknown) => {
-      /* When we can't render the error page, we prefer showing a blank page over letting the server-side try because otherwise:
-         - We risk running into an infinite loop of reloads which would overload the server.
-         - An infinite reloading page is a even worse UX than a blank page.
+      /* When we can't render the error page, we prefer showing a blank page over letting the server-side try, because otherwise we risk running into an infinite reload loop
       fullPageLoad(urlOriginal)
       */
       logErrorClient(err, abortController.signal)
@@ -557,7 +564,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       const urlRedirect = pageContextAbort._urlRedirect.url
       if (!urlRedirect.startsWith('/')) {
         // External redirection
-        fullPageLoad(urlRedirect)
+        fullPageLoad(urlRedirect) // No risk of infinite reload, because it loads the redirect target (usually another website)
         return { skip: true }
       } else {
         await renderPageClient({
@@ -785,12 +792,13 @@ function getIsRenderOutdated(abortController: AbortController) {
     onRenderClientCalled = true
   }
 
+  const isFirstRender = () => renderNumber === 1
+
   /** Whether the rendering should be aborted because a new rendering has started. We should call this after each `await`. */
   const abortIfOutdated = () => {
     // Never abort first render if `hydrationCanBeAborted` isn't `true`
     {
-      const isFirstRender = renderNumber === 1
-      if (isFirstRender && !hydrationCanBeAborted) {
+      if (isFirstRender() && !hydrationCanBeAborted) {
         return false
       }
     }
@@ -809,7 +817,7 @@ function getIsRenderOutdated(abortController: AbortController) {
     abortIfOutdated,
     setHydrationCanBeAborted,
     setOnRenderClientCalled,
-    isFirstRender: renderNumber === 1,
+    isFirstRender: isFirstRender(),
   }
 }
 function getRenderCount(): number {
@@ -995,7 +1003,7 @@ async function onErrorFetchingStaticAssets(
   const reloadPage = (url?: string) => {
     reloadFrontendUponUserAction(err, true)
     if (url) {
-      fullPageLoad(url)
+      fullPageLoad(url) // No risk of infinite reload, thanks to isInfiniteReloadLoopSafe() and isPageReload() usage below
     } else {
       // We use `location.reload()` instead of fullPageLoad(): navigating with `location.href = url` creates a `type: 'navigate'` entry, which would lead to an infinite reload loop — see isPageReload()
       window.location.reload()
