@@ -1,6 +1,6 @@
 export { renderPageClient }
 export { getRenderCount }
-export { disableClientRouting }
+export { reloadFrontendUponUserAction }
 export { getPageContextClient }
 export { createPageContextFromServer_experimentalRSC }
 export type { PageContextBegin }
@@ -78,7 +78,7 @@ import '../assertEnvClient.js'
 type PageContextInternalClientAfterRender = NonNullable<Awaited<ReturnType<typeof renderPageClient>>>
 
 const globalObject = getGlobalObject<{
-  clientRoutingIsDisabled?: true
+  reloadFrontend?: true
   renderCounter: number
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
@@ -154,7 +154,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   }
 
   if (
-    globalObject.clientRoutingIsDisabled &&
+    globalObject.reloadFrontend &&
     // Only upon a user action, to avoid an infinite reload loop
     renderArgs.triggeredByUserAction
   ) {
@@ -725,8 +725,8 @@ declare global {
   var _vike: VikeGlobalInternal
 }
 
-function disableClientRouting(err: unknown, logError: boolean) {
-  globalObject.clientRoutingIsDisabled = true
+function reloadFrontendUponUserAction(err: unknown, logError: boolean) {
+  globalObject.reloadFrontend = true
 
   assert(isErrorFetchingStaticAssets(err))
   if (logError) console.log(err) // We purposely don't use console.error() to avoid flooding error trackers such as Sentry
@@ -943,19 +943,19 @@ async function onErrorFetchingStaticAssets(
 
   /** Show Vike's error page */
   const showErrorPage = () => {
-    disableClientRouting(err, false)
+    reloadFrontendUponUserAction(err, false)
     // Vike handles the error like any other error: Vike logs it with `console.error()` and renders Vike's error page
     return false
   }
   /** Show the rendered HTML (with broken hydration) */
   const showCurrentBrokenPage = () => {
-    disableClientRouting(err, false)
+    reloadFrontendUponUserAction(err, false)
     // Abort rendering (and don't show error page), not gracefully: the error throws (i.e. the error is handled by the browser and shown in the browser's developer console)
     throw err
   }
   /** Do a full (re-)load of the page */
   const hardReload = (url?: string) => {
-    disableClientRouting(err, true)
+    reloadFrontendUponUserAction(err, true)
     if (url) {
       redirectHard(url)
     } else {
@@ -995,7 +995,7 @@ async function onErrorFetchingStaticAssets(
   if (isBlankPage()) {
     return hardReload()
   } else {
-    globalObject.clientRoutingIsDisabled = true // Eagerly disable before connection check
+    globalObject.reloadFrontend = true // Eagerly set before connection check
     if (!(await isConnectionDown())) {
       // Most likely a new deployment (or the connection is back): either way, reloading fixes the page
       return hardReload()
