@@ -27,7 +27,7 @@ async function handleExternalError(errExternal: unknown, options?: { pageContext
   await renderPageClient({
     scrollTarget: { preserveScroll: false },
     errExternalInfo,
-    isClientSideNavigation: false, // A fullPageLoad() to the URL of the page that threw can lead to an infinite reload loop
+    isClientSideNavigation: false,
     triggeredByUserAction: false, // The error may not originate from a user action (e.g. a component that throws upon hydration)
   })
   // renderPageClient() returned without handing the error to onErrorHandler() (e.g. the page that threw is being replaced) => log it here
