@@ -1045,7 +1045,7 @@ if (import.meta.env.DEV && import.meta.hot)
     if (pageContext?.pageId && isErrorPage(pageContext.pageId, pageContext._globalContext._pageConfigs)) {
       renderPageClient({
         isClientSideNavigation: true,
-        triggeredByUserAction: true, // The user changed a file
+        triggeredByUserAction: true, // The user modified a file
         scrollTarget: { preserveScroll: false },
         urlOriginal: getCurrentUrl(),
         overwriteLastHistoryEntry: true,
