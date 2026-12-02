@@ -40,7 +40,7 @@ async function onLinkClick(ev: MouseEvent) {
   }
   await renderPageClient({
     isClientSideNavigation: true,
-    triggeredByUserAction: true,
+    isTriggeredByUserAction: true,
     scrollTarget,
     urlOriginal: href,
   })

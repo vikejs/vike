@@ -112,7 +112,7 @@ type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
 
 type RenderArgs = {
   isClientSideNavigation: boolean
-  triggeredByUserAction: boolean
+  isTriggeredByUserAction: boolean
   scrollTarget: ScrollTarget
   isBackwardNavigation?: boolean | null // `null` when window.history.state.timestamp is missing
   isHistoryNavigation?: true
@@ -157,7 +157,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   if (
     globalObject.reloadFrontend &&
     // Only upon a user action, to avoid an infinite reload loop
-    renderArgs.triggeredByUserAction
+    renderArgs.isTriggeredByUserAction
   ) {
     fullPageLoad(urlOriginal)
     return
@@ -1047,7 +1047,7 @@ if (import.meta.env.DEV && import.meta.hot)
     if (pageContext?.pageId && isErrorPage(pageContext.pageId, pageContext._globalContext._pageConfigs)) {
       renderPageClient({
         isClientSideNavigation: true,
-        triggeredByUserAction: true, // The user modified a file
+        isTriggeredByUserAction: true, // The user modified a file
         scrollTarget: { preserveScroll: false },
         urlOriginal: getCurrentUrl(),
         overwriteLastHistoryEntry: true,
