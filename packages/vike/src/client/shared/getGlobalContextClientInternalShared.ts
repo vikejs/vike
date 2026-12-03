@@ -20,7 +20,6 @@ import '../assertEnvClient.js'
 
 type GlobalContextNotTyped = Record<string, unknown>
 const globalObject = getGlobalObject<{
-  isClientRouting?: boolean
   virtualFileExportsGlobalEntry?: unknown
   globalContext?: GlobalContextNotTyped
   globalContextPromise?: Promise<GlobalContextNotTyped>

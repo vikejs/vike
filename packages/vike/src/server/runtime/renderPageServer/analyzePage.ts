@@ -28,38 +28,18 @@ function analyzePage(
   clientDependencies.push({
     id: generateVirtualFileId({ type: 'page-entry', pageId: pageConfig.pageId, environmentName: 'client' }),
     onlyAssets: isClientRuntimeLoaded ? false : true,
-    eagerlyImported: false,
   })
   // In production, the assets of the server virtual module are added to the manifest entry of the client virtual module, see addServerAssets()
   if (!globalContext._isProduction) {
     clientDependencies.push({
       id: generateVirtualFileId({ type: 'page-entry', pageId: pageConfig.pageId, environmentName: 'server' }),
       onlyAssets: true,
-      eagerlyImported: false,
     })
   }
-  /* Remove?
-  Object.values(pageConfig.configElements).forEach((configElement) => {
-    if (configElement.importPath) {
-      const { env } = configElement
-      assert(env)
-      const onlyAssets = env === { server: true }
-      const eagerlyImported = env === { server: true, client: true, clientRoutingOnly: true, eager: true }
-      if (onlyAssets || eagerlyImported) {
-        clientDependencies.push({
-          id: configElement.importPath,
-          onlyAssets,
-          eagerlyImported
-        })
-      }
-    }
-  })
-  */
   clientEntries.forEach((clientEntry) => {
     clientDependencies.push({
       id: clientEntry,
       onlyAssets: false,
-      eagerlyImported: false,
     })
   })
   return {

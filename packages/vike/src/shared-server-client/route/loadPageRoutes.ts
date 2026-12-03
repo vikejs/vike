@@ -8,7 +8,6 @@ import { isCallable } from '../../utils/isCallable.js'
 import type { PageConfigRuntime, PageConfigGlobalRuntime } from '../../types/PageConfig.js'
 import { getConfigValueRuntime } from '../page-configs/getConfigValueRuntime.js'
 import { getDefinedAtString } from '../page-configs/getConfigDefinedAt.js'
-import { warnDeprecatedAllowKey } from './resolveRouteFunction.js'
 import { getHookFromPageConfigGlobal, type HookInternal } from '../hooks/getHook.js'
 
 type PageRoute = {
@@ -65,9 +64,6 @@ function getPageRoutes(pageConfigs: PageConfigRuntime[]): PageRoutes {
             const { filePathToShowToUser } = definedAtData
             assert(filePathToShowToUser)
             assert(isCallable(route))
-            // TO-DO/next-major-release: remove
-            if (getConfigValueRuntime(pageConfig, 'iKnowThePerformanceRisksOfAsyncRouteFunctions', 'boolean'))
-              warnDeprecatedAllowKey()
             pageRoute = {
               pageId,
               routeFunction: route,
