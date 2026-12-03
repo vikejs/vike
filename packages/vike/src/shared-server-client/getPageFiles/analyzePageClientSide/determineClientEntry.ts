@@ -22,13 +22,9 @@ function determineClientEntry({
   const pageFilesServerSideOnly = pageFilesServerSide.filter((p) => !pageFilesClientSide.includes(p))
 
   const clientDependencies: ClientDependency[] = []
-  clientDependencies.push(
-    ...pageFilesClientSide.map((p) => ({ id: p.filePath, onlyAssets: false, eagerlyImported: false })),
-  )
+  clientDependencies.push(...pageFilesClientSide.map((p) => ({ id: p.filePath, onlyAssets: false })))
   // CSS & assets
-  clientDependencies.push(
-    ...pageFilesServerSideOnly.map((p) => ({ id: p.filePath, onlyAssets: true, eagerlyImported: false })),
-  )
+  clientDependencies.push(...pageFilesServerSideOnly.map((p) => ({ id: p.filePath, onlyAssets: true })))
 
   // Handle SPA & SSR pages.
   if (isHtmlOnly) {
@@ -36,7 +32,7 @@ function determineClientEntry({
   } else {
     // Add the vike client entry
     const clientEntry = getVikeClientEntry(isClientRouting)
-    clientDependencies.push({ id: clientEntry, onlyAssets: false, eagerlyImported: false })
+    clientDependencies.push({ id: clientEntry, onlyAssets: false })
     clientEntries = [clientEntry]
   }
 
