@@ -1,9 +1,7 @@
 export { isScriptFile }
 export { isPlainScriptFile }
 export { isPlainJavaScriptFile }
-export { isTemplateFile }
 export { scriptFileExtensionList }
-export { scriptFileExtensionPattern }
 
 // We can't use a RegExp:
 //  - Needs to work with Micromatch: https://github.com/micromatch/micromatch because:
@@ -58,7 +56,6 @@ const extTemplates = [
 ] as const
 
 const scriptFileExtensionList = [...extJsOrTs, ...extJsxOrTsx, ...extTemplates] as const
-const scriptFileExtensionPattern = '{' + scriptFileExtensionList.join(',') + '}'
 
 function isScriptFile(filePath: string): boolean {
   return scriptFileExtensionList.some((ext) => filePath.endsWith('.' + ext))
@@ -70,8 +67,4 @@ function isPlainScriptFile(filePath: string) {
 
 function isPlainJavaScriptFile(filePath: string) {
   return extJs.some((ext) => filePath.endsWith('.' + ext))
-}
-
-function isTemplateFile(filePath: string) {
-  return extTemplates.some((ext) => filePath.endsWith('.' + ext))
 }
