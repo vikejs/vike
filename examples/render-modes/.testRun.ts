@@ -21,7 +21,6 @@ export { testRun }
 const disableTestHtmlOnlyHMR = true
 
 function testRun(cmd: 'pnpm run dev' | 'pnpm run prod' | 'pnpm run preview') {
-  const sleep = () => sleepBeforeEditFile()
   run(cmd, {
     // HMR tests are flaky (I couldn't make them reliable)
     isFlaky: true,
@@ -116,12 +115,12 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run prod' | 'pnpm run preview') {
       {
         expect(await page.textContent('h1')).toBe('SPA')
         const file = './pages/spa/+Page.jsx'
-        await sleep()
+        await sleepBeforeEditFile()
         editFile(file, (s) => s.replace('<h1>SPA</h1>', '<h1>SPA !</h1>'))
         await autoRetry(async () => {
           expect(await page.textContent('h1')).toBe('SPA !')
         })
-        await sleep()
+        await sleepBeforeEditFile()
         editFileRevert()
         await autoRetry(async () => {
           expect(await page.textContent('h1')).toBe('SPA')
@@ -131,10 +130,10 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run prod' | 'pnpm run preview') {
       expect(await page.textContent('button')).toContain('Counter 1')
       {
         await testColor('green')
-        await sleep()
+        await sleepBeforeEditFile()
         editFile('./pages/spa/index.css', (s) => s.replace('color: green', 'color: gray'))
         await testColor('gray')
-        await sleep()
+        await sleepBeforeEditFile()
         editFileRevert()
         await testColor('green')
       }
@@ -215,12 +214,12 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run prod' | 'pnpm run preview') {
       {
         expect(await page.textContent('h1')).toBe('SSR')
         const file = './pages/ssr/+Page.jsx'
-        await sleep()
+        await sleepBeforeEditFile()
         editFile(file, (s) => s.replace('<h1>SSR</h1>', '<h1>SSR !</h1>'))
         await autoRetry(async () => {
           expect(await page.textContent('h1')).toBe('SSR !')
         })
-        await sleep()
+        await sleepBeforeEditFile()
         editFileRevert()
         await autoRetry(async () => {
           expect(await page.textContent('h1')).toBe('SSR')
@@ -230,10 +229,10 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run prod' | 'pnpm run preview') {
       expect(await page.textContent('button')).toContain('Counter 1')
       {
         await testColor('blue')
-        await sleep()
+        await sleepBeforeEditFile()
         editFile('./pages/ssr/index.css', (s) => s.replace('color: blue', 'color: gray'))
         await testColor('gray')
-        await sleep()
+        await sleepBeforeEditFile()
         editFileRevert()
         await testColor('blue')
       }
