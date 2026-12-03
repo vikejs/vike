@@ -394,16 +394,16 @@ async function renderPageClient(renderArgs: RenderArgs) {
       // We handle the abort error down below.
     }
 
+    // We also call commitRendering() here, because the error may have been thrown during routing before the other commitRendering() call above
+    await commitRendering(abortController)
+    if (abortIfOutdated()) return
+
     // pageContext
     const pageContext = await getPageContextBegin(true, pageContextBeginArgs)
     if (abortIfOutdated()) return
     objectAssign(pageContext, {
       errorWhileRendering: err,
     })
-
-    // We also call commitRendering() here, because the error may have been thrown during routing before the other commitRendering() call above
-    await commitRendering(abortController)
-    if (abortIfOutdated()) return
 
     // throw redirect()/render()
     let pageContextAbort: undefined | PageContextAbort
