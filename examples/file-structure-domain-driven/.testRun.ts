@@ -26,7 +26,7 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     })
   })
 
-  test("`filesystemRoutingRoot: '/'` in `/marketing/+config.js`", async () => {
+  test('`(marketing)/` is skipped by Filesystem Routing', async () => {
     await page.goto(getServerUrl() + '/about')
     expect(await page.textContent('#page-content')).toBe('About page')
     await page.click('a[href="/"]')

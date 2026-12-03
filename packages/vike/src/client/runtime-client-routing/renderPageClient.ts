@@ -240,8 +240,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
           return
         }
 
-        // NOT-REALLY-ASYNC: it will become sync after we remove the 0.4 design
-        const isClientRoutable = await isClientSideRoutable(pageContextFromRoute.pageId, pageContext)
+        const isClientRoutable = isClientSideRoutable(pageContextFromRoute.pageId, pageContext)
         if (!isClientRoutable) {
           await fullPageLoadOrRenderErrorPage(pageContext, onError)
           return
@@ -435,7 +434,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       logErrorClient(err, abortController.signal)
     }
 
-    const errorPageId = getErrorPageId(pageContext._pageFilesAll, pageContext._globalContext._pageConfigs)
+    const errorPageId = getErrorPageId(pageContext._globalContext._pageConfigs)
     if (!errorPageId) throw new Error('No error page defined.')
     objectAssign(pageContext, {
       pageId: errorPageId,
@@ -910,7 +909,6 @@ async function loadPageConfigsLazyClientSideAndExecHook<
   try {
     pageContextAddendum = await loadPageConfigsLazyClientSide(
       pageContext.pageId,
-      pageContext._pageFilesAll,
       pageContext._globalContext._pageConfigs,
       pageContext._globalContext._pageConfigGlobal,
     )

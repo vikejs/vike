@@ -1,24 +1,17 @@
 export { isClientSideRoutable }
 
-import { analyzePageClientSideInit } from '../../shared-server-client/getPageFiles/analyzePageClientSide.js'
-import { findPageConfig } from '../../shared-server-client/page-configs/findPageConfig.js'
+import { getPageConfig } from '../../shared-server-client/page-configs/helpers.js'
 import { analyzeClientSide } from '../../shared-server-client/getPageFiles/analyzeClientSide.js'
 import type { GlobalContextClientInternal } from './getGlobalContextClientInternal.js'
-import type { PageFile } from '../../shared-server-client/getPageFiles.js'
 import '../assertEnvClient.js'
 
-// TO-DO/next-major-release: make it sync
-async function isClientSideRoutable(
+function isClientSideRoutable(
   pageId: string,
   pageContext: {
     _globalContext: GlobalContextClientInternal
-    _pageFilesAll: PageFile[]
   },
-): Promise<boolean> {
-  await analyzePageClientSideInit(pageContext._pageFilesAll, pageId, {
-    sharedPageFilesAlreadyLoaded: false,
-  })
-  const pageConfig = findPageConfig(pageContext._globalContext._pageConfigs, pageId)
-  const { isClientRuntimeLoaded, isClientRouting } = analyzeClientSide(pageConfig, pageContext._pageFilesAll, pageId)
+): boolean {
+  const pageConfig = getPageConfig(pageId, pageContext._globalContext._pageConfigs)
+  const { isClientRuntimeLoaded, isClientRouting } = analyzeClientSide(pageConfig)
   return isClientRuntimeLoaded && isClientRouting
 }

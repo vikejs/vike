@@ -17,7 +17,6 @@ async function createPageContextClient(urlOriginal: string) {
   const globalContext = await getGlobalContextClientInternal()
   objectAssign(pageContext, {
     _globalContext: globalContext,
-    _pageFilesAll: globalContext._pageFilesAll, // TO-DO/next-major-release: remove
   })
   const pageContextAugmented = createPageContextShared(pageContext, globalContext._globalConfigPublic)
   updateType(pageContext, pageContextAugmented)
