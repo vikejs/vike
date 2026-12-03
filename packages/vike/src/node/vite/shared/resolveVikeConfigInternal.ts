@@ -1646,7 +1646,7 @@ function isUnknownConfig(
       stream: ui,
       Wrapper: ui,
     } as const
-    // The config name is user-provided: `configName in knownVikeExntensionConfigs` is true for `+constructor.js` (built-in prop)
+    // `hasOwnProperty()` otherwise `+constructor.js` (or any built-in prop) crashes
     if (hasOwnProperty(knownVikeExntensionConfigs, configName)) {
       const requiredVikeExtension = joinEnglish(
         knownVikeExntensionConfigs[configName as keyof typeof knownVikeExntensionConfigs].map((e) => pc.bold(e)),
@@ -1791,7 +1791,7 @@ function getConfigEnvValue(
 }
 
 function getConfigDefinitionOptional(configDefinitions: ConfigDefinitionsInternal, configName: string) {
-  // The config name is user-provided: `configDefinitions[configName]` returns a built-in function for `+constructor.js`
+  // `hasOwnProperty()` otherwise `+constructor.js` (or any built-in prop) crashes
   if (!hasOwnProperty(configDefinitions, configName)) return null
   return configDefinitions[configName]!
 }

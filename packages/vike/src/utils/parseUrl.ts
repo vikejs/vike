@@ -80,7 +80,7 @@ function parseUrl(url: string, baseServer: string): UrlInternal {
   const searchAll: Record<string, string[]> = {}
   Array.from(new URLSearchParams(searchString)).forEach(([key, val]) => {
     search[key] = val
-    // The URL is user-provided: `searchAll.hasOwnProperty(key)` throws upon `?hasOwnProperty=1&a=2` and `searchAll[key]` returns a built-in function upon `?constructor=1`
+    // `hasOwnProperty(searchAll)` instead of `searchAll.hasOwnProperty()` otherwise `?hasOwnProperty=1&a=2` crashes
     searchAll[key] = [...(hasOwnProperty(searchAll, key) ? searchAll[key]! : []), val]
   })
 
