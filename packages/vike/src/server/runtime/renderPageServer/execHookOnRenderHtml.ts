@@ -33,8 +33,7 @@ import '../../assertEnvServer.js'
 type GetPageAssets = () => Promise<PageAsset[]>
 type Content = string | Uint8Array | StreamReadableWeb
 
-type RenderHook = HookInternal & { hookName: HookName }
-type HookName = 'onRenderHtml'
+type RenderHook = HookInternal & { hookName: 'onRenderHtml' }
 
 async function execHookOnRenderHtml(
   pageContext: PageContextConfig &
