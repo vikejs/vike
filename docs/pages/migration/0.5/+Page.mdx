@@ -23,13 +23,26 @@ If you're still using it, then migrate to the V1 design (`+` files) before updat
 
 Routing is now fully synchronous.
 
-Asynchronous <Link href="/route-function">Route Functions</Link> and asynchronous <Link href="/onBeforeRoute"><code>+onBeforeRoute</code></Link> hooks are forbidden. (Previously, Vike showed a deprecation warning but allowed them.)
+Asynchronous <Link href="/route-function">Route Functions</Link> and asynchronous <Link href="/onBeforeRoute"><code>+onBeforeRoute</code></Link> hooks are forbidden:
 
 ```ts
 // +route.ts
 
-// ❌ This is forbidden
-export default async () => { /* ... */ }
+// ❌ This is forbidden // [!code --]
+export default async () => { /* ... */ } // [!code --]
+
+// ✅ This is allowed // [!code ++]
+export default () => { /* ... */ } // [!code ++]
+```
+```ts
+// +onBeforeRoute.ts
+
+// ❌ This is forbidden // [!code --]
+export async function onBeforeRoute() { /* ... */ } // [!code --]
+
+// ✅ This is allowed // [!code ++]
+// @docpress-replace onBeforeRoute_ onBeforeRoute
+export function onBeforeRoute_() { /* ... */ } // [!code ++]
 ```
 
 You can use async <Link href="/guard"><code>+guard</code></Link> or <Link href="/data"><code>+data</code></Link> hooks instead, see:

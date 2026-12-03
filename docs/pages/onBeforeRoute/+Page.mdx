@@ -69,13 +69,17 @@ export function onBeforeRoute(pageContext: PageContextClient) {
 
 ## Async
 
-Asynchronous `+onBeforeRoute` hooks are forbidden.
+Asynchronous `+onBeforeRoute` hooks are forbidden:
 
 ```ts
-// pages/+onBeforeRoute.ts
+// +onBeforeRoute.ts
 
-// ❌ This is forbidden
-export async function onBeforeRoute() { /* ... */ }
+// ❌ This is forbidden // [!code --]
+export async function onBeforeRoute() { /* ... */ } // [!code --]
+
+// ✅ This is allowed // [!code ++]
+// @docpress-replace onBeforeRoute_ onBeforeRoute
+export function onBeforeRoute_() { /* ... */ } // [!code ++]
 ```
 
 Routing is synchronous, see <Link href="/route-function#async" />.
