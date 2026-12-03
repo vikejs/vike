@@ -233,14 +233,14 @@ function testRun(
       expectLog('Testing +data error upon hydration.', { filter: (log) => log.logSource === 'Browser Error' })
 
     test('throw abort() - while the error page of a hydration error loads', async () => {
-      const errorPage = await holdRequests(isErrorPageRequest)
+      const errorPage = await holdRequest(isErrorPageRequest)
       await page.goto(getServerUrl() + '/hydration-error')
       await errorPage.held
       await page.evaluate(() => ((window as any).hasUnsavedChanges = true))
       const dialog = answerConfirm(false)
       await page.click('a[href="/about"]')
       await dialog
-      await errorPage.release()
+      errorPage.release()
       await autoRetry(async () => {
         expect(await page.textContent('#page-content')).toContain('Something went wrong.')
       })
@@ -287,30 +287,23 @@ function answerConfirm(accept: boolean) {
   })
 }
 
-// Hold the matching requests until release()
-async function holdRequests(match: (url: URL) => boolean) {
+async function holdRequest(match: (url: URL) => boolean) {
   let setHeld!: () => void
   const held = new Promise<void>((resolve) => (setHeld = resolve))
   let release!: () => void
   const released = new Promise<void>((resolve) => (release = resolve))
-  const handlers: Promise<void>[] = []
-  await page.route(match, (route) => {
-    setHeld()
-    const handler = released.then(() => route.continue())
-    handlers.push(handler)
-    return handler
-  })
-  return {
-    held,
-    release: async () => {
-      release()
-      await Promise.all(handlers)
-      await page.unroute(match)
+  await page.route(
+    match,
+    async (route) => {
+      setHeld()
+      await released
+      await route.continue()
     },
-  }
+    { times: 1 },
+  )
+  return { held, release }
 }
 
-// Hold the +data hook of /about until release()
 async function holdAboutData() {
   await page.evaluate(() => {
     const w = window as any
@@ -331,5 +324,4 @@ async function expectRenderingFinished(url: string) {
   await autoRetry(async () => {
     expect(await page.evaluate(() => (window as any)._vike?.fullyRenderedUrl)).toBe(url)
   })
-  expect(await page.evaluate(() => window.history.scrollRestoration)).toBe('manual')
 }

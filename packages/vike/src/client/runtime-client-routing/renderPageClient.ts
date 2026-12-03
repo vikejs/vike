@@ -780,16 +780,16 @@ function getIsRenderOutdated(abortController: AbortController) {
 
   const isFirstRender = renderNumber === 1
 
-  /** Whether the rendering should be aborted because a new rendering has started. We should call this after each `await`. */
+  /** Whether the rendering should be aborted because a newer rendering superseded it. We should call this after each `await`. */
   const abortIfOutdated = () => {
     // Never abort first render if `hydrationCanBeAborted` isn't `true`
     if (isFirstRender && !hydrationCanBeAborted) return false
 
-    // If there is a newer rendering, we should abort all previous renderings
     const isOutdated = isRenderingErrorPage
       ? // A newer rendering that doesn't commit (e.g. `throw abort()`) leaves the page that threw on screen => the error page is still needed
         globalObject.renderCommitted > renderNumber
-      : renderNumber !== globalObject.renderCounter
+      : // If there is a newer rendering, we should abort all previous renderings
+        renderNumber !== globalObject.renderCounter
     // Nothing renders this navigation anymore => we fire `pageContext.abortSignal`
     // - Only until +onRenderClient was called:
     //   - Before +onRenderClient, this navigation is aborted (via `if (abortIfOutdated()) return`) and didn't render the new page (the old page is still fully rendered) => always fire `pageContext.abortSignal`
