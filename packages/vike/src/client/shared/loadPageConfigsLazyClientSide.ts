@@ -3,7 +3,7 @@ export type { PageContext_loadPageConfigsLazyClientSide }
 export { isErrorFetchingStaticAssets }
 
 import { resolvePageContextConfig } from '../../shared-server-client/page-configs/resolveVikeConfigPublic.js'
-import { findPageConfig } from '../../shared-server-client/page-configs/findPageConfig.js'
+import { getPageConfig } from '../../shared-server-client/page-configs/helpers.js'
 import { loadAndParseVirtualFilePageEntry } from '../../shared-server-client/page-configs/loadAndParseVirtualFilePageEntry.js'
 import type { PageConfigGlobalRuntime, PageConfigRuntime, PageConfigRuntimeLoaded } from '../../types/PageConfig.js'
 import { objectAssign } from '../../utils/objectAssign.js'
@@ -24,10 +24,10 @@ async function loadPageConfigsLazyClientSide(
   pageConfigs: PageConfigRuntime[],
   pageConfigGlobal: PageConfigGlobalRuntime,
 ) {
-  const pageConfig = findPageConfig(pageConfigs, pageId)
-  let pageConfigLoaded: null | PageConfigRuntimeLoaded
+  const pageConfig = getPageConfig(pageId, pageConfigs)
+  let pageConfigLoaded: PageConfigRuntimeLoaded
   try {
-    pageConfigLoaded = pageConfig && (await loadAndParseVirtualFilePageEntry(pageConfig, import.meta.env.DEV))
+    pageConfigLoaded = await loadAndParseVirtualFilePageEntry(pageConfig, import.meta.env.DEV)
   } catch (err: unknown) {
     if (isFetchError(err)) {
       Object.assign(err, { [errStamp]: true })

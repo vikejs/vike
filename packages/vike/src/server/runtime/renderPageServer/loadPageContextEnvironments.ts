@@ -6,7 +6,7 @@ import {
   parseGlobalEntryPageConfigs,
   type EnvironmentEntry,
 } from '../../../shared-server-client/getPageFiles/parseVirtualFileExportsGlobalEntry.js'
-import { findPageConfig } from '../../../shared-server-client/page-configs/findPageConfig.js'
+import { getPageConfig } from '../../../shared-server-client/page-configs/helpers.js'
 import { loadAndParseVirtualFilePageEntry } from '../../../shared-server-client/page-configs/loadAndParseVirtualFilePageEntry.js'
 import { generateVirtualFileIdAdditionalEnvironment } from '../../../shared-server-node/virtualFileId.js'
 import { isRunnableDevEnvironment } from '../../../utils/isRunnableDevEnvironment.js'
@@ -61,8 +61,7 @@ async function loadPageContextConfig(
     environmentName,
     environmentEntry,
   )
-  const pageConfig = findPageConfig(pageConfigs, pageContext.pageId)
-  assert(pageConfig)
+  const pageConfig = getPageConfig(pageContext.pageId, pageConfigs)
   const pageConfigLoaded = await loadAndParseVirtualFilePageEntry(pageConfig, !globalContext._isProduction)
   return resolvePageContextConfig(pageConfigLoaded, pageConfigGlobal)
 }

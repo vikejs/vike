@@ -209,36 +209,21 @@ function resolvePageConfigPublic({
 }
 
 function resolvePageContextConfig(
-  pageConfig: PageConfigRuntimeLoaded | null,
+  pageConfig: PageConfigRuntimeLoaded,
   pageConfigGlobal: PageConfigGlobalRuntime,
 ): PageContextConfig {
   const config: Record<string, unknown> = {}
   const configEntries: ConfigEntries = {} // TO-DO/next-major-release: remove
   const exportsAll: ExportsAll = {} // TO-DO/next-major-release: remove
 
-  let source: Source
-  let sources: Sources
-  let from: From
-  if (pageConfig) {
-    const res = resolvePageConfigPublic({
-      pageConfigGlobalValues: pageConfigGlobal.configValues,
-      pageConfigValues: pageConfig.configValues,
-    })
-    source = res.source
-    sources = res.sources
-    from = res.from
-    Object.assign(config, res.config)
-    Object.assign(configEntries, res.configEntries)
-    Object.assign(exportsAll, res.exportsAll)
-  } else {
-    source = {}
-    sources = {}
-    from = {
-      configsStandard: {},
-      configsCumulative: {},
-      configsComputed: {},
-    }
-  }
+  const res = resolvePageConfigPublic({
+    pageConfigGlobalValues: pageConfigGlobal.configValues,
+    pageConfigValues: pageConfig.configValues,
+  })
+  const { source, sources, from } = res
+  Object.assign(config, res.config)
+  Object.assign(configEntries, res.configEntries)
+  Object.assign(exportsAll, res.exportsAll)
 
   const exports: Record<string, unknown> = {}
   Object.entries(exportsAll).forEach(([exportName, values]) => {
