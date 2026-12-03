@@ -403,7 +403,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
       // We handle the abort error down below.
     }
 
-    setIsRenderingErrorPage()
     // We also call commitRendering() here, because the error may have been thrown during routing before the other commitRendering() call above
     await commitRendering(abortController, renderNumber)
     if (abortIfOutdated()) return
@@ -430,6 +429,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     }
 
     // Render error page
+    setIsRenderingErrorPage()
     await renderErrorPage(pageContext, { err }, pageContextAbort)
   }
 
