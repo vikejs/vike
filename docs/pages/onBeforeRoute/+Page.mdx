@@ -67,6 +67,26 @@ export function onBeforeRoute(pageContext: PageContextClient) {
 > You can use `throw abort()` only with `+onBeforeRoute`, only on the client-side, and only upon client-side navigation (not hydration).
 
 
+## Async
+
+Asynchronous `+onBeforeRoute` hooks are forbidden:
+
+```ts
+// +onBeforeRoute.ts
+
+// ❌ This is forbidden // [!code --]
+export async function onBeforeRoute() { /* ... */ } // [!code --]
+
+// ✅ This is allowed // [!code ++]
+// @docpress-replace onBeforeRoute_ onBeforeRoute
+export function onBeforeRoute_() { /* ... */ } // [!code ++]
+```
+
+Routing is synchronous, see <Link href="/route-function#async" />.
+
+For async operations, use an async <Link href="/guard"><code>guard()</code></Link>, <Link href="/data"><code>data()</code></Link>, or <Link href="/onBeforeRender"><code>onBeforeRender()</code></Link> hook instead.
+
+
 ## See also
 
 - <Link href="/routing" />

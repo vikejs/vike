@@ -140,13 +140,16 @@ Route Functions should be lightweight and fast.
 
 ## Async
 
-Asynchronous Route Functions are forbidden.
+Asynchronous Route Functions are forbidden:
 
 ```ts
 // +route.ts
 
-// ❌ This is forbidden
-export default async () => { /* ... */ }
+// ❌ This is forbidden // [!code --]
+export default async () => { /* ... */ } // [!code --]
+
+// ✅ This is allowed // [!code ++]
+export default () => { /* ... */ } // [!code ++]
 ```
 
 The motivation for having an asynchronous Route Function is usually to redirect/protect a private

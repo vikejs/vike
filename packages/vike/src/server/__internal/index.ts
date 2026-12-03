@@ -45,7 +45,7 @@ async function getPagesAndRoutes() {
 }
 
 async function route(pageContext: Parameters<typeof routeInternal>[0]) {
-  const pageContextFromRoute = await routeInternal(pageContext)
+  const pageContextFromRoute = routeInternal(pageContext)
   // Old interface
   return { pageContextAddendum: pageContextFromRoute }
 }

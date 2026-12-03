@@ -23,8 +23,6 @@
 == Highest Prio
 - Triage https://github.com/vikejs/vike/issues?q=state%3Aopen%20label%3A%22v1%20release%20%3Astar2%3A%22 and remove non-breaking changes => release new feature in `1.x.x` release branch
 - Remove TS helpers such as OnRenderHtmlAsync https://vike.dev/onRenderHtml#typescript
-- Make routing fully sync
-  - Forbid async Route Functions
 - Move all extensions to @vikejs
 == Prio
 - pageContext.url + soft deprecate pageContext.urlParsed
