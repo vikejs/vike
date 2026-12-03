@@ -18,6 +18,10 @@ function Page() {
       // The page hands over an error from within the abort event
       const err = location.search === '?redirect-on-leave' ? redirect('/') : new Error('Thrown after render')
       pageContext.abortSignal.addEventListener('abort', () => handleErrorExternal(err))
+    } else if (location.search === '?hand-over-once-replaced') {
+      // The test hands over an error with the pageContext of this page once a navigation replaced it
+      ;(window as any).handOver = () =>
+        handleErrorExternal(new Error('Thrown after render'), { pageContext: pageContext as PageContextClient })
     } else if (location.search === '?throw-on-unmount') {
       return () => {
         // React unmounts the page once the next page renders (not when <React.StrictMode> re-runs the effect)

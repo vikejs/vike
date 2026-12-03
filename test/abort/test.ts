@@ -373,6 +373,21 @@ function testRun(
       await expectErrThrown()
     })
 
+    test('handleErrorExternal() - a value handed over with the pageContext of a page that a navigation replaced is logged', async () => {
+      await page.goto(url + '?hand-over-once-replaced')
+      await hydrationDone()
+      await page.click('a[href="/about"]')
+      await expectRenderingFinished('/about')
+      await page.evaluate(() => (window as any).handOver())
+      await sleep(500) // Long enough for React to render an error page
+      expect(await page.evaluate(() => document.getElementById('root')!.innerHTML)).not.toContain(
+        'Something went wrong.',
+      )
+      expect(await page.textContent('h1')).toBe('About')
+      await expectUrl('/about')
+      await expectErrThrown()
+    })
+
     test('handleErrorExternal() - `throw redirect()` handed over by the page a navigation replaces is swallowed', async () => {
       await page.goto(url + '?redirect-on-leave')
       await hydrationDone()
