@@ -6,7 +6,6 @@ import { resolvePageContextConfig } from '../../shared-server-client/page-config
 import { getPageConfig } from '../../shared-server-client/page-configs/helpers.js'
 import { loadAndParseVirtualFilePageEntry } from '../../shared-server-client/page-configs/loadAndParseVirtualFilePageEntry.js'
 import type { PageConfigGlobalRuntime, PageConfigRuntime, PageConfigRuntimeLoaded } from '../../types/PageConfig.js'
-import { objectAssign } from '../../utils/objectAssign.js'
 import '../assertEnvClient.js'
 
 const errStamp = '_isAssetsError'
@@ -36,9 +35,7 @@ async function loadPageConfigsLazyClientSide(
     }
     throw err
   }
-  const pageContextAddendum = {}
-  objectAssign(pageContextAddendum, resolvePageContextConfig(pageConfigLoaded, pageConfigGlobal))
-  return pageContextAddendum
+  return resolvePageContextConfig(pageConfigLoaded, pageConfigGlobal)
 }
 
 function isErrorFetchingStaticAssets(err: unknown) {
