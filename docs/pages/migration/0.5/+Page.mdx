@@ -21,9 +21,7 @@ If you're still using it, then migrate to the V1 design (`+` files) before updat
 
 ## 2. Async routing is removed
 
-Routing is now fully synchronous.
-
-Asynchronous <Link href="/route-function">Route Functions</Link> and asynchronous <Link href="/onBeforeRoute"><code>+onBeforeRoute</code></Link> hooks are forbidden:
+Routing is now fully synchronous, which means that asynchronous <Link href="/route-function">Route Functions</Link> and asynchronous <Link href="/onBeforeRoute"><code>+onBeforeRoute</code></Link> hooks are forbidden:
 
 ```ts ts-only
 // +route.ts
