@@ -240,8 +240,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
           return
         }
 
-        // NOT-REALLY-ASYNC: it will become sync after we remove the 0.4 design
-        const isClientRoutable = await isClientSideRoutable(pageContextFromRoute.pageId, pageContext)
+        const isClientRoutable = isClientSideRoutable(pageContextFromRoute.pageId, pageContext)
         if (!isClientRoutable) {
           await fullPageLoadOrRenderErrorPage(pageContext, onError)
           return

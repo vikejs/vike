@@ -1,5 +1,4 @@
 export { loadPageRoutes }
-export { loadPageRoutesSync }
 export type { PageRoutes }
 export type { RouteType }
 
@@ -28,15 +27,7 @@ type PageRoute = {
 type PageRoutes = PageRoute[]
 type RouteType = 'STRING' | 'FUNCTION' | 'FILESYSTEM'
 
-async function loadPageRoutes(
-  // Remove all arguments and use GlobalContextServerInternal instead?
-  pageConfigs: PageConfigRuntime[],
-  pageConfigGlobal: PageConfigGlobalRuntime,
-): Promise<{ pageRoutes: PageRoutes; onBeforeRouteHook: null | HookInternal }> {
-  // TO-DO/next-major-release: remove this function, rename loadPageRoutesSync() to loadPageRoutes()
-  return loadPageRoutesSync(pageConfigs, pageConfigGlobal)
-}
-function loadPageRoutesSync(
+function loadPageRoutes(
   // Remove all arguments and use GlobalContextServerInternal instead?
   pageConfigs: PageConfigRuntime[],
   pageConfigGlobal: PageConfigGlobalRuntime,

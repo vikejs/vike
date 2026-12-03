@@ -6,13 +6,12 @@ import type { GlobalContextClientInternal } from './getGlobalContextClientIntern
 import { assert } from '../../utils/assert.js'
 import '../assertEnvClient.js'
 
-// TO-DO/next-major-release: make it sync
-async function isClientSideRoutable(
+function isClientSideRoutable(
   pageId: string,
   pageContext: {
     _globalContext: GlobalContextClientInternal
   },
-): Promise<boolean> {
+): boolean {
   const pageConfig = findPageConfig(pageContext._globalContext._pageConfigs, pageId)
   assert(pageConfig)
   const { isClientRuntimeLoaded, isClientRouting } = analyzeClientSide(pageConfig)

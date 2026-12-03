@@ -275,7 +275,7 @@ async function prefetchOnEvent(linkTag: HTMLAnchorElement, event: 'hover' | 'vie
   const pageContextLink = await getPageContextLink(urlOfLink)
   if (!pageContextLink?.pageId) return
   assert(hasProp(pageContextLink, 'pageId', 'string')) // help TypeScript
-  if (!(await isClientSideRoutable(pageContextLink.pageId, pageContextLink))) return
+  if (!isClientSideRoutable(pageContextLink.pageId, pageContextLink)) return
 
   await Promise.all([
     (async () => {

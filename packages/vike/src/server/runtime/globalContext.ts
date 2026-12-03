@@ -55,7 +55,7 @@ import { importServerProductionEntry } from '@brillout/vite-plugin-server-entry/
 import { virtualFileIdGlobalEntryServer } from '../../shared-server-node/virtualFileId.js'
 import pc from '@brillout/picocolors'
 import type { GlobalConfigPublic } from '../../shared-server-client/page-configs/resolveVikeConfigPublic.js'
-import { loadPageRoutesSync, type PageRoutes } from '../../shared-server-client/route/loadPageRoutes.js'
+import { loadPageRoutes, type PageRoutes } from '../../shared-server-client/route/loadPageRoutes.js'
 import { resolveBase } from '../../shared-server-node/resolveBase.js'
 import type { ViteConfigRuntime } from '../../node/vite/shared/getViteConfigRuntime.js'
 import {
@@ -577,10 +577,7 @@ async function createGlobalContext(virtualFileExportsGlobalEntry: unknown) {
 
 function addGlobalContext(globalContext: GlobalContextBase) {
   debug('addGlobalContext()')
-  const { pageRoutes, onBeforeRouteHook } = loadPageRoutesSync(
-    globalContext._pageConfigs,
-    globalContext._pageConfigGlobal,
-  )
+  const { pageRoutes, onBeforeRouteHook } = loadPageRoutes(globalContext._pageConfigs, globalContext._pageConfigGlobal)
   return addGlobalContextCommon(globalContext, pageRoutes, onBeforeRouteHook)
 }
 function addGlobalContextCommon(

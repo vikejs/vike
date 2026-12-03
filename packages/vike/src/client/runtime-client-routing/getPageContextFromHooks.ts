@@ -98,7 +98,7 @@ async function getPageContextFromHooksServer(
   // We do it before executing any client-side hook, because it contains pageContextInit which may be needed for guard() / data() / onBeforeRender(), for example pageContextInit.user is crucial for guard()
   if (
     // true if pageContextInit has some client data or at least one of the data() and onBeforeRender() hooks is server-side only:
-    await hasPageContextServer(pageContext)
+    hasPageContextServer(pageContext)
   ) {
     const res = await fetchPageContextFromServer(pageContext)
     if (res.isPageContextJson404) return res
@@ -200,11 +200,10 @@ function setPageContextInitIsPassedToClient(pageContext: Record<string, unknown>
   }
 }
 
-// TO-DO/next-major-release: make it sync
-async function hasPageContextServer(pageContext: {
+function hasPageContextServer(pageContext: {
   pageId: string
   _globalContext: GlobalContextClientInternal
-}): Promise<boolean> {
+}): boolean {
   return !!globalObject.pageContextInitIsPassedToClient || hasServerOnlyHook(pageContext)
 }
 
