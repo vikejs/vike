@@ -33,6 +33,7 @@ import {
   processPageContextFromServer,
 } from './getPageContextFromHooks.js'
 import { createPageContextClient, type PageContextCreatedClient } from './createPageContextClient.js'
+import { getGlobalContextClientInternal } from './getGlobalContextClientInternal.js'
 import {
   addLinkPrefetchHandlers,
   addLinkPrefetchHandlers_unwatch,
@@ -138,6 +139,12 @@ async function renderPageClient(renderArgs: RenderArgs) {
   } = renderArgs
   let { scrollTarget } = renderArgs
 
+  // We await the globalContext before incrementing `renderCounter`
+  // - So that a rendering never starts while another one is routing: the rendering that is routing would be outdated when it calls commitRendering()
+  //   - renderPageClient() can be called by a routing hook, e.g. onBeforeRoute() calling navigate()
+  // - NOT-REALLY-ASYNC: it's only async in development
+  await getGlobalContextClientInternal()
+
   const abortController = new AbortController()
   const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled, isFirstRender } =
     getIsRenderOutdated(abortController)
@@ -179,12 +186,12 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
   async function renderPageNominal() {
     const onError = async (err: unknown) => {
-      // onErrorHandler() must not be called by an outdated rendering
-      if (abortIfOutdated()) {
-        logError(err)
-        return
-      }
       await onErrorHandler({ err })
+    }
+    // An error thrown during routing, i.e. before the commitRendering() call below
+    const onErrorRouting = async (err: unknown) => {
+      await commitRendering(abortController, abortIfOutdated)
+      await onError(err)
     }
 
     // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
@@ -214,11 +221,9 @@ async function renderPageClient(renderArgs: RenderArgs) {
           if (isHistoryNavigation) undoHistoryNavigation(isBackwardNavigation)
           return
         }
-        await onError(err)
+        await onErrorRouting(err)
         return
       }
-      // onBeforeRoute() or a Route Function may have started a newer rendering (e.g. by calling navigate()), in which case this rendering is outdated and must not call commitRendering()
-      if (abortIfOutdated()) return
 
       // TO-DO/eventually: create helper assertPageContextFromHook()
       assert(!('urlOriginal' in pageContextFromRoute))
@@ -239,13 +244,13 @@ async function renderPageClient(renderArgs: RenderArgs) {
           // - So that the +redirects setting (https://vike.dev/redirects) can be applied
           await renderErrorPage({ is404: true })
           */
-          await fullPageLoadOrRenderErrorPage(pageContext, onError)
+          await fullPageLoadOrRenderErrorPage(pageContext, onErrorRouting)
           return
         }
 
         const isClientRoutable = isClientSideRoutable(pageContextFromRoute.pageId, pageContext)
         if (!isClientRoutable) {
-          await fullPageLoadOrRenderErrorPage(pageContext, onError)
+          await fullPageLoadOrRenderErrorPage(pageContext, onErrorRouting)
           return
         }
 
@@ -380,25 +385,22 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // - Can be rendering the error page
   // - Can be rendering Vike's generic error page (if no error page is defined, or if the error page throws an error)
   async function onErrorHandler(args: { err: unknown }) {
-    // The callers only log the error of an outdated rendering
-    // - E.g. the error is this rendering's fetch() aborted by the commitRendering() call of the newer rendering
-    assert(!abortIfOutdated())
-
     const err = wrapFalsyError(args.err) // A user hook can `throw null`
     assert(err)
 
-    logError(err)
-
     // The first render failed, thus it doesn't hydrate the page anymore: a navigation can now supersede it
-    if (isFirstRender) {
-      setHydrationCanBeAborted()
-      // There wasn't any `await` but the abortIfOutdated() return value may have changed because we called setHydrationCanBeAborted()
-      if (abortIfOutdated()) return
-    }
+    if (isFirstRender) setHydrationCanBeAborted()
 
-    // We also call commitRendering() here, because the error may have been thrown during routing before the other commitRendering() call above
-    await commitRendering(abortController, abortIfOutdated)
-    if (abortIfOutdated()) return
+    // Logging
+    if (!isAbortError(err)) {
+      // We don't swallow 404 errors:
+      //  - On the server-side, Vike swallows / doesn't show any 404 error log because it's expected that a user may go to some random non-existent URL. (We don't want to flood the app's error tracking with 404 logs.)
+      //  - On the client-side, if the user navigates to a 404 then it means that the UI has a broken link. (It isn't expected that users can go to some random URL using the client-side router, as it would require, for example, the user to manually change the URL of a link by manually manipulating the DOM which highly unlikely.)
+      logErrorClient(err, abortController.signal)
+    } else {
+      // We swallow throw redirect()/render() called by client-side hooks onBeforeRender()/data()/guard()
+      // We handle the abort error down below.
+    }
 
     // pageContext
     const pageContext = await getPageContextBegin(true, pageContextBeginArgs)
@@ -423,19 +425,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
     // Render error page
     await renderErrorPage(pageContext, { err }, pageContextAbort)
-  }
-
-  function logError(err: unknown) {
-    err = wrapFalsyError(err) // A user hook can `throw null`
-    if (!isAbortError(err)) {
-      // We don't swallow 404 errors:
-      //  - On the server-side, Vike swallows / doesn't show any 404 error log because it's expected that a user may go to some random non-existent URL. (We don't want to flood the app's error tracking with 404 logs.)
-      //  - On the client-side, if the user navigates to a 404 then it means that the UI has a broken link. (It isn't expected that users can go to some random URL using the client-side router, as it would require, for example, the user to manually change the URL of a link by manually manipulating the DOM which highly unlikely.)
-      logErrorClient(err, abortController.signal)
-    } else {
-      // We swallow throw redirect()/render() called by client-side hooks onBeforeRender()/data()/guard()
-      // We handle the abort error in onErrorHandler()
-    }
   }
 
   async function renderErrorPage(
@@ -573,12 +562,10 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isErrorPage?: { err?: unknown },
   ) {
     const onError = async (err: unknown) => {
-      if (isErrorPage) {
-        logErrorClient(err, abortController.signal)
-      } else if (abortIfOutdated()) {
-        logError(err)
-      } else {
+      if (!isErrorPage) {
         await onErrorHandler({ err })
+      } else {
+        logErrorClient(err, abortController.signal)
       }
     }
 
@@ -828,8 +815,8 @@ async function commitRendering(abortController: AbortController, abortIfOutdated
 // - Also aborts streamed pageContext values — https://vike.dev/passToClient#streaming
 // - Also aborts the fetch() call that retrieves pageContext from the server
 function abortPreviousNavigation(abortControllerNew: AbortController) {
-  // A navigation may call abortPreviousNavigation() twice
-  if (globalObject.abortController === abortControllerNew) return
+  // A rendering is committed only once
+  assert(globalObject.abortController !== abortControllerNew)
   // Old abortController
   globalObject.abortController?.abort()
   // New abortController
