@@ -94,7 +94,7 @@ async function resolveOptimizeDeps(config: ResolvedConfig) {
   const { _pageConfigs: pageConfigs, _pageConfigGlobal: pageConfigGlobal } = vikeConfig
 
   // Retrieve user's + files (i.e. Vike entries)
-  const { entriesClient, entriesServer, includeClient, includeServer } = await getPageDeps(
+  const { entriesClient, entriesServer, includeClient, includeServer } = getPageDeps(
     config,
     pageConfigs,
     pageConfigGlobal,
@@ -157,7 +157,7 @@ async function resolveOptimizeDeps(config: ResolvedConfig) {
   }
 }
 
-async function getPageDeps(
+function getPageDeps(
   config: ResolvedConfig,
   pageConfigs: PageConfigBuildTime[],
   pageConfigGlobal: PageConfigGlobalBuildTime,
