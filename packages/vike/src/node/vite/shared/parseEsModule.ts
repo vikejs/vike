@@ -7,11 +7,10 @@ import '../assertEnvVite.js'
 type ParseResult = ReturnType<typeof parse>
 type ImportStatement = ParseResult[0][0]
 
-async function getExportNames(src: string): Promise<{ exportNames: string[] }> {
+async function getExportNames(src: string): Promise<string[]> {
   const parseResult = await parseEsModule(src)
   const [, exports] = parseResult
-  const exportNames = exports.map((e) => e.n)
-  return { exportNames }
+  return exports.map((e) => e.n)
 }
 
 async function getImportStatements(src: string): Promise<ImportStatement[]> {

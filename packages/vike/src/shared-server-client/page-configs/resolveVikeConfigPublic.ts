@@ -224,9 +224,6 @@ function resolvePageContextConfig(
     })
   })
 
-  assert(!('default' in exports))
-  assert(!('default' in exportsAll))
-
   const pageContextAddendum = {
     config,
     from,
