@@ -817,7 +817,8 @@ function getRenderCount(): number {
 // - However, the current rendering can be superseded by a new rendering (i.e. `if (abortIfOutdated()) return`) even after the routing phase
 async function commitRendering(abortController: AbortController, renderNumber: number) {
   // onErrorHandler() can call commitRendering() after a newer rendering committed (e.g. upon a late hydration error)
-  globalObject.renderCommitted = Math.max(globalObject.renderCommitted, renderNumber)
+  if (globalObject.renderCommitted > renderNumber) return
+  globalObject.renderCommitted = renderNumber
   // Fire `pageContext.abortSignal` of the previous page
   abortPreviousNavigation(abortController)
 
