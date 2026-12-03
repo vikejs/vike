@@ -4,13 +4,12 @@ import type { GlobalContextServerInternal } from '../globalContext.js'
 import { assert, assertWarning } from '../../../utils/assert.js'
 import { objectAssign } from '../../../utils/objectAssign.js'
 import { createHttpResponseErrorFallback, createHttpResponseErrorFallbackJson } from './createHttpResponse.js'
-import pc from '@brillout/picocolors'
 import type { GetPageAssets } from './getPageAssets.js'
 import type { PageContextCreatedServer } from './createPageContextServer.js'
 import type { PageContextAborted } from '../../../shared-server-client/route/abort.js'
 import '../../assertEnvServer.js'
 
-// When the user hasn't defined _error.page.js
+// When the user hasn't defined an error page
 function handleErrorWithoutErrorPage<
   PageContext extends PageContextCreatedServer & {
     errorWhileRendering: null | Error
@@ -24,10 +23,7 @@ function handleErrorWithoutErrorPage<
   assert(pageContext.pageId === null)
   assert(pageContext.errorWhileRendering || pageContext.is404)
 
-  {
-    const isV1 = pageContext._globalContext._pageConfigs.length > 0
-    warnMissingErrorPage(isV1, pageContext._globalContext._isProduction)
-  }
+  warnMissingErrorPage(pageContext._globalContext._isProduction)
 
   if (!pageContext._isPageContextJsonRequest) {
     const httpResponse = createHttpResponseErrorFallback(pageContext)
@@ -42,13 +38,9 @@ function handleErrorWithoutErrorPage<
   }
 }
 
-function warnMissingErrorPage(isV1: boolean, isProduction: boolean) {
+function warnMissingErrorPage(isProduction: boolean) {
   if (!isProduction) {
-    const msg = [
-      `No ${isV1 ? 'error page' : pc.cyan('_error.page.js')} found,`,
-      'we recommend defining one',
-      'https://vike.dev/error-page',
-    ].join(' ')
+    const msg = ['No error page found,', 'we recommend defining one', 'https://vike.dev/error-page'].join(' ')
     assertWarning(false, msg, { onlyOnce: true })
   }
 }

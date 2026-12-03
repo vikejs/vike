@@ -11,20 +11,24 @@ import '../../assertEnvVite.js'
 import { crawlFiles } from '../../../../utils/crawlFiles.js'
 import { scriptFileExtensionList } from '../../../../utils/isScriptFile.js'
 import { assertIsNotProductionRuntime } from '../../../../utils/assertSetup.js'
+import pc from '@brillout/picocolors'
 assertIsNotProductionRuntime()
 
 async function crawlPlusFiles(userRootDir: string): Promise<{ filePathAbsoluteUserRootDir: string }[]> {
   assertPosixPath(userRootDir)
   assertFilePathAbsoluteFilesystem(userRootDir)
 
-  let files = await crawlFiles({
-    filePattern: '**/+*',
-    fileExtension: scriptFileExtensionList,
-    cwd: userRootDir,
-    dot: false,
-    // Fallback to tinyglobby for users that dynamically generate plus files (and `.gitignore`s them)
-    crawler: { git: true, glob: true },
-  })
+  let [files] = await Promise.all([
+    crawlFiles({
+      filePattern: '**/+*',
+      fileExtension: scriptFileExtensionList,
+      cwd: userRootDir,
+      dot: false,
+      // Fallback to tinyglobby for users that dynamically generate plus files (and `.gitignore`s them)
+      crawler: { git: true, glob: true },
+    }),
+    assertNoOldDesignFiles(userRootDir),
+  ])
 
   // Filter build files
   files = files.filter((filePath) => !isTemporaryBuildFile(filePath))
@@ -40,6 +44,29 @@ async function crawlPlusFiles(userRootDir: string): Promise<{ filePathAbsoluteUs
   })
 
   return plusFiles
+}
+
+// The 0.4 design (`.page.js` files) was removed in favor of the V1 design (`+` files)
+async function assertNoOldDesignFiles(userRootDir: string): Promise<void> {
+  const files = await crawlFiles({
+    filePattern: '**/*',
+    fileExtension: ['page', 'page.client', 'page.server', 'page.route'].flatMap((suffix) =>
+      scriptFileExtensionList.map((ext) => `${suffix}.${ext}`),
+    ),
+    cwd: userRootDir,
+    dot: false,
+    // We don't use tinyglobby (unless Git isn't usable): we don't want to crawl the entire directory tree upon every config load
+    crawler: { git: true, glob: false },
+  })
+  if (files.length === 0) return
+  assertUsage(
+    false,
+    [
+      `Vike's 0.4 design (${pc.cyan('.page.js')} files) has been removed: migrate to the V1 design (${pc.cyan('+')} files), see ${pc.underline('https://vike.dev/migration/v1-design')}`,
+      'The following files use the 0.4 design:',
+      ...files.map((filePath) => `  ${path.posix.join('/', filePath)}`),
+    ].join('\n'),
+  )
 }
 
 function isPlusFile(filePath: string): boolean {

@@ -154,12 +154,6 @@ but you've requested "2025-07-18". Falling back to "2025-07-12"...
       // [22:04:24.193][/test-dev.test.ts][npm run dev][stderr] 10:04:24 PM [vike][request(1)][Warning] getGlobalContextSync() shouldn't be used in development, see https://vike.dev/getGlobalContext
       "getGlobalContextSync() shouldn't be used in development",
 
-      // Required for test-deprecated-design/*
-      'Define Vike settings in +config.js instead of vite.config.js',
-
-      // Required for test-deprecated-design/*
-      'vite.createServer() is deprecated',
-
       // Error: [DocPress][Warning] prop `text` is deprecated
       'prop `text` is deprecated',
 

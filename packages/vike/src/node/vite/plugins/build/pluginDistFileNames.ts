@@ -124,19 +124,6 @@ function getAssetFileName(
   assertPosixPath(name)
   name = path.posix.basename(name)
 
-  // dist/client/assets/index.page.server.jsx_extractAssets_lang.e4e33422.css
-  // => dist/client/assets/index.page.server.e4e33422.css
-  if (
-    // Vite 2
-    name?.endsWith('_extractAssets_lang.css') ||
-    // Vite 3
-    name?.endsWith('?extractAssets&lang.css')
-  ) {
-    name = name.split('.').slice(0, -2).join('.')
-    name = clean(name, userRootDir)
-    return `${dir}/${name}.[hash][extname]`
-  }
-
   name = path.posix.parse(name).name
   // Remove leading `.` from filename, e.g. `.htaccess`
   //  - Otherwise some static servers don't serve it, e.g. sirv (`$ vike preview`)
@@ -215,7 +202,6 @@ function removeUserRootDir(name: string, userRootDir: string) {
 
 function clean(name: string, userRootDir: string, removePathSep?: boolean, fixGlob?: boolean): string {
   name = removeUserRootDir(name, userRootDir)
-  name = fixExtractAssetsQuery(name)
   if (fixGlob) {
     name = workaroundGlob(name)
   }
@@ -233,10 +219,6 @@ function clean(name: string, userRootDir: string, removePathSep?: boolean, fixGl
   // ```
   assert(!name.endsWith('/'))
 
-  return name
-}
-function fixExtractAssetsQuery(name: string): string {
-  name = name.replace(/\.[^\.]*_extractAssets_lang$/, '.extractAssets')
   return name
 }
 function removeUnderscoreDoublets(name: string): string {
@@ -267,16 +249,7 @@ function removeLeadingUnderscoreInFilename(name: string): string {
 
 // Ensure import.meta.glob() doesn't match dist/ files
 function workaroundGlob(name: string) {
-  // V1 design
   name = name.split('+').join('')
-
-  // TO-DO/next-major-release: remove
-  // V0.4 design
-  ;['client', 'server', 'route'].forEach((env) => {
-    name = name.split(`.page.${env}`).join(`-page-${env}`)
-  })
-  name = name.split('.page.').join('-page.')
-  name = name.replace(/\.page$/, '-page')
   return name
 }
 

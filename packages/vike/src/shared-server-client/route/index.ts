@@ -72,7 +72,7 @@ async function route(
   // Vike's routing
   const allPageIds = pageContext._globalContext._allPageIds
   assertUsage(allPageIds.length > 0, 'No page found. You must create at least one page.')
-  assert(pageContext._globalContext._pageFilesAll.length > 0 || pageContext._globalContext._pageConfigs.length > 0)
+  assert(pageContext._globalContext._pageConfigs.length > 0)
   const { urlPathname } = pageContext
   assert(urlPathname.startsWith('/'))
 
@@ -92,7 +92,7 @@ async function route(
         return
       }
 
-      // Route String defined in `.page.route.js`
+      // Route String defined by +route
       if (pageRoute.routeType === 'STRING') {
         const { routeString } = pageRoute
         const match = resolveRouteString(routeString, urlPathname)
@@ -109,7 +109,7 @@ async function route(
         return
       }
 
-      // Route Function defined in `.page.route.js`
+      // Route Function defined by +route
       if (pageRoute.routeType === 'FUNCTION') {
         const { routeFunction, routeFunctionFilePath } = pageRoute
         const match = await resolveRouteFunction(routeFunction, pageContext, routeFunctionFilePath)

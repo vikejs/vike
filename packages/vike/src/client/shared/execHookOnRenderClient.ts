@@ -2,8 +2,8 @@ export { execHookOnRenderClient }
 export type { PageContextBeforeRenderClient }
 
 import { assert, assertUsage } from '../../utils/assert.js'
-import { getHookFromPageContext, type HookInternal } from '../../shared-server-client/hooks/getHook.js'
-import type { PageFile, PageContextConfig } from '../../shared-server-client/getPageFiles.js'
+import { getHookFromPageContext } from '../../shared-server-client/hooks/getHook.js'
+import type { PageContextConfig } from '../../shared-server-client/getPageFiles.js'
 import { execHookSingle } from '../../shared-server-client/hooks/execHook.js'
 import type { GlobalContextClientInternalShared } from './getGlobalContextClientInternalShared.js'
 import type { PageContextCreatedClient } from '../runtime-client-routing/createPageContextClient.js'
@@ -13,7 +13,6 @@ import '../assertEnvClient.js'
 type PageContextCreatedClientShared = PageContextCreatedClient | PageContextCreatedClient_ServerRouting
 
 type PageContextBeforeRenderClient = {
-  _pageFilesLoaded: PageFile[]
   urlOriginal?: string
   urlPathname?: string
   pageId: string
@@ -25,42 +24,15 @@ async function execHookOnRenderClient<PageContext extends PageContextBeforeRende
   pageContext: PageContext,
   getPageContextPublic: (pageContext: PageContext) => PageContext,
 ): Promise<void> {
-  let hook: null | HookInternal = null
-
-  {
-    const renderHook = getHookFromPageContext(pageContext, 'render')
-    hook = renderHook
-  }
-  {
-    const renderHook = getHookFromPageContext(pageContext, 'onRenderClient')
-    if (renderHook) {
-      hook = renderHook
-    }
-  }
+  const hook = getHookFromPageContext(pageContext, 'onRenderClient')
 
   if (!hook) {
     const urlToShowToUser = getUrlToShowToUser(pageContext)
     assert(urlToShowToUser)
-    if (pageContext._globalContext._pageConfigs.length > 0) {
-      // V1 design
-      assertUsage(
-        false,
-        `No onRenderClient() hook defined for URL '${urlToShowToUser}', but it's needed, see https://vike.dev/onRenderClient`,
-      )
-    } else {
-      // TO-DO/next-major-release: remove
-      // V0.4 design
-      const pageClientsFilesLoaded = pageContext._pageFilesLoaded.filter((p) => p.fileType === '.page.client')
-      let errMsg: string
-      if (pageClientsFilesLoaded.length === 0) {
-        errMsg = 'No file `*.page.client.*` found for URL ' + urlToShowToUser
-      } else {
-        errMsg =
-          'One of the following files should export a render() hook: ' +
-          pageClientsFilesLoaded.map((p) => p.filePath).join(' ')
-      }
-      assertUsage(false, errMsg)
-    }
+    assertUsage(
+      false,
+      `No onRenderClient() hook defined for URL '${urlToShowToUser}', but it's needed, see https://vike.dev/onRenderClient`,
+    )
   }
 
   // We don't use a try-catch wrapper because rendering errors are usually handled by the UI framework. (E.g. React's Error Boundaries.)

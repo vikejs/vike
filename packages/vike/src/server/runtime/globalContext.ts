@@ -55,8 +55,7 @@ import { importServerProductionEntry } from '@brillout/vite-plugin-server-entry/
 import { virtualFileIdGlobalEntryServer } from '../../shared-server-node/virtualFileId.js'
 import pc from '@brillout/picocolors'
 import type { GlobalConfigPublic } from '../../shared-server-client/page-configs/resolveVikeConfigPublic.js'
-import { loadPageRoutes, loadPageRoutesSync, type PageRoutes } from '../../shared-server-client/route/loadPageRoutes.js'
-import { assertV1Design } from '../../shared-server-node/assertV1Design.js'
+import { loadPageRoutesSync, type PageRoutes } from '../../shared-server-client/route/loadPageRoutes.js'
 import { resolveBase } from '../../shared-server-node/resolveBase.js'
 import type { ViteConfigRuntime } from '../../node/vite/shared/getViteConfigRuntime.js'
 import {
@@ -382,7 +381,6 @@ type ProdBuildEntry = {
 }
 type BuildInfo = {
   versionAtBuildTime: string
-  usesClientRouter: boolean // TO-DO/next-major-release: remove
   viteConfigRuntime: ViteConfigRuntime
 }
 function assertProdBuildEntry(prodBuildEntry: unknown): asserts prodBuildEntry is ProdBuildEntry {
@@ -407,7 +405,6 @@ function assertBuildInfo(buildInfo: unknown): asserts buildInfo is BuildInfo {
   assert(hasProp(buildInfo.viteConfigRuntime, 'build', 'object'))
   assert(hasProp(buildInfo.viteConfigRuntime.build, 'outDir', 'string'))
   assert(hasProp(buildInfo.viteConfigRuntime, 'vitePluginServerEntry', 'object'))
-  assert(hasProp(buildInfo, 'usesClientRouter', 'boolean'))
 }
 function assertVersionAtBuildTime(versionAtBuildTime: string) {
   const versionAtRuntime = PROJECT_VERSION
@@ -555,7 +552,6 @@ async function createGlobalContext(virtualFileExportsGlobalEntry: unknown) {
     virtualFileExportsGlobalEntry,
     globalObject,
     addGlobalContext,
-    addGlobalContextTmp,
     addGlobalContextAsync,
   )
 
@@ -570,11 +566,6 @@ async function createGlobalContext(virtualFileExportsGlobalEntry: unknown) {
   assert(globalContextIsSetEarly) // We deliberately assert after the `await` (otherwise it swallows promise rejections such as an assert() failing synchronously inside `async createGlobalContextShared()`).
   assert(globalObject.globalContext)
 
-  assertV1Design(
-    // pageConfigs is PageConfigRuntime[] but assertV1Design() requires PageConfigBuildTime[]
-    globalContext._pageConfigs.length > 0,
-    globalContext._pageFilesAll,
-  )
   assertGlobalContextIsDefined()
   onSetupRuntime()
 
@@ -584,23 +575,11 @@ async function createGlobalContext(virtualFileExportsGlobalEntry: unknown) {
   return globalContext
 }
 
-async function addGlobalContextTmp(globalContext: GlobalContextBase) {
-  debug('addGlobalContextTmp()')
-  const { pageRoutes, onBeforeRouteHook } = await loadPageRoutes(
-    globalContext._pageFilesAll,
-    globalContext._pageConfigs,
-    globalContext._pageConfigGlobal,
-    globalContext._allPageIds,
-  )
-  return addGlobalContextCommon(globalContext, pageRoutes, onBeforeRouteHook)
-}
 function addGlobalContext(globalContext: GlobalContextBase) {
   debug('addGlobalContext()')
   const { pageRoutes, onBeforeRouteHook } = loadPageRoutesSync(
-    globalContext._pageFilesAll,
     globalContext._pageConfigs,
     globalContext._pageConfigGlobal,
-    globalContext._allPageIds,
   )
   return addGlobalContextCommon(globalContext, pageRoutes, onBeforeRouteHook)
 }
@@ -643,7 +622,6 @@ function addGlobalContextCommon(
       assetsManifest,
       _viteDevServer: null,
       devMiddleware: null,
-      _usesClientRouter: buildInfo.usesClientRouter,
     }
     if (isPrerendering) {
       assert(viteConfig)

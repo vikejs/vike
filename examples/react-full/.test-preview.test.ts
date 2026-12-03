@@ -1,2 +1,2 @@
 import { testRun } from '../react-full/.testRun'
-testRun('react', 'pnpm run preview', true)
+testRun('react', 'pnpm run preview')

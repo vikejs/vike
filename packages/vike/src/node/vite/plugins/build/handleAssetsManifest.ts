@@ -1,6 +1,5 @@
 export { handleAssetsManifest }
 export { handleAssetsManifest_getBuildConfig }
-export { handleAssetsManifest_isFixEnabled }
 export { handleAssetsManifest_assertUsageCssCodeSplit }
 export { handleAssetsManifest_assertUsageCssTarget }
 export { handleAssetsManifest_alignCssTarget }
@@ -22,7 +21,7 @@ import type { Environment, Manifest, ManifestChunk, ResolvedConfig, Rollup, User
 import { getAssetsDir } from '../../shared/getAssetsDir.js'
 import { isVite8OrAbove } from '../../shared/isVite8OrAbove.js'
 import pc from '@brillout/picocolors'
-import { getVikeConfigInternal, isV1Design } from '../../shared/resolveVikeConfigInternal.js'
+import { getVikeConfigInternal } from '../../shared/resolveVikeConfigInternal.js'
 import { getOutDirs } from '../../shared/getOutDirs.js'
 import {
   isViteServerSide_onlySsrEnv,
@@ -42,13 +41,6 @@ const globalObject = getGlobalObject('handleAssetsManifest.ts', {
   targetsAll: [] as TargetConfig[],
   configsAll: [] as ResolvedConfig[],
 })
-
-// yes  => use workaround config.build.ssrEmitAssets
-// false => use workaround extractAssets plugin
-function handleAssetsManifest_isFixEnabled(): boolean {
-  // Allow user to toggle between the two workarounds? E.g. based on https://vike.dev/includeAssetsImportedByServer.
-  return isV1Design()
-}
 
 /** https://github.com/vikejs/vike/issues/1339 */
 async function fixServerAssets(
@@ -281,7 +273,6 @@ function getHash(src: string) {
 
 // https://github.com/vikejs/vike/issues/1993
 function handleAssetsManifest_assertUsageCssCodeSplit(config: ResolvedConfig) {
-  if (!handleAssetsManifest_isFixEnabled()) return
   assertWarning(
     config.build.cssCodeSplit,
     `${pc.cyan('build.cssCodeSplit')} shouldn't be set to ${pc.cyan(
@@ -305,7 +296,6 @@ function handleAssetsManifest_alignCssTarget(config: ResolvedConfig) {
   globalObject.configsAll.forEach((c) => (c.build.cssTarget = cssTarget))
 }
 function handleAssetsManifest_assertUsageCssTarget(config: ResolvedConfig, env: Environment) {
-  if (!handleAssetsManifest_isFixEnabled()) return
   const isServerSide = isViteServerSide(config, env)
   assert(typeof isServerSide === 'boolean')
   assert(config.build.target !== undefined)
@@ -377,15 +367,12 @@ async function writeManifestFile(manifest: AssetsManifest, manifestFilePath: str
 }
 
 async function handleAssetsManifest_getBuildConfig(config: UserConfig) {
-  const isFixEnabled = handleAssetsManifest_isFixEnabled()
   // Set default values (i.e. allow user to override these values)
   const build: UserConfig['build'] = {}
-  if (isFixEnabled) {
-    // https://github.com/vikejs/vike/issues/1339
-    if (config.build?.ssrEmitAssets === undefined) build.ssrEmitAssets = true
-    // Required if `ssrEmitAssets: true`, see https://github.com/vitejs/vite/pull/11430#issuecomment-1454800934
-    if (config.build?.cssMinify === undefined) build.cssMinify = isVite8OrAbove(config) ? true : 'esbuild'
-  }
+  // https://github.com/vikejs/vike/issues/1339
+  if (config.build?.ssrEmitAssets === undefined) build.ssrEmitAssets = true
+  // Required if `ssrEmitAssets: true`, see https://github.com/vitejs/vite/pull/11430#issuecomment-1454800934
+  if (config.build?.cssMinify === undefined) build.cssMinify = isVite8OrAbove(config) ? true : 'esbuild'
   assertWarning(
     config.build?.manifest !== false,
     `Setting Vite's configuration ${pc.cyan('build.manifest')} to ${pc.cyan('false')} is ignored — Vike overrides it to ${pc.cyan('true')} because Vike needs the manifest. Note that Vike removes the manifest from the client-side bundle, see ${pc.underline('https://github.com/vikejs/vike/issues/3505#issuecomment-5563748527')}`,
@@ -422,16 +409,11 @@ async function handleAssetsManifest(
   }
 }
 async function writeAssetsManifestFile(assetsJsonFilePath: string, config: ResolvedConfig) {
-  const isFixEnabled = handleAssetsManifest_isFixEnabled()
   const clientManifestFilePath = getManifestFilePath(config, true)
   const serverManifestFilePath = getManifestFilePath(config, false)
-  if (!isFixEnabled) {
-    await fs.copyFile(clientManifestFilePath, assetsJsonFilePath)
-  } else {
-    const { clientManifestMod } = await fixServerAssets(config)
-    await addIntegrity(clientManifestMod, config)
-    await writeManifestFile(clientManifestMod, assetsJsonFilePath)
-  }
+  const { clientManifestMod } = await fixServerAssets(config)
+  await addIntegrity(clientManifestMod, config)
+  await writeManifestFile(clientManifestMod, assetsJsonFilePath)
   await fs.rm(clientManifestFilePath)
   await fs.rm(serverManifestFilePath)
 }

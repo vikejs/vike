@@ -31,7 +31,6 @@ import { prerenderPage } from '../../server/runtime/renderPageServer/renderPageS
 import { createPageContextServer } from '../../server/runtime/renderPageServer/createPageContextServer.js'
 import pc from '@brillout/picocolors'
 import { cpus } from 'node:os'
-import type { PageFile } from '../../shared-server-client/getPageFiles.js'
 import {
   getGlobalContextServerInternal,
   type GlobalContextServerInternal,
@@ -39,7 +38,6 @@ import {
   setGlobalContext_isPrerendering,
   setGlobalContext_prerenderContext,
 } from '../../server/runtime/globalContext.js'
-import { getPageFilesServerSide } from '../../shared-server-client/getPageFiles.js'
 import { getPageContextRequestUrl } from '../../shared-server-client/getPageContextRequestUrl.js'
 import { getUrlFromRouteString } from '../../shared-server-client/route/resolveRouteString.js'
 import { getConfigValueRuntime } from '../../shared-server-client/page-configs/getConfigValueRuntime.js'
@@ -50,7 +48,6 @@ import { loadPageConfigsLazyServerSide } from '../../server/runtime/renderPageSe
 import {
   getHookFromPageConfig,
   getHookFromPageConfigGlobal,
-  getHookTimeoutDefault,
   getHook_setIsPrerenderering,
 } from '../../shared-server-client/hooks/getHook.js'
 import { noRouteMatch } from '../../shared-server-client/route/noRouteMatch.js'
@@ -85,11 +82,11 @@ type HtmlFile = {
 type DoNotPrerenderList = { pageId: string }[]
 type ProvidedByHook = null | {
   hookFilePath: string
-  hookName: 'onBeforePrerenderStart' | 'prerender'
+  hookName: 'onBeforePrerenderStart'
 }
 type ProvidedByHookTransformer = null | {
   hookFilePath: string
-  hookName: 'onPrerenderStart' | 'onBeforePrerender'
+  hookName: 'onPrerenderStart'
 }
 type PageContextPrerendered = {
   urlOriginal: string
@@ -214,8 +211,6 @@ async function runPrerender_(options: PrerenderOptions, trigger: PrerenderTrigge
     parallel === false || parallel === 0 ? 1 : parallel === true || parallel === undefined ? cpus().length : parallel,
   )
 
-  globalContext._pageFilesAll.forEach(assertExportNames)
-
   const {
     root,
     build: { outDir: outDirRoot },
@@ -233,13 +228,7 @@ async function runPrerender_(options: PrerenderOptions, trigger: PrerenderTrigge
   }
 
   const doNotPrerenderList: DoNotPrerenderList = []
-  await collectDoNoPrerenderList(
-    vikeConfig._pageConfigs,
-    doNotPrerenderList,
-    defaultLocalValue,
-    concurrencyLimit,
-    globalContext,
-  )
+  await collectDoNoPrerenderList(vikeConfig._pageConfigs, doNotPrerenderList, defaultLocalValue)
 
   // Allow user to create `pageContext` for parameterized routes and/or bulk data fetching
   // https://vike.dev/onBeforePrerenderStart
@@ -312,10 +301,7 @@ async function collectDoNoPrerenderList(
   pageConfigs: PageConfigBuildTime[],
   doNotPrerenderList: DoNotPrerenderList,
   defaultLocalValue: boolean,
-  concurrencyLimit: PLimit,
-  globalContext: GlobalContextServerInternal,
 ) {
-  // V1 design
   await Promise.all(
     pageConfigs.map(async (pageConfig) => {
       const prerenderConfigLocal = await resolvePrerenderConfigLocal(pageConfig)
@@ -332,54 +318,6 @@ async function collectDoNoPrerenderList(
       }
     }),
   )
-
-  // Old design
-  // TO-DO/next-major-release: remove
-  await Promise.all(
-    globalContext._pageFilesAll
-      .filter((p) => {
-        assertExportNames(p)
-        if (!p.exportNames?.includes('doNotPrerender')) return false
-        assertUsage(
-          p.fileType !== '.page.client',
-          `${p.filePath} (which is a \`.page.client.js\` file) has \`export { doNotPrerender }\` but it is only allowed in \`.page.server.js\` or \`.page.js\` files`,
-        )
-        return true
-      })
-      .map((p) =>
-        concurrencyLimit(async () => {
-          assert(p.loadFile)
-          await p.loadFile()
-        }),
-      ),
-  )
-  globalContext._allPageIds.forEach((pageId) => {
-    const pageFilesServerSide = getPageFilesServerSide(globalContext._pageFilesAll, pageId)
-    for (const p of pageFilesServerSide) {
-      if (!p.exportNames?.includes('doNotPrerender')) continue
-      const { fileExports } = p
-      assert(fileExports)
-      assert(hasProp(fileExports, 'doNotPrerender'))
-      const { doNotPrerender } = fileExports
-      assertUsage(
-        doNotPrerender === true || doNotPrerender === false,
-        `The \`export { doNotPrerender }\` value of ${p.filePath} should be \`true\` or \`false\``,
-      )
-      if (!doNotPrerender) {
-        // Do pre-render `pageId`
-        return
-      } else {
-        // Don't pre-render `pageId`
-        doNotPrerenderList.push({ pageId })
-      }
-    }
-  })
-}
-
-// TO-DO/next-major-release: remove
-function assertExportNames(pageFile: PageFile) {
-  const { exportNames, fileType } = pageFile
-  assert(exportNames || fileType === '.page.route' || fileType === '.css', pageFile.filePath)
 }
 
 async function callOnBeforePrerenderStartHooks(
@@ -390,19 +328,12 @@ async function callOnBeforePrerenderStartHooks(
 ) {
   const onBeforePrerenderStartHooks: {
     hookFn: Function
-    // prettier-ignore
-    // biome-ignore format:
-    hookName:
-    // 0.4 design
-    | 'prerender'
-    // V1 design
-    | 'onBeforePrerenderStart'
+    hookName: 'onBeforePrerenderStart'
     hookFilePath: string
     pageId: string
     hookTimeout: HookTimeout
   }[] = []
 
-  // V1 design
   await Promise.all(
     globalContext._pageConfigs.map((pageConfig) =>
       concurrencyLimit(async () => {
@@ -420,38 +351,6 @@ async function callOnBeforePrerenderStartHooks(
         })
       }),
     ),
-  )
-
-  // 0.4 design
-  await Promise.all(
-    globalContext._pageFilesAll
-      .filter((p) => {
-        assertExportNames(p)
-        if (!p.exportNames?.includes('prerender')) return false
-        assertUsage(
-          p.fileType === '.page.server',
-          `${p.filePath} (which is a \`${p.fileType}.js\` file) has \`export { prerender }\` but it is only allowed in \`.page.server.js\` files`,
-        )
-        return true
-      })
-      .map((p) =>
-        concurrencyLimit(async () => {
-          await p.loadFile?.()
-
-          const hookFn = p.fileExports?.prerender
-          if (!hookFn) return
-          assertUsage(isCallable(hookFn), `\`export { prerender }\` of ${p.filePath} should be a function.`)
-          const hookFilePath = p.filePath
-          assert(hookFilePath)
-          onBeforePrerenderStartHooks.push({
-            hookFn,
-            hookName: 'prerender',
-            hookFilePath,
-            pageId: p.pageId,
-            hookTimeout: getHookTimeoutDefault('onBeforePrerenderStart'),
-          })
-        }),
-      ),
   )
 
   await Promise.all(
@@ -541,7 +440,7 @@ function getUrlListFromPagesWithStaticRoute(
 }
 function getUrlList404(globalContext: GlobalContextServerInternal): UrlListEntry[] {
   const urlList: UrlListEntry[] = []
-  const errorPageId = getErrorPageId(globalContext._pageFilesAll, globalContext._pageConfigs)
+  const errorPageId = getErrorPageId(globalContext._pageConfigs)
   if (errorPageId) {
     urlList.push({
       // A URL is required for `viteDevServer.transformIndexHtml(url,html)`
@@ -639,13 +538,9 @@ async function createPageContextPrerendering(
     const { pageId } = pageContext
     assert(pageId)
     assert(globalContext._isPrerendering)
-    if (globalContext._pageConfigs.length > 0) {
-      const pageConfig = globalContext._pageConfigs.find((p) => p.pageId === pageId)
-      assert(pageConfig)
-      usesClientRouter = getConfigValueRuntime(pageConfig, 'clientRouting', 'boolean')?.value ?? false
-    } else {
-      usesClientRouter = globalContext._usesClientRouter
-    }
+    const pageConfig = globalContext._pageConfigs.find((p) => p.pageId === pageId)
+    assert(pageConfig)
+    usesClientRouter = getConfigValueRuntime(pageConfig, 'clientRouting', 'boolean')?.value ?? false
   }
   objectAssign(pageContext, { _usesClientRouter: usesClientRouter })
 
@@ -684,7 +579,7 @@ function assertRouteMatch(
       )} that ${noRouteMatch}. Make sure that the URLs returned by ${hookName}() always match the route of a page.`,
     )
   } else {
-    // `prerenderHookFile` is `null` when the URL was deduced by the Filesystem Routing of `.page.js` files. The `onBeforeRoute()` can override Filesystem Routing; it is therefore expected that the deduced URL may not match any page.
+    // `prerenderHookFile` is `null` when the URL was deduced by the Filesystem Routing. The `onBeforeRoute()` can override Filesystem Routing; it is therefore expected that the deduced URL may not match any page.
     assert(pageContextFromRoute._routingProvidedByOnBeforeRouteHook)
     // Abort since the URL doesn't correspond to any page
     return
@@ -701,18 +596,11 @@ async function callOnPrerenderStartHook(
     | {
         hookFn: unknown
         hookFilePath: string
-        // prettier-ignore
-        // biome-ignore format:
-        hookName:
-      // V1 design
-      'onPrerenderStart' |
-      // Old design
-      'onBeforePrerender',
+        hookName: 'onPrerenderStart'
         hookTimeout: HookTimeout
       }
 
-  // V1 design
-  if (globalContext._pageConfigs.length > 0) {
+  {
     const hookName = 'onPrerenderStart'
     const hook = getHookFromPageConfigGlobal(globalContext._pageConfigGlobal, hookName)
     if (hook) {
@@ -722,49 +610,6 @@ async function callOnPrerenderStartHook(
         // Make TypeScript happy
         hookName,
       }
-    }
-  }
-
-  // Old design
-  // TO-DO/next-major-release: remove
-  if (globalContext._pageConfigs.length === 0) {
-    const hookTimeout = getHookTimeoutDefault('onBeforePrerender')
-
-    const pageFilesWithOnBeforePrerenderHook = globalContext._pageFilesAll.filter((p) => {
-      assertExportNames(p)
-      if (!p.exportNames?.includes('onBeforePrerender')) return false
-      assertUsage(
-        p.fileType !== '.page.client',
-        `${p.filePath} (which is a \`.page.client.js\` file) has \`export { onBeforePrerender }\` but it is only allowed in \`.page.server.js\` or \`.page.js\` files`,
-      )
-      assertUsage(
-        p.isDefaultPageFile,
-        `${p.filePath} has \`export { onBeforePrerender }\` but it is only allowed in \`_default.page.\` files`,
-      )
-      return true
-    })
-    if (pageFilesWithOnBeforePrerenderHook.length === 0) {
-      return
-    }
-    assertUsage(
-      pageFilesWithOnBeforePrerenderHook.length === 1,
-      'There can be only one `onBeforePrerender()` hook. If you need to be able to define several, open a new GitHub issue.',
-    )
-    await Promise.all(pageFilesWithOnBeforePrerenderHook.map((p) => p.loadFile?.()))
-    const hooks = pageFilesWithOnBeforePrerenderHook.map((p) => {
-      assert(p.fileExports)
-      const { onBeforePrerender } = p.fileExports
-      assert(onBeforePrerender)
-      const hookFilePath = p.filePath
-      return { hookFilePath, onBeforePrerender }
-    })
-    assert(hooks.length === 1)
-    const hook = hooks[0]!
-    onPrerenderStartHook = {
-      hookFn: hook.onBeforePrerender,
-      hookFilePath: hook.hookFilePath,
-      hookName: 'onBeforePrerender',
-      hookTimeout,
     }
   }
 
@@ -949,14 +794,13 @@ async function warnMissingPages(
   doNotPrerenderList: DoNotPrerenderList,
   partial: boolean,
 ) {
-  const isV1 = globalContext._pageConfigs.length > 0
-  const hookName = isV1 ? 'onBeforePrerenderStart' : 'prerender'
+  const hookName = 'onBeforePrerenderStart'
   globalContext._allPageIds
     .filter((pageId) => !prerenderedPageContexts[pageId])
     .filter((pageId) => !doNotPrerenderList.find((p) => p.pageId === pageId))
     .filter((pageId) => !isErrorPage(pageId, globalContext._pageConfigs))
     .forEach((pageId) => {
-      const pageAt = isV1 ? pageId : `\`${pageId}.page.*\``
+      const pageAt = pageId
       assertWarning(
         partial,
         `Cannot pre-render page ${pageAt} because it has a non-static route, while there isn't any ${hookName}() hook returning an URL matching the page's route. You must use a ${hookName}() hook (https://vike.dev/${hookName}) for providing the list of URLs to be pre-rendered for that page. If you want to skip pre-rendering that page, you can remove this warning by setting +prerender to false at ${pageAt} (https://vike.dev/pre-rendering#partial) or by setting +prerender.partial to true (https://vike.dev/prerender#partial).`,
@@ -1072,7 +916,7 @@ function getContentFileUrl(pageContext: PageContextPrerendered): string {
 function normalizeOnPrerenderHookResult(
   prerenderResult: unknown,
   prerenderHookFile: string,
-  hookName: 'prerender' | 'onBeforePrerenderStart',
+  hookName: 'onBeforePrerenderStart',
 ): { url: string; pageContext: null | Record<string, unknown> }[] {
   if (isArray(prerenderResult)) {
     return prerenderResult.map(normalize)

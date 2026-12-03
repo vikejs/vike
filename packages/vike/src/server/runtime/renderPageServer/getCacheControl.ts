@@ -9,9 +9,6 @@ import '../../assertEnvServer.js'
 const cacheControlDisable = 'no-store, max-age=0'
 
 function getCacheControl(pageId: string | null, pageConfigs: PageConfigRuntime[]): string {
-  // TO-DO/next-major-release: remove this line
-  if (pageConfigs.length === 0) return cacheControlDisable
-
   if (pageId) {
     const pageConfig = getPageConfig(pageId, pageConfigs)
     const configValue = getConfigValueRuntime(pageConfig, 'cacheControl', 'string')

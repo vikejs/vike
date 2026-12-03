@@ -64,7 +64,7 @@ async function loadPageContextConfig(
   const pageConfig = findPageConfig(pageConfigs, pageContext.pageId)
   assert(pageConfig)
   const pageConfigLoaded = await loadAndParseVirtualFilePageEntry(pageConfig, !globalContext._isProduction)
-  return resolvePageContextConfig([], pageConfigLoaded, pageConfigGlobal)
+  return resolvePageContextConfig(pageConfigLoaded, pageConfigGlobal)
 }
 
 async function importEnvironmentEntry(

@@ -19,7 +19,7 @@ import { createPageContextClient, type PageContextCreatedClient } from './create
 import { route, type PageContextAfterRoute } from '../../shared-server-client/route/index.js'
 import { noRouteMatch } from '../../shared-server-client/route/noRouteMatch.js'
 import { type PageContextFromHooksServer, getPageContextFromHooksServer } from './getPageContextFromHooks.js'
-import type { PageContextConfig, PageFile } from '../../shared-server-client/getPageFiles.js'
+import type { PageContextConfig } from '../../shared-server-client/getPageFiles.js'
 import { getPageContextCurrent } from './getPageContextCurrent.js'
 import {
   PAGE_CONTEXT_MAX_AGE_DEFAULT,
@@ -76,13 +76,11 @@ function getPageContextPrefetched(
 
 async function prefetchAssets(pageContextLink: {
   pageId: string
-  _pageFilesAll: PageFile[]
   _globalContext: GlobalContextClientInternal
 }): Promise<void> {
   try {
     await loadPageConfigsLazyClientSide(
       pageContextLink.pageId,
-      pageContextLink._pageFilesAll,
       pageContextLink._globalContext._pageConfigs,
       pageContextLink._globalContext._pageConfigGlobal,
     )

@@ -14,13 +14,10 @@ import { rollupSourceMapRemove } from '../../../utils/rollupSourceMap.js'
 import { assert, assertUsage, assertWarning } from '../../../utils/assert.js'
 import { joinEnglish } from '../../../utils/joinEnglish.js'
 import { isFilePathInsideDir } from '../../../utils/path.js'
-import { extractAssetsRE } from './pluginExtractAssets.js'
-import { extractExportNamesRE } from './pluginExtractExportNames.js'
 import pc from '@brillout/picocolors'
 import { getFilePathToShowToUserModule } from '../shared/getFilePath.js'
 import { getExportNames } from '../shared/parseEsModule.js'
 import { normalizeId } from '../shared/normalizeId.js'
-import { isV1Design } from '../shared/resolveVikeConfigInternal.js'
 import { isViteServerSide, isViteServerSide_extraSafe } from '../shared/isViteServerSide.js'
 import { suffixesAssertFileEnv } from '../../../shared-server-node/getFileSuffixes.js'
 import '../assertEnvVite.js'
@@ -54,7 +51,6 @@ function pluginAssertFileEnv(): Plugin[] {
         filter: filterRolldown,
         handler(id, options) {
           assert(viteDevServer)
-          if (!isV1Design()) return
           if (skip(id, config.root)) return
           // For `.vue` files: https://github.com/vikejs/vike/issues/1912#issuecomment-2394981475
           if (id.endsWith('?direct')) id = id.slice(0, -1 * '?direct'.length)
@@ -210,8 +206,6 @@ function getErrMsg(
 
 function skip(id: string, userRootDir: string): boolean {
   assert(filterFunction(id))
-  // TO-DO/next-major-release: remove
-  if (extractAssetsRE.test(id) || extractExportNamesRE.test(id)) return true
   if (getModulePath(id).endsWith('.css')) return true
   // Skip linked dependencies
   if (!isFilePathInsideDir(id, userRootDir)) return true

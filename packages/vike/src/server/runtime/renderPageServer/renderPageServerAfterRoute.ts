@@ -55,15 +55,11 @@ async function renderPageServerAfterRoute<
 >(pageContext: PageContext): Promise<PageContext & PageContextAfterRender> {
   // pageContext.pageId can either be the:
   //  - ID of the page matching the routing, or the
-  //  - ID of the error page `_error.page.js`.
+  //  - ID of the error page.
   assert(hasProp(pageContext, 'pageId', 'string'))
 
   const isError: boolean = pageContext.isErrorPage
-  assert(
-    isError ===
-      (pageContext.pageId ===
-        getErrorPageId(pageContext._globalContext._pageFilesAll, pageContext._globalContext._pageConfigs)),
-  )
+  assert(isError === (pageContext.pageId === getErrorPageId(pageContext._globalContext._pageConfigs)))
 
   updateType(pageContext, await loadPageConfigsLazyServerSide(pageContext))
 

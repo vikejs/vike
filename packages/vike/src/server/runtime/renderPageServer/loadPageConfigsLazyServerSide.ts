@@ -3,9 +3,8 @@ export type { PageContext_loadPageConfigsLazyServerSide }
 export type { PageConfigsLazy }
 export type { PageContextAfterPageEntryLoaded }
 
-import { type PageContextConfig, getPageFilesServerSide } from '../../../shared-server-client/getPageFiles.js'
+import type { PageContextConfig } from '../../../shared-server-client/getPageFiles.js'
 import { resolvePageContextConfig } from '../../../shared-server-client/page-configs/resolveVikeConfigPublic.js'
-import { analyzePageClientSideInit } from '../../../shared-server-client/getPageFiles/analyzePageClientSide.js'
 import { isArray } from '../../../utils/isArray.js'
 import { PromiseType } from '../../../utils/PromiseType.js'
 import { assertUsage, assertWarning } from '../../../utils/assert.js'
@@ -57,39 +56,31 @@ async function resolvePageContext(pageContext: PageContextAfterPageEntryLoaded) 
 
   const passToClient: PassToClient = []
   const errMsgSuffix = ' should be an array of strings.'
-  const isV1Design = !!pageContext._pageConfig
-  if (!isV1Design) {
-    pageContext.exportsAll.passToClient?.forEach((e) => {
-      assertUsage(hasProp(e, 'exportValue', 'string[]'), `${e.exportSource}${errMsgSuffix}`)
-      passToClient.push(...e.exportValue)
-    })
-  } else {
-    pageContext.from.configsCumulative.passToClient?.values.forEach((v) => {
-      const { value, definedAt } = v
-      const errMsg = `+passToClient value defined at ${definedAt}${errMsgSuffix}` as const
+  pageContext.from.configsCumulative.passToClient?.values.forEach((v) => {
+    const { value, definedAt } = v
+    const errMsg = `+passToClient value defined at ${definedAt}${errMsgSuffix}` as const
 
-      //*/ TO-DO/next-major-release: remove the passToClient once setting from the public API
-      assertUsage(isArray(value), `+passToClient value defined at ${definedAt} should be an array`)
-      const valS = value.map((el) => {
-        if (isObject(el)) {
-          assertWarning(
-            !('once' in el),
-            'The passToClient once setting is deprecated and no longer has any effect. Instead, see the upcoming .once.js suffix (see https://github.com/vikejs/vike/issues/2566 for more information).',
-            { onlyOnce: true },
-          )
-          assertUsage(hasProp(el, 'prop', 'string'), errMsg)
-          return el.prop
-        }
-        assertUsage(typeof el === 'string', errMsg)
-        return el
-      })
-      /*/
-      assertUsage(isArrayOfStrings(value), errMsg)
-      //*/
-
-      passToClient.push(...valS)
+    //*/ TO-DO/next-major-release: remove the passToClient once setting from the public API
+    assertUsage(isArray(value), `+passToClient value defined at ${definedAt} should be an array`)
+    const valS = value.map((el) => {
+      if (isObject(el)) {
+        assertWarning(
+          !('once' in el),
+          'The passToClient once setting is deprecated and no longer has any effect. Instead, see the upcoming .once.js suffix (see https://github.com/vikejs/vike/issues/2566 for more information).',
+          { onlyOnce: true },
+        )
+        assertUsage(hasProp(el, 'prop', 'string'), errMsg)
+        return el.prop
+      }
+      assertUsage(typeof el === 'string', errMsg)
+      return el
     })
-  }
+    /*/
+    assertUsage(isArrayOfStrings(value), errMsg)
+    //*/
+
+    passToClient.push(...valS)
+  })
 
   objectAssign(pageContext, await resolvePageContextCspNone(pageContext))
 
@@ -156,23 +147,17 @@ async function loadPageUserFiles(
 ) {
   const [{ pageContextAddendum }, pageContextEnvironments] = await Promise.all([
     (async () => {
-      const pageFilesServerSide = getPageFilesServerSide(pageContext._pageFilesAll, pageContext.pageId)
       const isDev = !pageContext._globalContext._isProduction
       const pageConfigLoaded = !pageContext._pageConfig
         ? null
         : await loadAndParseVirtualFilePageEntry(pageContext._pageConfig, isDev)
-      await Promise.all(pageFilesServerSide.map((p) => p.loadFile?.()))
       const pageContextAddendum = resolvePageContextConfig(
-        pageFilesServerSide,
         pageConfigLoaded,
         pageContext._globalContext._pageConfigGlobal,
       )
       return { pageContextAddendum }
     })(),
     pageContext._pageConfig && loadPageContextEnvironments(pageContext),
-    analyzePageClientSideInit(pageContext._globalContext._pageFilesAll, pageContext.pageId, {
-      sharedPageFilesAlreadyLoaded: true,
-    }),
   ])
   if (pageContextEnvironments) objectAssign(pageContextAddendum, pageContextEnvironments)
   return pageContextAddendum

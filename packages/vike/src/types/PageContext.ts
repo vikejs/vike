@@ -100,7 +100,7 @@ type PageContextBuiltInCommon<Data> = PageContextConfig & {
    */
   isPageContext: true
 
-  /** The `export { Page }` of your `.page.js` file.
+  /** The page's root component.
    *
    * https://vike.dev/Page
    * https://vike.dev/pageContext#Page
@@ -184,10 +184,6 @@ type PageContextBuiltInCommon<Data> = PageContextConfig & {
   source: Source
   /** @experimental https://github.com/vikejs/vike/issues/1268 */
   sources: Sources
-
-  // TO-DO/next-major-release: remove
-  /** @deprecated */
-  pageExports: Record<string, unknown>
 
   /**
    * Whether the Base URL is missing in the URL of the HTTP request made to the SSR server.
@@ -302,7 +298,6 @@ type PageContextBuiltInClientWithClientRouting<Data> = Partial<PageContextBuiltI
     PageContextBuiltInCommon<Data>,
     | 'Page'
     | 'routeParams'
-    | 'pageExports'
     | 'config'
     | 'configEntries'
     | 'exports'
@@ -370,7 +365,7 @@ type PageContextBuiltInClientWithClientRouting<Data> = Partial<PageContextBuiltI
   } & PageContextUrlClient
 
 type PageContextBuiltInClientWithServerRouting<Data> = Partial<PageContextBuiltInCommon<Data>> &
-  Pick<PageContextBuiltInCommon<Data>, 'Page' | 'pageExports' | 'exports' | 'abortReason' | 'pageId' | 'data'> &
+  Pick<PageContextBuiltInCommon<Data>, 'Page' | 'exports' | 'abortReason' | 'pageId' | 'data'> &
   PageContextClientCommon & {
     /**
      * Whether the page is the first page rendered.

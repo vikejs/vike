@@ -3,7 +3,9 @@ import path from 'node:path'
 import fs from 'node:fs'
 // process.env.DEBUG = 'vike:crawl'
 const { crawlFiles } = await import('../crawlFiles.js')
+const { crawlPlusFiles } = await import('../../node/vite/shared/resolveVikeConfigInternal/crawlPlusFiles.js')
 import { scriptFileExtensionList } from '../isScriptFile.js'
+import { toPosixPath } from '../path.js'
 import { fileURLToPath } from 'node:url'
 const __dirname_ = path.dirname(fileURLToPath(import.meta.url))
 const cwd = path.join(__dirname_, './test-file-structure')
@@ -96,6 +98,47 @@ describe('crawlFiles()', () => {
     process.env.VIKE_CRAWL = '{git:false}'
     const filesWithGlobNoDot = await crawl(skillFiles)
     expect(filesWithGlobNoDot).toEqual(filesWithGitNoDot)
+  })
+})
+
+describe('crawlPlusFiles()', () => {
+  it('rejects the files of the removed 0.4 design', async ({ onTestFinished }) => {
+    const { clean } = createFiles([
+      'renderer/_default.page.server.ts',
+      'renderer/_default.page.client.jsx',
+      'pages/index.page.vue',
+      'pages/about/index.page.route.js',
+      'pages/git-ignored/index.page.js',
+      // Not a 0.4 design file
+      'pages/about/index.pages.js',
+      'pages/about/index.page.spec.ts',
+      'pages/about/index.page.css',
+    ])
+    onTestFinished(() => clean())
+
+    const userRootDir = toPosixPath(cwd)
+    delete process.env.VIKE_CRAWL
+    await expect(crawlPlusFiles(userRootDir)).rejects.toThrowErrorMatchingInlineSnapshot(`
+      [Error: [vike][Wrong Usage] Vike's 0.4 design (.page.js files) has been removed: migrate to the V1 design (+ files), see https://vike.dev/migration/v1-design
+      The following files use the 0.4 design:
+        /pages/about/index.page.route.js
+        /pages/index.page.vue
+        /renderer/_default.page.client.jsx
+        /renderer/_default.page.server.ts]
+    `)
+
+    // The list of files is the same when not using Git, except for the files ignored by Git
+    process.env.VIKE_CRAWL = '{git:false}'
+    await expect(crawlPlusFiles(userRootDir)).rejects.toThrowErrorMatchingInlineSnapshot(`
+      [Error: [vike][Wrong Usage] Vike's 0.4 design (.page.js files) has been removed: migrate to the V1 design (+ files), see https://vike.dev/migration/v1-design
+      The following files use the 0.4 design:
+        /pages/about/index.page.route.js
+        /pages/git-ignored/index.page.js
+        /pages/index.page.vue
+        /renderer/_default.page.client.jsx
+        /renderer/_default.page.server.ts]
+    `)
+    delete process.env.VIKE_CRAWL
   })
 })
 

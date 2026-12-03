@@ -2,7 +2,6 @@ export { optimizeDeps }
 export { resolveOptimizeDeps }
 
 import type { ResolvedConfig, UserConfig } from 'vite'
-import { findPageFiles } from '../../shared/findPageFiles.js'
 import { assert } from '../../../../utils/assert.js'
 import { createDebug } from '../../../../utils/debug.js'
 import { deepEqual } from '../../../../utils/deepEqual.js'
@@ -20,7 +19,6 @@ import {
   virtualFileIdGlobalEntryClientCR,
   virtualFileIdGlobalEntryClientSR,
 } from '../../../../shared-server-node/virtualFileId.js'
-import { getFilePathResolved } from '../../shared/getFilePath.js'
 import { getConfigValueSourcesRelevant } from '../pluginVirtualFiles/getConfigValueSourcesRelevant.js'
 import '../../assertEnvVite.js'
 
@@ -214,7 +212,6 @@ async function getPageDeps(
     return exclude.includes(e)
   }
 
-  // V1 design
   {
     ;[true, false].forEach((isForClientSide) => {
       ;[...pageConfigs, pageConfigGlobal].forEach((pageConfig) => {
@@ -236,17 +233,6 @@ async function getPageDeps(
           })
         })
       })
-    })
-  }
-
-  // V0.4 design
-  {
-    const pageFiles = await findPageFiles(config, ['.page', '.page.client'])
-    const userRootDir = config.root
-    pageFiles.forEach((filePathAbsoluteUserRootDir) => {
-      const entry = getFilePathResolved({ filePathAbsoluteUserRootDir, userRootDir })
-      const { filePathAbsoluteFilesystem } = entry
-      addEntry(filePathAbsoluteFilesystem, true)
     })
   }
 

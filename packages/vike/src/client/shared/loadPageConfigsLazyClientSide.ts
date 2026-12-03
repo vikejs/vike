@@ -2,7 +2,6 @@ export { loadPageConfigsLazyClientSide }
 export type { PageContext_loadPageConfigsLazyClientSide }
 export { isErrorFetchingStaticAssets }
 
-import { getPageFilesClientSide, type PageFile } from '../../shared-server-client/getPageFiles.js'
 import { resolvePageContextConfig } from '../../shared-server-client/page-configs/resolveVikeConfigPublic.js'
 import { findPageConfig } from '../../shared-server-client/page-configs/findPageConfig.js'
 import { loadAndParseVirtualFilePageEntry } from '../../shared-server-client/page-configs/loadAndParseVirtualFilePageEntry.js'
@@ -14,7 +13,6 @@ const errStamp = '_isAssetsError'
 
 type PageContext_loadPageConfigsLazyClientSide = {
   pageId: string
-  _pageFilesAll: PageFile[]
   _globalContext: {
     _pageConfigs: PageConfigRuntime[]
     _pageConfigGlobal: PageConfigGlobalRuntime
@@ -23,21 +21,13 @@ type PageContext_loadPageConfigsLazyClientSide = {
 
 async function loadPageConfigsLazyClientSide(
   pageId: string,
-  pageFilesAll: PageFile[],
   pageConfigs: PageConfigRuntime[],
   pageConfigGlobal: PageConfigGlobalRuntime,
 ) {
-  const pageFilesClientSide = getPageFilesClientSide(pageFilesAll, pageId)
   const pageConfig = findPageConfig(pageConfigs, pageId)
   let pageConfigLoaded: null | PageConfigRuntimeLoaded
   try {
-    // prettier-ignore
-    // biome-ignore format:
-    const result = await Promise.all([
-      pageConfig && loadAndParseVirtualFilePageEntry(pageConfig, import.meta.env.DEV),
-      ...pageFilesClientSide.map((p) => p.loadFile?.()),
-    ])
-    pageConfigLoaded = result[0]
+    pageConfigLoaded = pageConfig && (await loadAndParseVirtualFilePageEntry(pageConfig, import.meta.env.DEV))
   } catch (err: unknown) {
     if (isFetchError(err)) {
       Object.assign(err, { [errStamp]: true })
@@ -47,8 +37,7 @@ async function loadPageConfigsLazyClientSide(
     throw err
   }
   const pageContextAddendum = {}
-  objectAssign(pageContextAddendum, resolvePageContextConfig(pageFilesClientSide, pageConfigLoaded, pageConfigGlobal))
-  objectAssign(pageContextAddendum, { _pageFilesLoaded: pageFilesClientSide })
+  objectAssign(pageContextAddendum, resolvePageContextConfig(pageConfigLoaded, pageConfigGlobal))
   return pageContextAddendum
 }
 

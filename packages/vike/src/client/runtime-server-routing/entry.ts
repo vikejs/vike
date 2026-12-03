@@ -31,7 +31,6 @@ async function hydrate() {
   // Sets pageContext.config using non-global configs — overrides the pageContext.config set using global configs at createPageContextClient()
   const pageContextAddendum = await loadPageConfigsLazyClientSide(
     pageContext.pageId,
-    pageContext._pageFilesAll,
     pageContext._globalContext._pageConfigs,
     pageContext._globalContext._pageConfigGlobal,
   )
