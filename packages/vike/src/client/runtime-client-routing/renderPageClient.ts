@@ -401,7 +401,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       errorWhileRendering: err,
     })
 
-    // We also call commitRendering() here, because the error may have been thrown during routing before the other commitRendering() above was called
+    // We also call commitRendering() here, because the error may have been thrown during routing before the other commitRendering() call above
     await commitRendering(abortController)
     if (abortIfOutdated()) return
 
