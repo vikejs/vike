@@ -70,6 +70,20 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await expectEvent('data /page/1 aborted')
   })
 
+  test('navigation before Vike knows that the hydration can be aborted', async () => {
+    await load('/')
+    // The first rendering stays pending before Vike reads its +hydrationCanBeAborted setting
+    await page.evaluate(() => sessionStorage.setItem('hold', 'onCreatePageContext /page/1'))
+    await page.goto(getServerUrl() + '/page/1')
+    await reached('onCreatePageContext /page/1')
+    await click('/page/2')
+    await release('onCreatePageContext /page/1')
+    await rendered('/page/2')
+    // The first page is neither loaded nor hydrated
+    const events: string[] = await page.evaluate(() => (window as any).test.events)
+    expect(events.filter((event) => event === 'data /page/1' || event === 'onRenderClient /page/1').length).toBe(0)
+  })
+
   test('back navigation while a navigation is pending', async () => {
     await load('/')
     await click('/page/1')
@@ -105,6 +119,9 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await fail('data /hydration/1')
     await rendered('/page/2')
     expectLog('Error thrown by data /hydration/1', { filter: (log) => log.logSource === 'Browser Error' })
+    // The navigation supersedes the first rendering, whose error page isn't rendered
+    const events: string[] = await page.evaluate(() => (window as any).test.events)
+    expect(events.includes('onRenderClient /hydration/1')).toBe(false)
   })
 
   test('navigations started a few microtasks apart', async () => {
@@ -129,27 +146,45 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await load('/')
     await page.evaluate(() => {
       const { test } = window as any
-      test.onBeforeRoute = (url: string) => {
-        if (url === '/page/1') document.querySelector<HTMLElement>('a[href="/page/2"]')!.click()
+      test.onHookCall = (id: string) => {
+        if (id === 'onBeforeRoute /page/1') document.querySelector<HTMLElement>('a[href="/page/2"]')!.click()
       }
     })
     await click('/page/1')
     await rendered('/page/2')
   })
 
-  test('navigation to a URL without page whose onBeforeRoute() hook starts another navigation', async () => {
+  test('navigation started by the +data hook of another navigation', async () => {
     await load('/')
     await page.evaluate(() => {
       const { test } = window as any
-      test.onBeforeRoute = (url: string) => {
-        if (url === '/does-not-exist') document.querySelector<HTMLElement>('a[href="/page/1"]')!.click()
+      test.onHookCall = (id: string) => {
+        if (id === 'data /page/1') document.querySelector<HTMLElement>('a[href="/page/2"]')!.click()
       }
     })
-    await click('/does-not-exist')
-    await rendered('/page/1')
-    // The superseded navigation doesn't do a full page load of /does-not-exist
-    await page.waitForTimeout(500)
-    await rendered('/page/1')
+    await click('/page/1')
+    await rendered('/page/2')
+    // /page/1 isn't rendered
+    const events: string[] = await page.evaluate(() => (window as any).test.events)
+    expect(events.includes('onRenderClient /page/1')).toBe(false)
+  })
+
+  test('error thrown by onBeforeRoute() while the previous page is rendering', async () => {
+    await load('/')
+    await hold('onRenderClient /page/1')
+    await click('/page/1')
+    await reached('onRenderClient /page/1')
+    await page.evaluate(() => {
+      const { test } = window as any
+      test.onHookCall = (id: string) => {
+        if (id === 'onBeforeRoute /page/2') throw new Error('Error thrown by onBeforeRoute /page/2')
+      }
+    })
+    await click('/page/2')
+    // The error page is rendered, after +onRenderClient of /page/1 ended
+    await rendered('/page/2')
+    expect(await page.textContent('#data')).toBe('error page')
+    expectLog('Error thrown by onBeforeRoute /page/2', { filter: (log) => log.logSource === 'Browser Error' })
   })
 
   for (const seed of [1, 2, 3, 4, 5]) {
@@ -176,7 +211,7 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
             link.click()
             link.remove()
           }
-          // Each +data and +onRenderClient call stays pending until it's released or aborted
+          // Each +onCreatePageContext, +data and +onRenderClient call stays pending until it's released or aborted
           test.hold = 'all'
           // More navigations would trigger the "infinite loop?" warning of renderPageClient()
           let navigations = 40
@@ -220,7 +255,8 @@ function installTestHook() {
     held: [] as { id: string; release: () => void; fail: () => void }[],
     // Upon abort, +data throws `abortSignal.reason` like `fetch(url, { signal })` does, or an error of its own
     throwOwnErrorUponAbort: false,
-    onBeforeRoute: (_url: string): void => {},
+    // Called upon each hook call, e.g. to start a navigation
+    onHookCall: (_id: string): void => {},
   }
   {
     const id = sessionStorage.getItem('hold')
@@ -230,11 +266,9 @@ function installTestHook() {
   const testHook = (hookName: string, url: string, abortSignal?: AbortSignal) => {
     const id = `${hookName} ${url}`
     test.events.push(id)
-    if (hookName === 'onBeforeRoute') {
-      test.onBeforeRoute(url)
-      return
-    }
-    // +data and +onRenderClient
+    test.onHookCall(id)
+    if (hookName === 'onBeforeRoute') return
+    // +onCreatePageContext, +data and +onRenderClient
     if (!abortSignal) return
     if (!test.renderings.some((rendering) => rendering.abortSignal === abortSignal)) {
       test.renderings.push({ url, abortSignal })
@@ -273,6 +307,9 @@ async function click(url: string) {
 // Hold the next call of a hook, e.g. 'data /page/1'
 async function hold(id: string) {
   await page.evaluate((id) => (window as any).test.hold.push(id), id)
+}
+async function release(id: string) {
+  await page.evaluate((id) => (window as any).test.held.find((call: { id: string }) => call.id === id).release(), id)
 }
 // Make a held hook call throw
 async function fail(id: string) {
