@@ -9,8 +9,6 @@ import type { PageContextClient } from './types'
 let root: ReactDOM.Root
 async function onRenderClient(pageContext: PageContextClient) {
   assert(Array.isArray(pageContext.pageContextsAborted))
-  // See test 'navigation is committed synchronously'
-  ;(window as any)._abortSignal = pageContext.abortSignal
 
   const { Page } = pageContext
   const page = (
