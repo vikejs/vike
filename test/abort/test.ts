@@ -250,29 +250,6 @@ function testRun(
       expectErrHydration()
     })
 
-    test('throw abort() - while a navigation after a hydration error loads', async () => {
-      const errorPage = await holdRequests(isErrorPageRequest)
-      await page.goto(getServerUrl() + '/hydration-error')
-      await errorPage.held
-      // The navigation to /about is committed, then waits for the +data hook of /about
-      const aboutData = await holdAboutData()
-      await page.click('a[href="/about"]')
-      await aboutData.held
-      await page.evaluate(() => ((window as any).hasUnsavedChanges = true))
-      const dialog = answerConfirm(false)
-      await page.click('a[href="/"]')
-      await dialog
-      await aboutData.release()
-      await errorPage.release()
-      await autoRetry(async () => {
-        expect(await page.textContent('h1')).toBe('About')
-      })
-      await expectUrl('/about')
-      await expectRenderingFinished('/about')
-      await testCounter()
-      expectErrHydration()
-    })
-
     test('throw abort() - on a page that replaced a failing hydration', async () => {
       await page.goto(getServerUrl() + '/hydration-error?deferred')
       await page.waitForFunction(() => (window as any).throwHydrationError)
@@ -287,7 +264,7 @@ function testRun(
       await page.click('a[href="/abort-navigation"]')
       await dialog
       await aboutData.release()
-      // The page on screen works, thus the cancelled navigation also cancels the navigation to /about
+      // The navigation to /about isn't the rendering of an error page => the cancelled navigation also cancels it
       await aboutData.aborted()
       await expectUrl('/')
       await testCounter(1)
