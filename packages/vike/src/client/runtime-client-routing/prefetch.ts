@@ -28,7 +28,7 @@ import {
 } from './prefetch/getPrefetchSettings.js'
 import pc from '@brillout/picocolors'
 import { normalizeUrlArgument } from './normalizeUrlArgument.js'
-import { type GlobalContextClientInternal, getGlobalContextClientInternal } from './getGlobalContextClientInternal.js'
+import type { GlobalContextClientInternal } from './getGlobalContextClientInternal.js'
 import '../assertEnvClient.js'
 
 assertClientRouting()
@@ -162,8 +162,7 @@ async function prefetch(
   })
   url = normalizeUrlArgument(url, 'prefetch')
 
-  const globalContext = await getGlobalContextClientInternal()
-  const pageContextLink = getPageContextLink(url, globalContext)
+  const pageContextLink = await getPageContextLink(url)
   if (!pageContextLink?.pageId) {
     assertWarning(false, `[prefetch(url)] ${pc.string(url)} ${noRouteMatch}`, {
       showStackTrace: true,
@@ -273,8 +272,7 @@ async function prefetchOnEvent(linkTag: HTMLAnchorElement, event: 'hover' | 'vie
 
   const urlOfLink = linkTag.getAttribute('href')!
 
-  const globalContext = await getGlobalContextClientInternal()
-  const pageContextLink = getPageContextLink(urlOfLink, globalContext)
+  const pageContextLink = await getPageContextLink(urlOfLink)
   if (!pageContextLink?.pageId) return
   assert(hasProp(pageContextLink, 'pageId', 'string')) // help TypeScript
   if (!isClientSideRoutable(pageContextLink.pageId, pageContextLink)) return
@@ -303,8 +301,8 @@ function isExpired(found: PrefetchedPageContext) {
   return Date.now() - found.resultFetchedAt > found.resultMaxAge
 }
 
-function getPageContextLink(urlOfLink: string, globalContext: GlobalContextClientInternal) {
-  const pageContextLink = createPageContextClient(urlOfLink, globalContext)
+async function getPageContextLink(urlOfLink: string) {
+  const pageContextLink = await createPageContextClient(urlOfLink)
   // https://vike.dev/pageContext#isPrefetch
   objectAssign(pageContextLink, { isPrefetch: true as const })
 

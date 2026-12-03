@@ -5,7 +5,6 @@ export { setVirtualFileExportsGlobalEntry }
 
 // Internal usage
 export { getGlobalContextClientInternalShared }
-export { getGlobalContextClientInternalSharedSync }
 
 import {
   createGlobalContextShared,
@@ -25,7 +24,6 @@ const globalObject = getGlobalObject<{
   virtualFileExportsGlobalEntry?: unknown
   globalContext?: GlobalContextNotTyped
   globalContextPromise?: Promise<GlobalContextNotTyped>
-  isGlobalContextCreated?: true
   globalContextInitialPromise: Promise<void>
   globalContextInitialPromiseResolve: () => void
 }>(
@@ -71,19 +69,9 @@ async function getGlobalContextClientInternalShared() {
   const globalContext = await globalContextPromise
   assert(globalObject.globalContext === globalContext)
   globalObject.globalContextInitialPromiseResolve()
-  // Not superseded by HMR
-  if (globalObject.globalContextPromise === globalContextPromise) globalObject.isGlobalContextCreated = true
 
   // Return
   return globalContext
-}
-
-/** Returns `null` while the globalContext is being created: upon page load, and upon HMR. */
-function getGlobalContextClientInternalSharedSync() {
-  if (!globalObject.isGlobalContextCreated) return null
-  const { globalContext } = globalObject
-  assert(globalContext)
-  return globalContext as Awaited<ReturnType<typeof getGlobalContextClientInternalShared>>
 }
 
 // Return type `never` because it's the type of the server-side getGlobalContext() that is publicly exposed
@@ -106,7 +94,6 @@ async function setVirtualFileExportsGlobalEntry(virtualFileExportsGlobalEntry: u
   // HMR => virtualFileExportsGlobalEntry differ
   if (globalObject.virtualFileExportsGlobalEntry !== virtualFileExportsGlobalEntry) {
     delete globalObject.globalContextPromise
-    delete globalObject.isGlobalContextCreated
     globalObject.virtualFileExportsGlobalEntry = virtualFileExportsGlobalEntry
     // Eagerly call +onCreateGlobalContext() hooks
     await getGlobalContextClientInternalShared()

@@ -34,11 +34,6 @@ import {
 } from './getPageContextFromHooks.js'
 import { createPageContextClient, type PageContextCreatedClient } from './createPageContextClient.js'
 import {
-  type GlobalContextClientInternal,
-  getGlobalContextClientInternal,
-  getGlobalContextClientInternalSync,
-} from './getGlobalContextClientInternal.js'
-import {
   addLinkPrefetchHandlers,
   addLinkPrefetchHandlers_unwatch,
   addLinkPrefetchHandlers_watch,
@@ -94,8 +89,7 @@ const globalObject = getGlobalObject<{
   renderedPageContext?: PageContextInternalClient &
     PageContext_loadPageConfigsLazyClientSide & { previousPageContext: PreviousPageContext | null }
   currentPageContext?: Record<string, unknown>
-  // `null` after it resolved
-  hydrationAwaitPromise: Promise<void> | null
+  hydrationAwaitPromise: Promise<void>
   hydrationAwaitPromiseResolve: () => void
 }>(
   'renderPageClient.ts',
@@ -114,7 +108,7 @@ type PreviousPageContext = { pageId: string } & PageContextConfig &
   PageContextPublicClient
 type PageContextRouted = { pageId: string; routeParams: Record<string, string> }
 
-type PageContextBegin = ReturnType<typeof getPageContextBegin>
+type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
 
 type RenderArgs = {
   isClientSideNavigation: boolean
@@ -174,23 +168,11 @@ async function renderPageClient(renderArgs: RenderArgs) {
     return
   }
 
-  // The following `await` are only needed upon page load (and upon HMR, or if the user navigates before hydration finished): upon client-side navigation, the routing phase (from the renderPageClient() call until commitRendering()) is synchronous
-
   // Await hydration (unless +hydrationCanBeAborted)
-  if (!isFirstRender && globalObject.hydrationAwaitPromise) {
+  if (!isFirstRender) {
     await globalObject.hydrationAwaitPromise
     if (abortIfOutdated()) return // Can be called before commitRendering() since `throw abort()` can only called during routing
   }
-
-  // Await globalContext creation
-  const globalContext = getGlobalContextClientInternalSync() ?? (await getGlobalContextClientInternal())
-  if (abortIfOutdated()) return // Can be called before commitRendering() since `throw abort()` can only called during routing
-
-  // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
-  const pageContextSerialized = !isFirstRender
-    ? null
-    : await getPageContextFromHooksServer_firstRender(abortController.signal)
-
   const { previousPageContext } = globalObject
 
   return await renderPageNominal()
@@ -200,10 +182,13 @@ async function renderPageClient(renderArgs: RenderArgs) {
       await onErrorHandler({ err })
     }
 
-    const pageContext = getPageContextBegin(false, pageContextBeginArgs, globalContext)
+    // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
+    const pageContext = await getPageContextBegin(false, pageContextBeginArgs)
+    if (abortIfOutdated()) return // Can be called before commitRendering() since `throw abort()` can only called during routing
 
-    if (pageContextSerialized) {
-      assert(isFirstRender)
+    // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
+    if (isFirstRender) {
+      const pageContextSerialized = await getPageContextFromHooksServer_firstRender(pageContext.abortSignal)
       // TO-DO/eventually: create helper assertPageContextFromHook()
       assert(!('urlOriginal' in pageContextSerialized))
       objectAssign(pageContext, pageContextSerialized)
@@ -273,7 +258,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     //   - `throw abort()` during routing — https://vike.dev/onBeforeRoute#throw-abort
     //   - `doNotReRenderIfSamePage` navigation to the shown page (it leaves the shown page untouched)
     // - The navigation is committed synchronously:
-    //   - It's committed synchronously after renderPageClient() is called (e.g. a user click) since the routing phase is synchronous (except upon page load, HMR, or if the user navigates before hydration finished)
+    //   - In production, it's committed synchronously after renderPageClient() is called (e.g. a user click) since the routing is synchronous, see NOT-REALLY-ASYNC comments
     //   - It keeps the abortIfOutdated() logic simple (we can use `abortIfOutdated()` only after commiting, or it becomes more complex as `renderNumber` wouldn't be enough anymore to handle concurrency)
     //   - Good for UI performance: commitRendering() calls abortPreviousNavigation() wich should be called ASAP
     await commitRendering(abortController)
@@ -409,7 +394,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (abortIfOutdated()) return
 
     // pageContext
-    const pageContext = getPageContextBegin(true, pageContextBeginArgs, globalContext)
+    const pageContext = await getPageContextBegin(true, pageContextBeginArgs)
+    if (abortIfOutdated()) return
     objectAssign(pageContext, {
       errorWhileRendering: err,
     })
@@ -665,13 +651,13 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
     stampFinished(urlOriginal)
 
-    resolveHydrationAwaitPromise()
+    globalObject.hydrationAwaitPromiseResolve()
 
     return pageContext
   }
 }
 
-function getPageContextBegin(
+async function getPageContextBegin(
   isForErrorPage: boolean,
   {
     urlOriginal,
@@ -694,12 +680,11 @@ function getPageContextBegin(
     isFirstRender: boolean
     abortSignal: AbortSignal
   },
-  globalContext: GlobalContextClientInternal,
 ) {
   const previousPageContext = globalObject.previousPageContext
     ? getPageContextPublicClient(globalObject.previousPageContext)
     : null
-  const pageContext = createPageContextClient(urlOriginal, globalContext)
+  const pageContext = await createPageContextClient(urlOriginal)
   objectAssign(pageContext, {
     isBackwardNavigation,
     isHistoryNavigation,
@@ -763,7 +748,7 @@ function getIsRenderOutdated(abortController: AbortController) {
   let hydrationCanBeAborted = false
   const setHydrationCanBeAborted = () => {
     hydrationCanBeAborted = true
-    resolveHydrationAwaitPromise()
+    globalObject.hydrationAwaitPromiseResolve()
   }
 
   let onRenderClientCalled = false
@@ -797,12 +782,6 @@ function getIsRenderOutdated(abortController: AbortController) {
 }
 function getRenderCount(): number {
   return globalObject.renderCounter
-}
-
-function resolveHydrationAwaitPromise() {
-  globalObject.hydrationAwaitPromiseResolve()
-  // So that navigations don't `await` it anymore, keeping their routing phase synchronous
-  globalObject.hydrationAwaitPromise = null
 }
 
 // After the routing phase, we treat a client-side rendering as "committed" because it cannot be reverted:

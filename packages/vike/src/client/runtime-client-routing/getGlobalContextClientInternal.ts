@@ -1,11 +1,7 @@
 export { getGlobalContextClientInternal }
-export { getGlobalContextClientInternalSync }
 export type { GlobalContextClientInternal }
 
-import {
-  getGlobalContextClientInternalShared,
-  getGlobalContextClientInternalSharedSync,
-} from '../shared/getGlobalContextClientInternalShared.js'
+import { getGlobalContextClientInternalShared } from '../shared/getGlobalContextClientInternalShared.js'
 import { loadPageRoutes } from '../../shared-server-client/route/loadPageRoutes.js'
 import type { GlobalContextBase } from '../../shared-server-client/createGlobalContextShared.js'
 import { objectAssign } from '../../utils/objectAssign.js'
@@ -15,21 +11,14 @@ type GlobalContextClientInternal = Awaited<ReturnType<typeof getGlobalContextCli
 
 async function getGlobalContextClientInternal() {
   const globalContext = await getGlobalContextClientInternalShared()
-  return addGlobalContext(globalContext)
+  objectAssign(globalContext, addGlobalContext(globalContext))
+  return globalContext
 }
 
-/** Returns `null` while the globalContext is being created: upon page load, and upon HMR. */
-function getGlobalContextClientInternalSync(): GlobalContextClientInternal | null {
-  const globalContext = getGlobalContextClientInternalSharedSync()
-  if (!globalContext) return null
-  return addGlobalContext(globalContext)
-}
-
-function addGlobalContext<GlobalContext extends GlobalContextBase>(globalContext: GlobalContext) {
+function addGlobalContext(globalContext: GlobalContextBase) {
   const { pageRoutes, onBeforeRouteHook } = loadPageRoutes(globalContext._pageConfigs, globalContext._pageConfigGlobal)
-  objectAssign(globalContext, {
+  return {
     _pageRoutes: pageRoutes,
     _onBeforeRouteHook: onBeforeRouteHook,
-  })
-  return globalContext
+  }
 }

@@ -1,19 +1,20 @@
 export { createPageContextClient }
-export type PageContextCreatedClient = ReturnType<typeof createPageContextClient>
+export type PageContextCreatedClient = Awaited<ReturnType<typeof createPageContextClient>>
 
 import { createPageContextObject, createPageContextShared } from '../../shared-server-client/createPageContextShared.js'
 import { getPageContextUrlComputed } from '../../shared-server-client/getPageContextUrlComputed.js'
 import { getBaseServer } from './getBaseServer.js'
-import type { GlobalContextClientInternal } from './getGlobalContextClientInternal.js'
+import { getGlobalContextClientInternal } from './getGlobalContextClientInternal.js'
 import { assert } from '../../utils/assert.js'
 import { objectAssign } from '../../utils/objectAssign.js'
 import { isBaseServer } from '../../utils/parseUrl.js'
 import { updateType } from '../../utils/updateType.js'
 import '../assertEnvClient.js'
 
-function createPageContextClient(urlOriginal: string, globalContext: GlobalContextClientInternal) {
+async function createPageContextClient(urlOriginal: string) {
   const pageContext = createPageContextBase(urlOriginal)
 
+  const globalContext = await getGlobalContextClientInternal()
   objectAssign(pageContext, {
     _globalContext: globalContext,
   })
