@@ -11,18 +11,12 @@ type GlobalContextClientInternal = Awaited<ReturnType<typeof getGlobalContextCli
 
 async function getGlobalContextClientInternal() {
   const globalContext = await getGlobalContextClientInternalShared()
-  objectAssign(globalContext, await addGlobalContext(globalContext))
+  objectAssign(globalContext, addGlobalContext(globalContext))
   return globalContext
 }
 
-// TO-DO/next-major-release make this function sync
-async function addGlobalContext(globalContext: GlobalContextBase) {
-  const { pageRoutes, onBeforeRouteHook } = await loadPageRoutes(
-    globalContext._pageFilesAll,
-    globalContext._pageConfigs,
-    globalContext._pageConfigGlobal,
-    globalContext._allPageIds,
-  )
+function addGlobalContext(globalContext: GlobalContextBase) {
+  const { pageRoutes, onBeforeRouteHook } = loadPageRoutes(globalContext._pageConfigs, globalContext._pageConfigGlobal)
   return {
     _pageRoutes: pageRoutes,
     _onBeforeRouteHook: onBeforeRouteHook,

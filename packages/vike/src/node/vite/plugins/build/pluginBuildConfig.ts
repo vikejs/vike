@@ -11,12 +11,9 @@ import { requireResolveDistFile } from '../../../../utils/requireResolve.js'
 import { unique } from '../../../../utils/unique.js'
 import { objectMap } from '../../../../utils/objectMap.js'
 import { getVikeConfigInternal } from '../../shared/resolveVikeConfigInternal.js'
-import { findPageFiles } from '../../shared/findPageFiles.js'
 import type { ResolvedConfig, Plugin, Rollup } from 'vite'
 import { generateVirtualFileId } from '../../../../shared-server-node/virtualFileId.js'
 import type { PageConfigBuildTime } from '../../../../types/PageConfig.js'
-import type { FileType } from '../../../../shared-server-client/getPageFiles/fileTypes.js'
-import { extractAssetsAddQuery } from '../../../../shared-server-node/extractAssetsQuery.js'
 import { prependEntriesDir } from '../../../../shared-server-node/prependEntriesDir.js'
 import { getFilePathResolved, getFilePathUnresolved } from '../../shared/getFilePath.js'
 import type { FilePath } from '../../../../types/FilePath.js'
@@ -27,7 +24,6 @@ import {
   handleAssetsManifest_getBuildConfig,
   handleAssetsManifest_alignCssTarget,
 } from './handleAssetsManifest.js'
-import { resolveIncludeAssetsImportedByServer } from '../../../../server/runtime/renderPageServer/getPageAssets/retrievePageAssetsProd.js'
 import '../../assertEnvVite.js'
 
 function pluginBuildConfig(): Plugin[] {
@@ -76,34 +72,14 @@ function pluginBuildConfig(): Plugin[] {
 async function getEntries(config: ResolvedConfig, isServerSide: boolean): Promise<Record<string, string>> {
   const vikeConfig = await getVikeConfigInternal()
   const { _pageConfigs: pageConfigs } = vikeConfig
-  // TO-DO/next-major-release: remove
-  const pageFileEntries = await getPageFileEntries(
-    config,
-    resolveIncludeAssetsImportedByServer(vikeConfig.config),
-    isServerSide,
-  )
-  assertUsage(
-    Object.keys(pageFileEntries).length !== 0 || pageConfigs.length !== 0,
-    'At least one page should be defined, see https://vike.dev/add',
-  )
+  assertUsage(pageConfigs.length !== 0, 'At least one page should be defined, see https://vike.dev/add')
   if (isServerSide) {
-    const pageEntries = getPageEntries(pageConfigs)
-    const entries = {
-      ...pageFileEntries,
-      // Ensure Rollup generates a bundle per page: https://github.com/vikejs/vike/issues/349#issuecomment-1166247275
-      ...pageEntries,
-    }
+    // Ensure Rollup generates a bundle per page: https://github.com/vikejs/vike/issues/349#issuecomment-1166247275
+    const entries = getPageEntries(pageConfigs)
     return entries
   } else {
-    let { hasClientRouting, hasServerRouting, clientEntries } = analyzeClientEntries(pageConfigs, config)
-    if (Object.entries(pageFileEntries).length > 0) {
-      hasClientRouting = true
-      hasServerRouting = true
-    }
-    const entries: Record<string, string> = {
-      ...objectMap(clientEntries, (clientEntry) => clientEntry.entryTarget),
-      ...pageFileEntries,
-    }
+    const { hasClientRouting, hasServerRouting, clientEntries } = analyzeClientEntries(pageConfigs, config)
+    const entries: Record<string, string> = objectMap(clientEntries, (clientEntry) => clientEntry.entryTarget)
     const clientRoutingEntry = requireResolveDistFile('dist/client/runtime-client-routing/entry.js')
     const serverRoutingEntry = requireResolveDistFile('dist/client/runtime-server-routing/entry.js')
     if (hasClientRouting) {
@@ -157,34 +133,7 @@ function analyzeClientEntries(pageConfigs: PageConfigBuildTime[], config: Resolv
   return { hasClientRouting, hasServerRouting, clientEntries }
 }
 
-// Ensure Rollup creates entries for each page file, see https://github.com/vikejs/vike/issues/350
-// (Otherwise the page files may be missing in the client manifest.json)
-async function getPageFileEntries(
-  config: ResolvedConfig,
-  includeAssetsImportedByServer: boolean,
-  isServerSide: boolean,
-) {
-  const isForClientSide = !isServerSide
-  const fileTypes: FileType[] = isForClientSide ? ['.page', '.page.client'] : ['.page', '.page.server']
-  if (isForClientSide && includeAssetsImportedByServer) {
-    fileTypes.push('.page.server')
-  }
-  let pageFiles = await findPageFiles(config, fileTypes)
-  const pageFileEntries: Record<string, string> = {}
-  pageFiles = unique(pageFiles)
-  pageFiles.forEach((pageFile) => {
-    let addExtractAssetsQuery = false
-    if (isForClientSide && pageFile.includes('.page.server.')) {
-      assert(includeAssetsImportedByServer)
-      addExtractAssetsQuery = true
-    }
-    const { entryName, entryTarget } = getEntryFromClientEntry(pageFile, config, addExtractAssetsQuery)
-    pageFileEntries[entryName] = entryTarget
-  })
-  return pageFileEntries
-}
-
-function getEntryFromClientEntry(clientEntry: string, config: ResolvedConfig, addExtractAssetsQuery?: boolean) {
+function getEntryFromClientEntry(clientEntry: string, config: ResolvedConfig) {
   if (!clientEntry.startsWith('/')) {
     assertImportIsNpmPackage(clientEntry)
     const entryTarget = clientEntry
@@ -200,11 +149,9 @@ function getEntryFromClientEntry(clientEntry: string, config: ResolvedConfig, ad
     filePathAbsoluteUserRootDir,
     userRootDir: config.root,
   })
-  let entryTarget = filePath.filePathAbsoluteFilesystem
-  if (addExtractAssetsQuery) entryTarget = extractAssetsAddQuery(entryTarget)
+  const entryTarget = filePath.filePathAbsoluteFilesystem
 
   let entryName = filePathAbsoluteUserRootDir
-  if (addExtractAssetsQuery) entryName = extractAssetsAddQuery(entryName)
   entryName = removeFileExtension(entryName)
   entryName = prependEntriesDir(entryName)
 

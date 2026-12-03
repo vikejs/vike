@@ -130,7 +130,7 @@ function testRunClassic(
     skipAboutPage?: true
     sleepBeforeAboutPage?: number
     skipViteEcosystemCi?: true
-    testHmr?: false | string
+    testHmr?: string
     isVue?: true
   } & Parameters<typeof run>[1] = {},
 ) {
@@ -155,7 +155,7 @@ function testRunClassic(
     await testCounter()
   })
 
-  if (isDev && testHmr !== false) {
+  if (isDev) {
     test('HMR', async () => {
       await testCounter(1)
       const org = 'Welcome'

@@ -17,17 +17,6 @@ function getClientEntrySrcDev(clientEntry: string, viteDevServer: ViteDevServer)
   assert(userRootDir)
   userRootDir = toPosixPath(userRootDir)
 
-  // The `?import` suffix is needed for MDX to be transpiled:
-  //   - Not transpiled: `/pages/markdown.page.mdx`
-  //   - Transpiled: `/pages/markdown.page.mdx?import`
-  // But `?import` doesn't work with `/@fs/`:
-  //   - Not transpiled: /@fs/home/runner/work/vike/packages/vike/examples/react-full/pages/markdown.page.mdx
-  //   - Not transpiled: /@fs/home/runner/work/vike/packages/vike/examples/react-full/pages/markdown.page.mdx?import
-  if (clientEntry.endsWith('?import')) {
-    assert(clientEntry.startsWith('/'))
-    return clientEntry
-  }
-
   assertPosixPath(clientEntry)
   let filePath: string
   if (clientEntry.startsWith('/')) {

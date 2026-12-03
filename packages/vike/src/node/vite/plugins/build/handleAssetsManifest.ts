@@ -1,6 +1,5 @@
 export { handleAssetsManifest }
 export { handleAssetsManifest_getBuildConfig }
-export { handleAssetsManifest_isFixEnabled }
 export { handleAssetsManifest_assertUsageCssCodeSplit }
 export { handleAssetsManifest_assertUsageCssTarget }
 export { handleAssetsManifest_alignCssTarget }
@@ -22,7 +21,7 @@ import type { Environment, Manifest, ManifestChunk, ResolvedConfig, Rollup, User
 import { getAssetsDir } from '../../shared/getAssetsDir.js'
 import { isVite8OrAbove } from '../../shared/isVite8OrAbove.js'
 import pc from '@brillout/picocolors'
-import { getVikeConfigInternal, isV1Design } from '../../shared/resolveVikeConfigInternal.js'
+import { getVikeConfigInternal } from '../../shared/resolveVikeConfigInternal.js'
 import { getOutDirs } from '../../shared/getOutDirs.js'
 import {
   isViteServerSide_onlySsrEnv,
@@ -43,11 +42,11 @@ const globalObject = getGlobalObject('handleAssetsManifest.ts', {
   configsAll: [] as ResolvedConfig[],
 })
 
-// yes  => use workaround config.build.ssrEmitAssets
-// false => use workaround extractAssets plugin
+// true  => use workaround config.build.ssrEmitAssets
+// false => no workaround (the other workaround, the extractAssets plugin, was removed together with the 0.4 design)
 function handleAssetsManifest_isFixEnabled(): boolean {
-  // Allow user to toggle between the two workarounds? E.g. based on https://vike.dev/includeAssetsImportedByServer.
-  return isV1Design()
+  // Allow user to toggle between workarounds? E.g. based on https://vike.dev/includeAssetsImportedByServer.
+  return true
 }
 
 /** https://github.com/vikejs/vike/issues/1339 */
