@@ -140,7 +140,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   let { scrollTarget } = renderArgs
 
   // We `await` before incrementing `renderCounter`
-  // - So that a rendering never starts while another one is routing (to avoid concurrency issues when the next rendering is cancelled)
+  // - So that a rendering never starts while another one is routing, e.g. when onBeforeRoute() calls navigate() (the rendering that is routing would otherwise be outdated when it calls commitRendering())
   // - NOT-REALLY-ASYNC: it's only async in development
   await getGlobalContextClientInternal()
 
