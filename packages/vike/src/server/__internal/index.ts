@@ -12,10 +12,9 @@ export { getPageContextJson }
 
 // Used by vite-plugin-vercel
 export { route, getPagesAndRoutes }
-export type { PageRoutes, PageFile, PageConfigRuntime as PageConfig }
+export type { PageRoutes, PageConfigRuntime as PageConfig }
 
 import { route as routeInternal, type PageRoutes } from '../../shared-server-client/route/index.js'
-import type { PageFile } from '../../shared-server-client/getPageFiles/getPageFileObject.js'
 import { getGlobalContextServerInternal, initGlobalContext_getPagesAndRoutes } from '../runtime/globalContext.js'
 import { setNodeEnvProductionIfUndefined } from '../../utils/assertSetup.js'
 import { PageConfigRuntime } from '../../types/PageConfig.js'
@@ -35,13 +34,11 @@ async function getPagesAndRoutes() {
   const {
     //
     _pageRoutes: pageRoutes,
-    _pageFilesAll: pageFilesAll,
     _pageConfigs: pageConfigs,
     _allPageIds: allPageIds,
   } = globalContext
   return {
     pageRoutes,
-    pageFilesAll,
     pageConfigs,
     allPageIds,
   }

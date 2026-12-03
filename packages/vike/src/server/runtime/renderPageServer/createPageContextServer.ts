@@ -42,7 +42,6 @@ function createPageContextServer(
 
   objectAssign(pageContext, {
     _globalContext: globalContext,
-    _pageFilesAll: globalContext._pageFilesAll, // TO-DO/next-major-release: remove
     // We use pageContext._baseServer and pageContext._baseAssets instead of pageContext._globalContext.baseServer and pageContext._globalContext.baseAssets because the Base URLs can (eventually one day if needed) be made non-global
     _baseServer: globalContext.baseServer,
     _baseAssets: globalContext.baseAssets,

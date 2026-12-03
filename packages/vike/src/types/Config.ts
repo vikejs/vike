@@ -5,7 +5,6 @@ export type { ConfigNameBuiltIn }
 export type { ConfigNameBuiltInGlobal }
 export type { ConfigMeta }
 export type { HookName }
-export type { HookNameOld }
 export type { HookNamePage }
 export type { HookNameGlobal }
 export type { Route }
@@ -58,7 +57,6 @@ import type { ImportStringList } from '../node/vite/shared/importString.js'
 import type { HookPublic } from '../shared-server-client/hooks/execHook.js'
 import type { EnhancedMiddleware } from '@universal-middleware/core'
 
-type HookNameOld = HookName | HookNameOldDesign
 type HookName = HookNamePage | HookNameGlobal
 type HookNamePage =
   | 'onHydrationEnd'
@@ -79,8 +77,6 @@ type HookNameGlobal =
   | 'onCreateGlobalContext'
   | 'onError'
   | 'onHookCall'
-// v0.4 design TO-DO/next-major-release: remove
-type HookNameOldDesign = 'render' | 'prerender' | 'onBeforePrerender'
 
 type ConfigNameBuiltIn =
   | Exclude<

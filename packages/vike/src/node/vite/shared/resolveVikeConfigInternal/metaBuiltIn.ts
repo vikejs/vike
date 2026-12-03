@@ -194,7 +194,7 @@ const metaBuiltIn: ConfigDefinitionsBuiltIn = {
     _valueIsFilePath: true,
   },
   clientRouting: {
-    // We could make it { client: false } but we don't yet because of some legacy V0.4 design code
+    // Needed on the client-side by isClientSideRoutable()
     env: { server: true, client: true, config: true },
     eager: true,
   },

@@ -6,7 +6,7 @@ import {
   parseGlobalEntryPageConfigs,
   type EnvironmentEntry,
 } from '../../../shared-server-client/getPageFiles/parseVirtualFileExportsGlobalEntry.js'
-import { findPageConfig } from '../../../shared-server-client/page-configs/findPageConfig.js'
+import { getPageConfig } from '../../../shared-server-client/page-configs/helpers.js'
 import { loadAndParseVirtualFilePageEntry } from '../../../shared-server-client/page-configs/loadAndParseVirtualFilePageEntry.js'
 import { generateVirtualFileIdAdditionalEnvironment } from '../../../shared-server-node/virtualFileId.js'
 import { isRunnableDevEnvironment } from '../../../utils/isRunnableDevEnvironment.js'
@@ -43,7 +43,7 @@ function getPageContextEnvView(pageContext: object, pageContextConfig: PageConte
   // TO-DO/soon/flat-pageContext make this clean using same mechanism as [Flat `pageContext`](https://github.com/vikejs/vike/issues/1268)
   return new Proxy(pageContext, {
     get(target, prop) {
-      if (prop === 'Page') return pageContextConfig.exports.Page
+      if (prop === 'Page') return pageContextConfig.config.Page
       if (prop in pageContextConfig) return pageContextConfig[prop as keyof PageContextConfig]
       return Reflect.get(target, prop)
     },
@@ -61,10 +61,9 @@ async function loadPageContextConfig(
     environmentName,
     environmentEntry,
   )
-  const pageConfig = findPageConfig(pageConfigs, pageContext.pageId)
-  assert(pageConfig)
+  const pageConfig = getPageConfig(pageContext.pageId, pageConfigs)
   const pageConfigLoaded = await loadAndParseVirtualFilePageEntry(pageConfig, !globalContext._isProduction)
-  return resolvePageContextConfig([], pageConfigLoaded, pageConfigGlobal)
+  return resolvePageContextConfig(pageConfigLoaded, pageConfigGlobal)
 }
 
 async function importEnvironmentEntry(

@@ -330,7 +330,6 @@ function checkForWarnings(injectFilterEntries: InjectFilterEntry[]) {
   })
 }
 function getInjectScriptsAt(pageId: string, pageConfigs: PageConfigRuntime[]): null | Position {
-  if (pageConfigs.length === 0) return null // only support V1 design
   const pageConfig = getPageConfig(pageId, pageConfigs)
   const configValue = getConfigValueRuntime(pageConfig, 'injectScriptsAt')
   if (!configValue) return null
