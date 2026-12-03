@@ -14,7 +14,7 @@ import { objectAssign } from '../../../utils/objectAssign.js'
 import { updateType } from '../../../utils/updateType.js'
 import { getPageAssets, type PageAsset } from './getPageAssets.js'
 import type { PageConfigRuntime } from '../../../types/PageConfig.js'
-import { findPageConfig } from '../../../shared-server-client/page-configs/findPageConfig.js'
+import { getPageConfig } from '../../../shared-server-client/page-configs/helpers.js'
 import { analyzePage } from './analyzePage.js'
 import type { MediaType } from './inferMediaType.js'
 import { loadAndParseVirtualFilePageEntry } from '../../../shared-server-client/page-configs/loadAndParseVirtualFilePageEntry.js'
@@ -33,7 +33,7 @@ type PageConfigsLazy = PromiseType<ReturnType<typeof loadPageConfigsLazyServerSi
 
 async function loadPageConfigsLazyServerSide(pageContext: PageContext_loadPageConfigsLazyServerSide) {
   objectAssign(pageContext, {
-    _pageConfig: findPageConfig(pageContext._globalContext._pageConfigs, pageContext.pageId),
+    _pageConfig: getPageConfig(pageContext.pageId, pageContext._globalContext._pageConfigs),
   })
 
   // Load the page's + files
@@ -49,7 +49,7 @@ async function loadPageConfigsLazyServerSide(pageContext: PageContext_loadPageCo
 }
 
 type PageContextAfterPageEntryLoaded = PageContext_loadPageConfigsLazyServerSide & {
-  _pageConfig: null | PageConfigRuntime
+  _pageConfig: PageConfigRuntime
 } & PageContextConfig
 async function resolvePageContext(pageContext: PageContextAfterPageEntryLoaded) {
   const { isHtmlOnly, clientEntries, clientDependencies } = analyzePage(pageContext)
@@ -142,23 +142,15 @@ async function resolvePageContext(pageContext: PageContextAfterPageEntryLoaded) 
 
 async function loadPageUserFiles(
   pageContext: PageContext_loadPageConfigsLazyServerSide & {
-    _pageConfig: null | PageConfigRuntime
+    _pageConfig: PageConfigRuntime
   },
 ) {
-  const [{ pageContextAddendum }, pageContextEnvironments] = await Promise.all([
-    (async () => {
-      const isDev = !pageContext._globalContext._isProduction
-      const pageConfigLoaded = !pageContext._pageConfig
-        ? null
-        : await loadAndParseVirtualFilePageEntry(pageContext._pageConfig, isDev)
-      const pageContextAddendum = resolvePageContextConfig(
-        pageConfigLoaded,
-        pageContext._globalContext._pageConfigGlobal,
-      )
-      return { pageContextAddendum }
-    })(),
-    pageContext._pageConfig && loadPageContextEnvironments(pageContext),
+  const isDev = !pageContext._globalContext._isProduction
+  const [pageConfigLoaded, pageContextEnvironments] = await Promise.all([
+    loadAndParseVirtualFilePageEntry(pageContext._pageConfig, isDev),
+    loadPageContextEnvironments(pageContext),
   ])
-  if (pageContextEnvironments) objectAssign(pageContextAddendum, pageContextEnvironments)
+  const pageContextAddendum = resolvePageContextConfig(pageConfigLoaded, pageContext._globalContext._pageConfigGlobal)
+  objectAssign(pageContextAddendum, pageContextEnvironments)
   return pageContextAddendum
 }
