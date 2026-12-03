@@ -245,6 +245,7 @@ function testRun(
         expect(await page.textContent('#page-content')).toContain('Something went wrong.')
       })
       await expectUrl('/hydration-error')
+      await expectRenderingFinished('/hydration-error')
       await testCounter()
       expectErrHydration()
     })
@@ -253,21 +254,43 @@ function testRun(
       const errorPage = await holdRequests(isErrorPageRequest)
       await page.goto(getServerUrl() + '/hydration-error')
       await errorPage.held
-      // The navigation to /about is committed, then waits for the code or the pageContext of /about
-      const about = await holdRequests((url) => url.pathname.includes('about'))
+      // The navigation to /about is committed, then waits for the +data hook of /about
+      const aboutData = await holdAboutData()
       await page.click('a[href="/about"]')
-      await about.held
+      await aboutData.held
       await page.evaluate(() => ((window as any).hasUnsavedChanges = true))
       const dialog = answerConfirm(false)
       await page.click('a[href="/"]')
       await dialog
-      await about.release()
+      await aboutData.release()
       await errorPage.release()
       await autoRetry(async () => {
         expect(await page.textContent('h1')).toBe('About')
       })
       await expectUrl('/about')
+      await expectRenderingFinished('/about')
       await testCounter()
+      expectErrHydration()
+    })
+
+    test('throw abort() - on a page that replaced a failing hydration', async () => {
+      await page.goto(getServerUrl() + '/hydration-error?deferred')
+      await page.waitForFunction(() => (window as any).throwHydrationError)
+      await page.click('a[href="/"]')
+      await testCounter()
+      await page.evaluate(() => (window as any).throwHydrationError())
+      const aboutData = await holdAboutData()
+      await page.click('a[href="/about"]')
+      await aboutData.held
+      await page.evaluate(() => ((window as any).hasUnsavedChanges = true))
+      const dialog = answerConfirm(false)
+      await page.click('a[href="/abort-navigation"]')
+      await dialog
+      await aboutData.release()
+      // The page on screen works, thus the cancelled navigation also cancels the navigation to /about
+      await aboutData.aborted()
+      await expectUrl('/')
+      await testCounter(1)
       expectErrHydration()
     })
   }
@@ -308,4 +331,28 @@ async function holdRequests(match: (url: URL) => boolean) {
       await page.unroute(match)
     },
   }
+}
+
+// Hold the +data hook of /about until release()
+async function holdAboutData() {
+  await page.evaluate(() => {
+    const w = window as any
+    w.holdAboutData = (abortSignal: AbortSignal) => {
+      w.aboutDataAbortSignal = abortSignal
+      return new Promise((resolve) => (w.releaseAboutData = resolve))
+    }
+  })
+  return {
+    held: page.waitForFunction(() => (window as any).releaseAboutData),
+    release: () => page.evaluate(() => (window as any).releaseAboutData()),
+    aborted: () => page.waitForFunction(() => (window as any).aboutDataAbortSignal.aborted),
+  }
+}
+
+// The rendering went until its end (page scrolling included), not only until +onRenderClient
+async function expectRenderingFinished(url: string) {
+  await autoRetry(async () => {
+    expect(await page.evaluate(() => (window as any)._vike?.fullyRenderedUrl)).toBe(url)
+  })
+  expect(await page.evaluate(() => window.history.scrollRestoration)).toBe('manual')
 }
