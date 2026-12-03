@@ -97,7 +97,7 @@ function pluginAssertFileEnv(): Plugin[] {
           // Throwing a verbose error doesn't waste client-side KBs as dynamic imports are code split.
           const errMsg = getErrMsg(id, isServerSide, importers, false, config, true)
           // We have to inject empty exports to avoid Rollup complaining about missing exports, see https://gist.github.com/brillout/5ea45776e65bd65100a52ecd7bfda3ff
-          const { exportNames } = await getExportNames(code)
+          const exportNames = await getExportNames(code)
           return rollupSourceMapRemove(
             [
               `throw new Error(${JSON.stringify(errMsg)});`,
