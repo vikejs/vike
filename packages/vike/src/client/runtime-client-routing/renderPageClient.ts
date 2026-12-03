@@ -199,6 +199,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   if (!isFirstRender) {
     await globalObject.hydrationAwaitPromise
     if (abortIfOutdated()) {
+      // Can be called before commitRendering() since `throw abort()` can only called during routing
       // A newer rendering replaced the page that threw => log it here
       if (errExternalInfo) logErrorClient(errExternalInfo.err, errExternalInfo.abortSignal)
       return
@@ -224,7 +225,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
     // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
     const pageContext = await getPageContextBegin(false, pageContextBeginArgs)
-    if (abortIfOutdated()) return
+    if (abortIfOutdated()) return // Can be called before commitRendering() since `throw abort()` can only called during routing
 
     // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
     if (isFirstRender) {
@@ -246,7 +247,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
       } catch (err) {
         // throw abort()
         if (isAbortError(err) && err._pageContextAbort._navAbort && !isFirstRender) {
-          if (abortIfOutdated()) return
           // Undo the URL change — upon back/forward navigation, the browser changes the URL
           if (isHistoryNavigation) undoHistoryNavigation(isBackwardNavigation)
           return
@@ -254,7 +254,9 @@ async function renderPageClient(renderArgs: RenderArgs) {
         await onError(err)
         return
       }
+      /* NOT-REALLY-ASYNC: routing is sync, and we shouldn't call abortIfOutdated() before calling commitRendering()
       if (abortIfOutdated()) return
+      */
 
       // TO-DO/eventually: create helper assertPageContextFromHook()
       assert(!('urlOriginal' in pageContextFromRoute))
@@ -281,7 +283,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
         // NOT-REALLY-ASYNC: it will become sync after we remove the 0.4 design
         const isClientRoutable = await isClientSideRoutable(pageContextFromRoute.pageId, pageContext)
-        if (abortIfOutdated()) return
         if (!isClientRoutable) {
           await fullPageLoadOrRenderErrorPage(pageContext, onError)
           return
@@ -434,16 +435,16 @@ async function renderPageClient(renderArgs: RenderArgs) {
       // We handle the abort error down below.
     }
 
+    // We also call commitRendering() here, because the error may have been thrown during routing before the other commitRendering() call above
+    await commitRendering(abortController, renderNumber)
+    if (abortIfOutdated()) return
+
     // pageContext
     const pageContext = await getPageContextBegin(true, pageContextBeginArgs)
     if (abortIfOutdated()) return
     objectAssign(pageContext, {
       errorWhileRendering: err,
     })
-
-    // We also call commitRendering() here, because the error may have been thrown during routing before the other commitRendering() call above
-    await commitRendering(abortController, renderNumber)
-    if (abortIfOutdated()) return
 
     // throw redirect()/render()
     let pageContextAbort: undefined | PageContextAbort
