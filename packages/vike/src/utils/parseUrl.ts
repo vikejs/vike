@@ -79,7 +79,7 @@ function parseUrl(url: string, baseServer: string): UrlInternal {
   const searchAll: Record<string, string[]> = {}
   Array.from(new URLSearchParams(searchString)).forEach(([key, val]) => {
     search[key] = val
-    searchAll[key] = [...(searchAll.hasOwnProperty(key) ? searchAll[key]! : []), val]
+    searchAll[key] = [...(Object.prototype.hasOwnProperty.call(searchAll, key) ? searchAll[key]! : []), val]
   })
 
   // Origin + pathname

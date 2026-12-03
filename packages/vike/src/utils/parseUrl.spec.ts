@@ -1376,6 +1376,12 @@ describe('parseUrl', () => {
       }
     `)
   })
+
+  it('search parameter names that collide with Object.prototype members', () => {
+    const { search, searchAll } = parseUrl('/?hasOwnProperty=1&hasOwnProperty=2&constructor=3&a=4', '/')
+    expect(search).toEqual({ hasOwnProperty: '2', constructor: '3', a: '4' })
+    expect(searchAll).toEqual({ hasOwnProperty: ['1', '2'], constructor: ['3'], a: ['4'] })
+  })
 })
 
 /* Doesn't work
