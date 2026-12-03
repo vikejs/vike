@@ -1,6 +1,5 @@
 export { pathJoin }
 export { pathIsRelative }
-export { pathIsAbsolute }
 export { toPosixPath }
 export { assertPosixPath }
 export { isFilePathInsideDir }
@@ -24,12 +23,6 @@ function pathJoin(path1: string, path2: string): string {
   let joined = [...path1.split('/'), ...path2.split('/')].filter(Boolean).join('/')
   if (path1.startsWith('/')) joined = '/' + joined
   return joined
-}
-
-// https://github.com/telefunc/telefunc/blob/0fd44322acbd07857ae29361ba7c998607f17dd5/telefunc/utils/path-shim.ts#L17-L21
-const IS_ABSOLUTE_RE = /^[/\\](?![/\\])|^[/\\]{2}(?!\.)|^[A-Za-z]:[/\\]/
-function pathIsAbsolute(filePath: string) {
-  return IS_ABSOLUTE_RE.test(filePath)
 }
 
 /**********************/
