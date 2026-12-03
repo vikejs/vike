@@ -39,7 +39,6 @@ type RouteMatch = {
 }
 type RouteMatches = 'CUSTOM_ROUTING' | RouteMatch[]
 
-// Routing is synchronous: it enables Vike to synchronously route and commit a client-side navigation (e.g. upon a link click)
 function route(pageContext: PageContextBeforeRoute, skipOnBeforeRouteHook?: true): PageContextAfterRoute {
   const pageContextFromRoute = {}
 

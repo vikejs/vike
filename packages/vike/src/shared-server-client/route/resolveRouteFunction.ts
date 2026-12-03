@@ -93,7 +93,6 @@ function resolveRouteFunction(
   }
 }
 
-// Routing is synchronous: it enables Vike to synchronously route and commit a client-side navigation (e.g. upon a link click)
 function assertSyncRouting(res: unknown, errPrefix: string, docsUrl: string) {
   assertUsage(!isPromise(res), `${errPrefix} returned a promise, but it should be synchronous, see ${docsUrl}`)
 }
