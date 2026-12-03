@@ -2,7 +2,7 @@ export { testRun }
 
 import { run, page, test, expect, getServerUrl, fetchHtml, autoRetry } from '@brillout/test-e2e'
 
-function testRun(cmd: 'pnpm run dev' | 'pnpm run preview', isDeprecatedDesign?: true) {
+function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
   run(cmd)
 
   test('localized content is rendered to HTML', async () => {
@@ -56,30 +56,26 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview', isDeprecatedDesign?: 
     expect(await page.$('a[href="/fr-FR/about"]')).toBe(null)
   })
 
-  if (!isDeprecatedDesign) {
-    test('404 page', async () => {
-      expect(await fetchHtml('/404')).toContain('Page not found')
-      expect(await fetchHtml('/de-DE/404')).toContain('Seite nicht gefunden')
-      expect(await fetchHtml('/fr-FR/404')).toContain('Page non trouvé')
-    })
-  }
+  test('404 page', async () => {
+    expect(await fetchHtml('/404')).toContain('Page not found')
+    expect(await fetchHtml('/de-DE/404')).toContain('Seite nicht gefunden')
+    expect(await fetchHtml('/fr-FR/404')).toContain('Page non trouvé')
+  })
 
-  if (!isDeprecatedDesign) {
-    test('hydration', async () => {
-      await page.goto(getServerUrl() + '/de-DE/about')
-      await autoRetry(
-        async () => {
-          expect(await page.textContent('button')).toBe('Zähler 0')
-        },
-        { timeout: 3000 },
-      )
-      await autoRetry(
-        async () => {
-          await page.click('button')
-          expect(await page.textContent('button')).toContain('Zähler 1')
-        },
-        { timeout: 3000 },
-      )
-    })
-  }
+  test('hydration', async () => {
+    await page.goto(getServerUrl() + '/de-DE/about')
+    await autoRetry(
+      async () => {
+        expect(await page.textContent('button')).toBe('Zähler 0')
+      },
+      { timeout: 3000 },
+    )
+    await autoRetry(
+      async () => {
+        await page.click('button')
+        expect(await page.textContent('button')).toContain('Zähler 1')
+      },
+      { timeout: 3000 },
+    )
+  })
 }

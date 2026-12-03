@@ -16,7 +16,7 @@ async function isPrerenderAutoRunEnabled(vikeConfig: VikeConfigInternal) {
   const prerenderConfigGlobal = await resolvePrerenderConfigGlobal(vikeConfig)
   return (
     prerenderConfigGlobal.isPrerenderingEnabled &&
-    !(prerenderConfigGlobal || {}).disableAutoRun &&
+    !prerenderConfigGlobal.disableAutoRun &&
     !globalObject.isDisabled &&
     vikeConfig.config.disableAutoFullBuild !== 'prerender'
   )

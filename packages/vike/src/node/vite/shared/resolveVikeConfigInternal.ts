@@ -9,7 +9,6 @@ export { setVikeConfigContext }
 export { setViteEnvironmentNames }
 export { isVikeConfigContextSet }
 export { reloadVikeConfig }
-export { isV1Design }
 export { getConfVal }
 export { getConfigDefinitionOptional }
 export { getVikeConfigFromCliOrEnv }
@@ -28,6 +27,7 @@ import { checkType } from '../../../utils/checkType.js'
 import { genPromise } from '../../../utils/genPromise.js'
 import { getGlobalObject } from '../../../utils/getGlobalObject.js'
 import { hasProp } from '../../../utils/hasProp.js'
+import { hasOwnProperty } from '../../../utils/hasOwnProperty.js'
 import { includes } from '../../../utils/includes.js'
 import { isCallable } from '../../../utils/isCallable.js'
 import { isObject } from '../../../utils/isObject.js'
@@ -111,7 +111,6 @@ assertIsNotProductionRuntime()
 const globalObject = getGlobalObject('vite/shared/resolveVikeConfigInternal.ts', {
   restartViteBecauseOfError: false,
   vikeConfigHasBuildError: null as boolean | null,
-  isV1Design_: null as boolean | null,
   vikeConfigPromise: null as Promise<VikeConfigInternal> | null,
   // TO-DO/next-major-release: remove
   vikeConfigSync: null as VikeConfigInternal | null,
@@ -244,11 +243,6 @@ async function getVikeConfigInternalOptional(): Promise<null | VikeConfigInterna
   return vikeConfig
 }
 
-function isV1Design(): boolean {
-  assert(typeof globalObject.isV1Design_ === 'boolean')
-  return globalObject.isV1Design_
-}
-
 async function resolveVikeConfigInternal_withErrorHandling(
   userRootDir: string,
   isDev: boolean,
@@ -369,7 +363,6 @@ async function resolveVikeConfigInternal(
     getMetaEnvAll(configDefinitionsResolved, [pageConfigGlobal, ...pageConfigs]),
   )
   assertAdditionalEnvironmentsExist(additionalEnvironmentNames)
-  if (!globalObject.isV1Design_) globalObject.isV1Design_ = pageConfigs.length > 0
 
   // Backwards compatibility for vike(options) in vite.config.js
   temp_interopVikeVitePlugin(pageConfigGlobal, vikeVitePluginOptions, userRootDir)
@@ -1653,7 +1646,8 @@ function isUnknownConfig(
       stream: ui,
       Wrapper: ui,
     } as const
-    if (configName in knownVikeExntensionConfigs) {
+    // `hasOwnProperty()` otherwise `+constructor.js` (or any built-in prop) crashes
+    if (hasOwnProperty(knownVikeExntensionConfigs, configName)) {
       const requiredVikeExtension = joinEnglish(
         knownVikeExntensionConfigs[configName as keyof typeof knownVikeExntensionConfigs].map((e) => pc.bold(e)),
         'or',
@@ -1797,7 +1791,9 @@ function getConfigEnvValue(
 }
 
 function getConfigDefinitionOptional(configDefinitions: ConfigDefinitionsInternal, configName: string) {
-  return configDefinitions[configName] ?? null
+  // `hasOwnProperty()` otherwise `+constructor.js` (or any built-in prop) crashes
+  if (!hasOwnProperty(configDefinitions, configName)) return null
+  return configDefinitions[configName]!
 }
 
 function getConfVal(
@@ -1911,6 +1907,5 @@ async function getVikeConfigDummy(vikeTranspileCache: VikeTranspileCache): Promi
     _additionalEnvironmentNames: [],
   }
   globalObject.vikeConfigSync = vikeConfigDummy
-  globalObject.isV1Design_ = true
   return vikeConfigDummy
 }

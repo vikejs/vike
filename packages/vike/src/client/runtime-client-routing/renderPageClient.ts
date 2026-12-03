@@ -82,8 +82,6 @@ const globalObject = getGlobalObject<{
   renderCounter: number
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
-  // The number of the newest rendering that committed
-  renderCommitted: number
   isFirstRenderDone?: true
   isTransitioning?: true
   //https://vike.dev/pageContext#previousPageContext
@@ -99,7 +97,6 @@ const globalObject = getGlobalObject<{
     const { promise: hydrationAwaitPromise, resolve: hydrationAwaitPromiseResolve } = genPromise()
     return {
       renderCounter: 0,
-      renderCommitted: 0,
       hydrationAwaitPromise,
       hydrationAwaitPromiseResolve,
     }
@@ -142,14 +139,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
   let { scrollTarget } = renderArgs
 
   const abortController = new AbortController()
-  const {
-    abortIfOutdated,
-    setHydrationCanBeAborted,
-    setOnRenderClientCalled,
-    setIsRenderingErrorPage,
-    isFirstRender,
-    renderNumber,
-  } = getIsRenderOutdated(abortController)
+  const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled, setIsRenderingErrorPage, isFirstRender } =
+    getIsRenderOutdated(abortController)
 
   if (
     // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration
@@ -180,7 +171,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // Await hydration (unless +hydrationCanBeAborted)
   if (!isFirstRender) {
     await globalObject.hydrationAwaitPromise
-    if (abortIfOutdated()) return // Can be called before commitRendering() since `throw abort()` can only called during routing
+    if (abortIfOutdated()) return // Can be called before commitRendering() since `throw abort()` can only be called during routing
   }
   let { previousPageContext } = globalObject
 
@@ -190,10 +181,16 @@ async function renderPageClient(renderArgs: RenderArgs) {
     const onError = async (err: unknown) => {
       await onErrorHandler({ err })
     }
+    const onErrorRouting = async (err: unknown) => {
+      // The error is thrown before the commitRendering() call below
+      // - If a routing hook started another rendering before throwing, then this rendering is outdated: it isn't committed, and onError() only logs the error
+      if (!abortIfOutdated()) await commitRendering(abortController, abortIfOutdated)
+      await onError(err)
+    }
 
     // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
     const pageContext = await getPageContextBegin(false, pageContextBeginArgs)
-    if (abortIfOutdated()) return // Can be called before commitRendering() since `throw abort()` can only called during routing
+    if (abortIfOutdated()) return // Can be called before commitRendering() since `throw abort()` can only be called during routing
 
     // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
     if (isFirstRender) {
@@ -208,10 +205,9 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // Route
     // - We must also run it upon hydration to call the onBeforeRoute() hook, which is needed for i18n URL locale extraction.
     {
-      let pageContextFromRoute: Awaited<ReturnType<typeof route>>
+      let pageContextFromRoute: ReturnType<typeof route>
       try {
-        // NOT-REALLY-ASYNC: it will become sync in the next major release
-        pageContextFromRoute = await route(pageContext)
+        pageContextFromRoute = route(pageContext)
       } catch (err) {
         // throw abort()
         if (isAbortError(err) && err._pageContextAbort._navAbort && !isFirstRender) {
@@ -219,12 +215,11 @@ async function renderPageClient(renderArgs: RenderArgs) {
           if (isHistoryNavigation) undoHistoryNavigation(isBackwardNavigation)
           return
         }
-        await onError(err)
+        await onErrorRouting(err)
         return
       }
-      /* NOT-REALLY-ASYNC: routing is sync, and we shouldn't call abortIfOutdated() before calling commitRendering()
+      // A routing hook can start another rendering (e.g. onBeforeRoute() calling navigate()): this rendering is then outdated and isn't committed
       if (abortIfOutdated()) return
-      */
 
       // TO-DO/eventually: create helper assertPageContextFromHook()
       assert(!('urlOriginal' in pageContextFromRoute))
@@ -245,14 +240,13 @@ async function renderPageClient(renderArgs: RenderArgs) {
           // - So that the +redirects setting (https://vike.dev/redirects) can be applied
           await renderErrorPage({ is404: true })
           */
-          await fullPageLoadOrRenderErrorPage(pageContext, onError)
+          await fullPageLoadOrRenderErrorPage(pageContext, onErrorRouting)
           return
         }
 
-        // NOT-REALLY-ASYNC: it will become sync after we remove the 0.4 design
-        const isClientRoutable = await isClientSideRoutable(pageContextFromRoute.pageId, pageContext)
+        const isClientRoutable = isClientSideRoutable(pageContextFromRoute.pageId, pageContext)
         if (!isClientRoutable) {
-          await fullPageLoadOrRenderErrorPage(pageContext, onError)
+          await fullPageLoadOrRenderErrorPage(pageContext, onErrorRouting)
           return
         }
 
@@ -271,11 +265,12 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // - We "commit" the rendering (i.e. it can no longer be cancelled) after routing, because until then it can be cancelled by:
     //   - `throw abort()` during routing — https://vike.dev/onBeforeRoute#throw-abort
     //   - `doNotReRenderIfSamePage` navigation to the shown page (it leaves the shown page untouched)
-    // - The navigation is committed synchronously:
+    // - The rendering is committed synchronously:
     //   - In production, it's committed synchronously after renderPageClient() is called (e.g. a user click) since the routing is synchronous, see NOT-REALLY-ASYNC comments
-    //   - It keeps the abortIfOutdated() logic simple (we can use `abortIfOutdated()` only after commiting, or it becomes more complex as `renderNumber` wouldn't be enough anymore to handle concurrency)
-    //   - Good for UI performance: commitRendering() calls abortPreviousNavigation() wich should be called ASAP
-    await commitRendering(abortController, renderNumber)
+    //     - Except while awaiting the hydration, see `hydrationAwaitPromise`
+    //   - It keeps the abortIfOutdated() logic simple (we can use `abortIfOutdated()` only after committing, or it becomes more complex as `renderNumber` wouldn't be enough anymore to handle concurrency)
+    //   - Good for UI performance: commitRendering() calls abortPreviousNavigation() which should be called ASAP
+    await commitRendering(abortController, abortIfOutdated)
     if (abortIfOutdated()) return
     // The error page of an older rendering may have rendered meanwhile
     previousPageContext = globalObject.previousPageContext
@@ -407,9 +402,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
     // The error page of a failed hydration (`throw redirect()` and `throw render('/some-url')` don't render the error page)
     if (isFirstRender && (!isAbortError(err) || err._pageContextAbort.abortStatusCode)) setIsRenderingErrorPage()
-    // We also call commitRendering() here, because the error may have been thrown during routing before the other commitRendering() call above
-    await commitRendering(abortController, renderNumber)
-    if (abortIfOutdated()) return
 
     // pageContext
     const pageContext = await getPageContextBegin(true, pageContextBeginArgs)
@@ -448,7 +440,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       logErrorClient(err, abortController.signal)
     }
 
-    const errorPageId = getErrorPageId(pageContext._pageFilesAll, pageContext._globalContext._pageConfigs)
+    const errorPageId = getErrorPageId(pageContext._globalContext._pageConfigs)
     if (!errorPageId) throw new Error('No error page defined.')
     objectAssign(pageContext, {
       pageId: errorPageId,
@@ -788,7 +780,7 @@ function getIsRenderOutdated(abortController: AbortController) {
 
     const isOutdated = isRenderingErrorPage
       ? // A newer rendering that doesn't commit (e.g. `throw abort()`) leaves the page of the failed hydration shown => its error page is still needed
-        globalObject.renderCommitted > renderNumber
+        globalObject.abortController !== abortController
       : // If there is a newer rendering, we should abort all previous renderings
         renderNumber !== globalObject.renderCounter
     // Nothing renders this navigation anymore => we fire `pageContext.abortSignal`
@@ -805,21 +797,19 @@ function getIsRenderOutdated(abortController: AbortController) {
     setOnRenderClientCalled,
     setIsRenderingErrorPage,
     isFirstRender,
-    renderNumber,
   }
 }
 function getRenderCount(): number {
   return globalObject.renderCounter
 }
 
-// After the routing phase, we treat a client-side rendering as "committed" because it cannot be reverted:
+// After the routing phase, we treat a client-side rendering as "committed" because it can no longer be cancelled:
 // - The user cannot `throw abort()` anymore — see https://vike.dev/onBeforeRoute#throw-abort
 // - Both `throw abort()` and `doNotReRenderIfSamePage` apply at the routing phase
 // - However, the current rendering can be superseded by a new rendering (i.e. `if (abortIfOutdated()) return`) even after the routing phase
-async function commitRendering(abortController: AbortController, renderNumber: number) {
-  // onErrorHandler() can call commitRendering() after a newer rendering committed (e.g. upon a late hydration error)
-  if (globalObject.renderCommitted > renderNumber) return
-  globalObject.renderCommitted = renderNumber
+async function commitRendering(abortController: AbortController, abortIfOutdated: () => boolean) {
+  assert(!abortIfOutdated())
+
   // Fire `pageContext.abortSignal` of the previous page
   abortPreviousNavigation(abortController)
 
@@ -834,8 +824,8 @@ async function commitRendering(abortController: AbortController, renderNumber: n
 // - Also aborts streamed pageContext values — https://vike.dev/passToClient#streaming
 // - Also aborts the fetch() call that retrieves pageContext from the server
 function abortPreviousNavigation(abortControllerNew: AbortController) {
-  // A navigation may call abortPreviousNavigation() twice
-  if (globalObject.abortController === abortControllerNew) return
+  // A rendering is committed only once
+  assert(globalObject.abortController !== abortControllerNew)
   // Old abortController
   globalObject.abortController?.abort()
   // New abortController
@@ -936,7 +926,6 @@ async function loadPageConfigsLazyClientSideAndExecHook<
   try {
     pageContextAddendum = await loadPageConfigsLazyClientSide(
       pageContext.pageId,
-      pageContext._pageFilesAll,
       pageContext._globalContext._pageConfigs,
       pageContext._globalContext._pageConfigGlobal,
     )

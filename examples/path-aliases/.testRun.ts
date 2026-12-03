@@ -2,10 +2,7 @@ import { autoRetry, page, test, expect, run, getServerUrl, fetchHtml } from '@br
 
 export { testRun }
 
-function testRun(
-  cmd: 'pnpm run dev' | 'pnpm run prod' | 'pnpm run prod:static',
-  { isOldDesign }: { isOldDesign?: true } = {},
-) {
+function testRun(cmd: 'pnpm run dev' | 'pnpm run prod' | 'pnpm run prod:static') {
   run(cmd)
 
   const isProd = cmd !== 'pnpm run dev'
@@ -20,11 +17,9 @@ function testRun(
     })
   })
 
-  if (!isOldDesign) {
-    test("CSS doesn't leak", async () => {
-      expect(await page.$eval('p', (e) => getComputedStyle(e).color)).toBe(`rgb(0, 0, 0)`)
-    })
-  }
+  test("CSS doesn't leak", async () => {
+    expect(await page.$eval('p', (e) => getComputedStyle(e).color)).toBe(`rgb(0, 0, 0)`)
+  })
 
   test('Layout.css loaded', async () => {
     expect(await page.$eval('a', (e) => getComputedStyle(e).color)).toBe(`rgb(0, 0, 255)`)
@@ -50,7 +45,7 @@ function testRun(
     }
   })
 
-  // This tests the `vike:extractAssets` plugin.
+  // This tests that the CSS imported by server-only code is included (see addServerAssets()).
   // (Retrieving the CSS from aliased import paths isn't trivial.)
   test('CSS loaded also for HTML-only pages', async () => {
     page.goto(`${getServerUrl()}/about`)

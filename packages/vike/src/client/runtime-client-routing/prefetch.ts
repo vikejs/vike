@@ -19,7 +19,7 @@ import { createPageContextClient, type PageContextCreatedClient } from './create
 import { route, type PageContextAfterRoute } from '../../shared-server-client/route/index.js'
 import { noRouteMatch } from '../../shared-server-client/route/noRouteMatch.js'
 import { type PageContextFromHooksServer, getPageContextFromHooksServer } from './getPageContextFromHooks.js'
-import type { PageContextConfig, PageFile } from '../../shared-server-client/getPageFiles.js'
+import type { PageContextConfig } from '../../shared-server-client/getPageFiles.js'
 import { getPageContextCurrent } from './getPageContextCurrent.js'
 import {
   PAGE_CONTEXT_MAX_AGE_DEFAULT,
@@ -76,13 +76,11 @@ function getPageContextPrefetched(
 
 async function prefetchAssets(pageContextLink: {
   pageId: string
-  _pageFilesAll: PageFile[]
   _globalContext: GlobalContextClientInternal
 }): Promise<void> {
   try {
     await loadPageConfigsLazyClientSide(
       pageContextLink.pageId,
-      pageContextLink._pageFilesAll,
       pageContextLink._globalContext._pageConfigs,
       pageContextLink._globalContext._pageConfigGlobal,
     )
@@ -277,7 +275,7 @@ async function prefetchOnEvent(linkTag: HTMLAnchorElement, event: 'hover' | 'vie
   const pageContextLink = await getPageContextLink(urlOfLink)
   if (!pageContextLink?.pageId) return
   assert(hasProp(pageContextLink, 'pageId', 'string')) // help TypeScript
-  if (!(await isClientSideRoutable(pageContextLink.pageId, pageContextLink))) return
+  if (!isClientSideRoutable(pageContextLink.pageId, pageContextLink)) return
 
   await Promise.all([
     (async () => {
@@ -303,7 +301,6 @@ function isExpired(found: PrefetchedPageContext) {
   return Date.now() - found.resultFetchedAt > found.resultMaxAge
 }
 
-// TO-DO/next-major-release: make it sync
 async function getPageContextLink(urlOfLink: string) {
   const pageContextLink = await createPageContextClient(urlOfLink)
   // https://vike.dev/pageContext#isPrefetch
@@ -316,7 +313,7 @@ async function getPageContextLink(urlOfLink: string) {
 
   let pageContextFromRoute: PageContextAfterRoute
   try {
-    pageContextFromRoute = await route(pageContextLink)
+    pageContextFromRoute = route(pageContextLink)
   } catch {
     // If a route() hook has a bug or `throw render()` / `throw redirect()`
     return null

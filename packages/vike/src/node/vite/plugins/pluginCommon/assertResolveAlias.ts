@@ -65,7 +65,6 @@ function assertResolveAlias(config: ResolvedConfig) {
 
       // Ensure path alias are distinguishable from npm package names, which is needed by:
       //  - resolveOptimizeDeps()
-      //  - extractAssets
       //  - in general: using un-distinguishable path aliases is asking for trouble
       if (!isPathAliasRecommendation(find)) {
         if (find.startsWith('@')) {

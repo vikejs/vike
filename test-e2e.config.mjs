@@ -154,12 +154,6 @@ but you've requested "2025-07-18". Falling back to "2025-07-12"...
       // [22:04:24.193][/test-dev.test.ts][npm run dev][stderr] 10:04:24 PM [vike][request(1)][Warning] getGlobalContextSync() shouldn't be used in development, see https://vike.dev/getGlobalContext
       "getGlobalContextSync() shouldn't be used in development",
 
-      // Required for test-deprecated-design/*
-      'Define Vike settings in +config.js instead of vite.config.js',
-
-      // Required for test-deprecated-design/*
-      'vite.createServer() is deprecated',
-
       // Error: [DocPress][Warning] prop `text` is deprecated
       'prop `text` is deprecated',
 
@@ -173,8 +167,6 @@ but you've requested "2025-07-18". Falling back to "2025-07-12"...
       // (node:4117) [DEP0180] DeprecationWarning: fs.Stats constructor is deprecated.
       'fs.Stats constructor is deprecated.',
 
-      'The glob option "as" has been deprecated in favour of "query"',
-
       // [vike][request(1)][Warning] The onBeforeRender() hook defined by /renderer/+onBeforeRender.js is slow: it's taking more than 4 seconds (https://vike.dev/hooksTimeout)
       "is slow: it's taking more than",
 
@@ -184,8 +176,6 @@ but you've requested "2025-07-18". Falling back to "2025-07-12"...
     //
     // TO-DO/eventually: move everything to the array above
     isViteCjsWarning() ||
-    isRenderErrorPageDeprecationWarning() ||
-    isSlowHookWarning() ||
     isServiceExit() ||
     isGetPageAssetsDeprecationWarning() ||
     isDocpressAssetWarning() ||
@@ -196,9 +186,6 @@ but you've requested "2025-07-18". Falling back to "2025-07-12"...
     isCloudflarePrewarmWarning() ||
     isTwitterEmbedsError() ||
     isGithubImageError() ||
-    isNodeExperimentalEsmLoader() ||
-    isNodeExperimentalLoader() ||
-    isNotV1Design() ||
     isVitePluginVercelWarning() ||
     isUniversalMiddlewareDeprecation()
   )
@@ -213,27 +200,6 @@ but you've requested "2025-07-18". Falling back to "2025-07-12"...
 
   function isViteCjsWarning() {
     return logSource === 'stderr' && logText.includes("The CJS build of Vite's Node API is deprecated")
-  }
-
-  function isRenderErrorPageDeprecationWarning() {
-    return (
-      logSource === 'stderr' &&
-      logText.includes('[Warning]') &&
-      logText.includes('throw RenderErrorPage()') &&
-      logText.includes(
-        'is deprecated and will be removed in the next major release. Use throw render() or throw redirect() instead',
-      )
-    )
-  }
-
-  // [vike@0.4.42][Warning] The onBeforeRender() hook of /pages/star-wars/index/index.page.server.ts is taking more than 4 seconds
-  function isSlowHookWarning() {
-    return (
-      logSource === 'stderr' &&
-      logText.includes('[Warning]') &&
-      logText.includes('hook') &&
-      logText.includes('is taking more than 4 seconds')
-    )
   }
 
   // These seems to come from esbuild
@@ -313,23 +279,6 @@ but you've requested "2025-07-18". Falling back to "2025-07-12"...
       logText.includes('https://github.com/') &&
       logText.includes('.png') &&
       logText.includes('the server responded with a status of 429')
-    )
-  }
-
-  function isNodeExperimentalEsmLoader() {
-    return (
-      logSource === 'stderr' && logText.includes('ExperimentalWarning: Custom ESM Loaders is an experimental feature')
-    )
-  }
-  function isNodeExperimentalLoader() {
-    return logSource === 'stderr' && logText.includes('ExperimentalWarning: `--experimental-loader` may be removed')
-  }
-  function isNotV1Design() {
-    return (
-      logSource === 'stderr' &&
-      logText.includes(
-        "You are using Vike's deprecated design. Update to the new V1 design, see https://vike.dev/migration/v1-design for how to migrate.",
-      )
     )
   }
 

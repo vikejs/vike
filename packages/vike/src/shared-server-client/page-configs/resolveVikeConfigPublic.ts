@@ -12,9 +12,6 @@ export type { From }
 export type { ExportsAll }
 export type { ConfigEntries }
 
-import { assertDefaultExports, forbiddenDefaultExports } from '../getPageFiles/assert_exports_old_design.js'
-import type { FileType } from '../getPageFiles/fileTypes.js'
-import type { PageFile } from '../getPageFiles/getPageFileObject.js'
 import type {
   ConfigValues,
   DefinedAtData,
@@ -26,13 +23,7 @@ import type {
 } from '../../types/PageConfig.js'
 import { type ConfigDefinedAtOptional, getConfigDefinedAtOptional, getDefinedAtString } from './getConfigDefinedAt.js'
 import { getConfigValueFilePathToShowToUser } from './helpers.js'
-import { assert, assertWarning, assertUsage } from '../../utils/assert.js'
-import { makeLast } from '../../utils/sorter.js'
-import { isScriptFile, isTemplateFile } from '../../utils/isScriptFile.js'
-import { objectDefineProperty } from '../../utils/objectDefineProperty.js'
-import { isBrowser } from '../../utils/isBrowser.js'
-import { isObject } from '../../utils/isObject.js'
-import pc from '@brillout/picocolors'
+import { assert } from '../../utils/assert.js'
 import type { ConfigResolved } from '../../types/Config/ConfigResolved.js'
 import type { Route } from '../../types/Config.js'
 
@@ -43,10 +34,6 @@ type ExportsAll = Record<
     exportValue: unknown
     exportSource: string
     filePath: string | null
-    /** @deprecated */
-    _fileType: FileType | null
-    /** @deprecated */
-    _isFromDefaultExport: boolean | null
     /** @deprecated */
     _filePath: string | null
   }[]
@@ -165,9 +152,6 @@ type PageContextConfig = {
    * https://vike.dev/exports
    */
   exportsAll: ExportsAll
-
-  /** @deprecated */
-  pageExports: Record<string, unknown>
 }
 
 type WithRoute =
@@ -206,7 +190,7 @@ function resolveGlobalConfigPublicPage(
 }
 
 type ConfigPublic = ReturnType<typeof getPublicCopy>
-function getPublicCopy(configInternal: ReturnType<typeof resolveConfigPublic_V1Design>) {
+function getPublicCopy(configInternal: ReturnType<typeof resolveConfigPublic>) {
   const configPublic = {
     config: configInternal.config,
     // TO-DO/soon/flat-pageContext: expose publicly?
@@ -221,107 +205,36 @@ function resolvePageConfigPublic({
   pageConfigValues,
 }: { pageConfigGlobalValues: ConfigValues; pageConfigValues: ConfigValues }) {
   const configValues = { ...pageConfigGlobalValues, ...pageConfigValues }
-  return resolveConfigPublic_V1Design({ configValues })
+  return resolveConfigPublic({ configValues })
 }
 
 function resolvePageContextConfig(
-  pageFiles: PageFile[], // V0.4 design
-  pageConfig: PageConfigRuntimeLoaded | null, // V1 design
+  pageConfig: PageConfigRuntimeLoaded,
   pageConfigGlobal: PageConfigGlobalRuntime,
 ): PageContextConfig {
-  const config: Record<string, unknown> = {}
-  const configEntries: ConfigEntries = {} // TO-DO/next-major-release: remove
-  const exportsAll: ExportsAll = {} // TO-DO/next-major-release: remove
-
-  // V0.4 design
-  // TO-DO/next-major-release: remove
-  pageFiles.forEach((pageFile) => {
-    const exportValues = getExportValues(pageFile)
-    exportValues.forEach(({ exportName, exportValue, isFromDefaultExport }) => {
-      assert(exportName !== 'default')
-      exportsAll[exportName] = exportsAll[exportName] ?? []
-      exportsAll[exportName]!.push({
-        exportValue,
-        exportSource: `${pageFile.filePath} > ${
-          isFromDefaultExport ? `\`export default { ${exportName} }\`` : `\`export { ${exportName} }\``
-        }`,
-        filePath: pageFile.filePath,
-        _filePath: pageFile.filePath, // TO-DO/next-major-release: remove
-        _fileType: pageFile.fileType,
-        _isFromDefaultExport: isFromDefaultExport,
-      })
-    })
+  const { config, configEntries, exportsAll, source, sources, from } = resolvePageConfigPublic({
+    pageConfigGlobalValues: pageConfigGlobal.configValues,
+    pageConfigValues: pageConfig.configValues,
   })
 
-  let source: Source
-  let sources: Sources
-  let from: From
-  if (pageConfig) {
-    const res = resolvePageConfigPublic({
-      pageConfigGlobalValues: pageConfigGlobal.configValues,
-      pageConfigValues: pageConfig.configValues,
-    })
-    source = res.source
-    sources = res.sources
-    from = res.from
-    Object.assign(config, res.config)
-    Object.assign(configEntries, res.configEntries)
-    Object.assign(exportsAll, res.exportsAll)
-  } else {
-    source = {}
-    sources = {}
-    from = {
-      configsStandard: {},
-      configsCumulative: {},
-      configsComputed: {},
-    }
-  }
-
-  const pageExports: Record<string, unknown> = {}
   const exports: Record<string, unknown> = {}
   Object.entries(exportsAll).forEach(([exportName, values]) => {
-    values.forEach(({ exportValue, _fileType, _isFromDefaultExport }) => {
+    values.forEach(({ exportValue }) => {
       exports[exportName] = exports[exportName] ?? exportValue
-
-      // Legacy pageContext.pageExports
-      if (_fileType === '.page' && !_isFromDefaultExport) {
-        if (!(exportName in pageExports)) {
-          pageExports[exportName] = exportValue
-        }
-      }
     })
   })
 
-  assert(!('default' in exports))
-  assert(!('default' in exportsAll))
-
   const pageContextAddendum = {
-    config: config as any as ConfigResolved,
+    config,
     from,
     source,
     sources,
 
     // TO-DO/soon/flat-pageContext: deprecate every prop below
-    configEntries,
+    configEntries, // TO-DO/next-major-release: remove
     exports,
-    exportsAll,
+    exportsAll, // TO-DO/next-major-release: remove
   }
-
-  // TO-DO/next-major-release: remove
-  objectDefineProperty(pageContextAddendum, 'pageExports', {
-    get: () => {
-      // We only show the warning in Node.js because when using Client Routing Vue integration uses `Object.assign(pageContextReactive, pageContext)` which will wrongully trigger the warning. There is no cross-browser way to catch whether the property accessor was initiated by an `Object.assign()` call.
-      if (!isBrowser()) {
-        assertWarning(false, 'pageContext.pageExports is outdated, use pageContext.exports instead', {
-          onlyOnce: true,
-          showStackTrace: true,
-        })
-      }
-      return pageExports
-    },
-    enumerable: false,
-    configurable: true,
-  })
 
   return pageContextAddendum
 }
@@ -342,7 +255,7 @@ function resolveGlobalConfigPublic<
 ) {
   // global
   const pageConfigGlobalValues = getConfigValues(pageConfigGlobal, true)
-  const globalConfigPublicBase_ = resolveConfigPublic_V1Design({ configValues: pageConfigGlobalValues })
+  const globalConfigPublicBase_ = resolveConfigPublic({ configValues: pageConfigGlobalValues })
   const globalConfigPublicBase = getPublicCopy(globalConfigPublicBase_)
 
   // pages
@@ -363,8 +276,7 @@ function resolveGlobalConfigPublic<
   }
 }
 
-// V1 design
-function resolveConfigPublic_V1Design(pageConfig: { configValues: ConfigValues }) {
+function resolveConfigPublic(pageConfig: { configValues: ConfigValues }) {
   const config: Record<string, unknown> = {}
   const configEntries: ConfigEntries = {}
   const exportsAll: ExportsAll = {}
@@ -401,8 +313,6 @@ function resolveConfigPublic_V1Design(pageConfig: { configValues: ConfigValues }
       exportSource: configDefinedAt,
       filePath: configValueFilePathToShowToUser,
       _filePath: configValueFilePathToShowToUser,
-      _fileType: null,
-      _isFromDefaultExport: null,
     })
   }
 
@@ -459,53 +369,4 @@ function resolveConfigPublic_V1Design(pageConfig: { configValues: ConfigValues }
     sources,
     from,
   }
-}
-
-// V0.4 design
-// TO-DO/next-major-release: remove
-function getExportValues(pageFile: PageFile) {
-  const { filePath, fileExports } = pageFile
-  assert(fileExports) // assume pageFile.loadFile() was called
-  assert(isScriptFile(filePath))
-
-  const exportValues: {
-    exportName: string
-    exportValue: unknown
-    isFromDefaultExport: boolean
-  }[] = []
-
-  Object.entries(fileExports)
-    .sort(makeLast(([exportName]) => exportName === 'default')) // `export { bla }` should override `export default { bla }`
-    .forEach(([exportName, exportValue]) => {
-      let isFromDefaultExport = exportName === 'default'
-
-      if (isFromDefaultExport) {
-        if (isTemplateFile(filePath)) {
-          exportName = 'Page'
-        } else {
-          assertUsage(isObject(exportValue), `The ${pc.cyan('export default')} of ${filePath} should be an object.`)
-          Object.entries(exportValue).forEach(([defaultExportName, defaultExportValue]) => {
-            assertDefaultExports(defaultExportName, filePath)
-            exportValues.push({
-              exportName: defaultExportName,
-              exportValue: defaultExportValue,
-              isFromDefaultExport,
-            })
-          })
-          return
-        }
-      }
-
-      exportValues.push({
-        exportName,
-        exportValue,
-        isFromDefaultExport,
-      })
-    })
-
-  exportValues.forEach(({ exportName, isFromDefaultExport }) => {
-    assert(!(isFromDefaultExport && forbiddenDefaultExports.includes(exportName)))
-  })
-
-  return exportValues
 }

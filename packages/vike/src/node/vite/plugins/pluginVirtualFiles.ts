@@ -3,7 +3,6 @@ export { pluginVirtualFiles }
 import type { Plugin, ResolvedConfig, HmrContext, ViteDevServer, ModuleGraph } from 'vite'
 import { normalizePath } from 'vite'
 import { generateVirtualFilePageEntry } from './pluginVirtualFiles/generateVirtualFilePageEntry.js'
-import { generateVirtualFileGlobalEntryWithOldDesign } from './pluginVirtualFiles/generateVirtualFileGlobalEntryWithOldDesign.js'
 import { generateVirtualFileGlobalEntry } from './pluginVirtualFiles/generateVirtualFileGlobalEntry.js'
 import { escapeRegex } from '../../../utils/escapeRegex.js'
 import { isScriptFile } from '../../../utils/isScriptFile.js'
@@ -17,8 +16,9 @@ import {
 import { assert } from '../../../utils/assert.js'
 import { assertPosixPath } from '../../../utils/path.js'
 import { parseVirtualFileId } from '../../../shared-server-node/virtualFileId.js'
-import { reloadVikeConfig, isV1Design, getVikeConfigInternalOptional } from '../shared/resolveVikeConfigInternal.js'
+import { reloadVikeConfig, getVikeConfigInternalOptional } from '../shared/resolveVikeConfigInternal.js'
 import { isEnvironmentBuiltIn } from '../../../shared-server-node/vike-environments.js'
+import { isViteServerSide_extraSafe } from '../shared/isViteServerSide.js'
 import pc from '@brillout/picocolors'
 import { logConfigInfo } from '../shared/loggerDev.js'
 import { getFilePathToShowToUserModule } from '../shared/getFilePath.js'
@@ -46,8 +46,6 @@ function pluginVirtualFiles(): Plugin[] {
       configResolved: {
         async handler(config_) {
           config = config_
-          // TO-DO/next-major-release: remove
-          if (!isV1Design()) config.experimental.importGlobRestoreExtension = true
         },
       },
       resolveId: {
@@ -85,16 +83,12 @@ function pluginVirtualFiles(): Plugin[] {
               return code
             }
             if (idParsed.type === 'global-entry') {
-              if (!isEnvironmentBuiltIn(idParsed.environmentName)) {
-                return generateVirtualFileGlobalEntry({ environmentName: idParsed.environmentName, isDev }, id)
+              const { environmentName, isClientRouting } = idParsed
+              if (isEnvironmentBuiltIn(environmentName)) {
+                const isForClientSide = environmentName === 'client'
+                assert(isForClientSide === !isViteServerSide_extraSafe(config, this.environment, options))
               }
-              const code = await generateVirtualFileGlobalEntryWithOldDesign(
-                id,
-                options,
-                config,
-                this.environment,
-                isDev,
-              )
+              const code = await generateVirtualFileGlobalEntry({ environmentName, isClientRouting, isDev }, id)
               return code
             }
           }

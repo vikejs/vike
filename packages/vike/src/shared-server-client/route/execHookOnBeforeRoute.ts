@@ -15,16 +15,15 @@ import { execHookSingleSync, type PageContextExecHook } from '../hooks/execHook.
 import { getPageContextPublicShared } from '../getPageContextPublicShared.js'
 import type { GlobalContextInternal } from '../createGlobalContextShared.js'
 
-async function execHookOnBeforeRoute(
+function execHookOnBeforeRoute(
   pageContext: PageContextBeforeRoute,
-): Promise<
+):
   | null
   | ({ _routingProvidedByOnBeforeRouteHook: true } & PageContextAfterRoute)
-  | { _routingProvidedByOnBeforeRouteHook: false }
-> {
+  | { _routingProvidedByOnBeforeRouteHook: false } {
   const pageContextFromOnBeforeRouteHook = {}
   if (!pageContext._globalContext._onBeforeRouteHook) return null
-  const pageContextFromHook = await getPageContextFromHook(pageContext._globalContext._onBeforeRouteHook, pageContext)
+  const pageContextFromHook = getPageContextFromHook(pageContext._globalContext._onBeforeRouteHook, pageContext)
   if (pageContextFromHook) {
     objectAssign(pageContextFromOnBeforeRouteHook, pageContextFromHook)
     if (
@@ -49,27 +48,29 @@ async function execHookOnBeforeRoute(
   return pageContextFromOnBeforeRouteHook
 }
 
-async function getPageContextFromHook(
+function getPageContextFromHook(
   onBeforeRouteHook: HookInternal,
   pageContext: PageContextExecHook & {
     urlOriginal: string
     _globalContext: GlobalContextInternal
   },
-): Promise<null | {
+): null | {
   urlOriginal?: string
   urlLogical?: string
   pageId?: string | null
   routeParams?: Record<string, string>
-}> {
-  let { hookReturn } = execHookSingleSync(
+} {
+  const { hookReturn } = execHookSingleSync(
     onBeforeRouteHook,
     pageContext._globalContext,
     pageContext,
     getPageContextPublicShared,
   )
-  assertSyncRouting(hookReturn, `The onBeforeRoute() hook ${onBeforeRouteHook.hookFilePath}`)
-  // TO-DO/next-major-release: make execHookOnBeforeRoute() and route() sync
-  hookReturn = await hookReturn
+  assertSyncRouting(
+    hookReturn,
+    `The onBeforeRoute() hook ${onBeforeRouteHook.hookFilePath}`,
+    'https://vike.dev/onBeforeRoute#async',
+  )
 
   const errPrefix = `The onBeforeRoute() hook defined by ${onBeforeRouteHook.hookFilePath}`
 
