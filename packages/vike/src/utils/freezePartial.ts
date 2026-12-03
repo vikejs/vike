@@ -4,6 +4,7 @@ export { freezePartial }
 
 import pc from '@brillout/picocolors'
 import { assertIsNotBrowser } from './assertIsNotBrowser.js'
+import { hasOwnProperty } from './hasOwnProperty.js'
 assertIsNotBrowser()
 
 function freezePartial(obj: Record<string, unknown>, allowList: Record<string, (val: unknown) => boolean>) {
@@ -13,7 +14,7 @@ function freezePartial(obj: Record<string, unknown>, allowList: Record<string, (
         return val
       },
       set(newVal: unknown) {
-        if (key in allowList) {
+        if (hasOwnProperty(allowList, key)) {
           const isAllowed = allowList[key]!(newVal)
           if (isAllowed) {
             val = newVal
