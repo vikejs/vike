@@ -78,9 +78,9 @@ Asynchronous `+onBeforeRoute` hooks are forbidden.
 export async function onBeforeRoute() { /* ... */ }
 ```
 
-Routing is synchronous: Vike starts a client-side navigation as soon as the user clicks on a link.
+Routing is synchronous, see TODO/ai link to route-function page about forbidden async
 
-If you need to fetch data, use an async <Link href="/guard"><code>guard()</code></Link>, <Link href="/data"><code>data()</code></Link>, or <Link href="/onBeforeRender"><code>onBeforeRender()</code></Link> hook instead.
+For async operations, use an async <Link href="/guard"><code>guard()</code></Link>, <Link href="/data"><code>data()</code></Link>, or <Link href="/onBeforeRender"><code>onBeforeRender()</code></Link> hook instead.
 
 
 ## See also
