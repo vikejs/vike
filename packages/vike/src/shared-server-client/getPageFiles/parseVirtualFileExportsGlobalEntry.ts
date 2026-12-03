@@ -2,6 +2,8 @@ export { parseVirtualFileExportsGlobalEntry }
 export { parseGlobalEntryPageConfigs }
 export type { EnvironmentEntry }
 
+// TO-DO/next-major-release: remove all assertions.
+
 import { assert } from '../../utils/assert.js'
 import { hasProp } from '../../utils/hasProp.js'
 import { isArray } from '../../utils/isArray.js'
