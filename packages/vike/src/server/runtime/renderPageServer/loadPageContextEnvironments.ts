@@ -43,7 +43,7 @@ function getPageContextEnvView(pageContext: object, pageContextConfig: PageConte
   // TO-DO/soon/flat-pageContext make this clean using same mechanism as [Flat `pageContext`](https://github.com/vikejs/vike/issues/1268)
   return new Proxy(pageContext, {
     get(target, prop) {
-      if (prop === 'Page') return pageContextConfig.exports.Page
+      if (prop === 'Page') return pageContextConfig.config.Page
       if (prop in pageContextConfig) return pageContextConfig[prop as keyof PageContextConfig]
       return Reflect.get(target, prop)
     },

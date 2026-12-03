@@ -84,7 +84,7 @@ async function resolvePageContext(pageContext: PageContextAfterPageEntryLoaded) 
   objectAssign(pageContext, await resolvePageContextCspNone(pageContext))
 
   objectAssign(pageContext, {
-    Page: pageContext.exports.Page,
+    Page: pageContext.config.Page,
     _isHtmlOnly: isHtmlOnly,
     _passToClient: passToClient,
   })
