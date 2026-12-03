@@ -139,9 +139,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
   } = renderArgs
   let { scrollTarget } = renderArgs
 
-  // We await the globalContext before incrementing `renderCounter`
-  // - So that a rendering never starts while another one is routing: the rendering that is routing would be outdated when it calls commitRendering()
-  //   - renderPageClient() can be called by a routing hook, e.g. onBeforeRoute() calling navigate()
+  // We `await` before incrementing `renderCounter`
+  // - So that a rendering never starts while another one is routing (to avoid concurrency issues when the next rendering is cancelled)
   // - NOT-REALLY-ASYNC: it's only async in development
   await getGlobalContextClientInternal()
 
@@ -188,13 +187,12 @@ async function renderPageClient(renderArgs: RenderArgs) {
     const onError = async (err: unknown) => {
       await onErrorHandler({ err })
     }
-    // An error thrown during routing, i.e. before the commitRendering() call below
     const onErrorRouting = async (err: unknown) => {
-      await commitRendering(abortController, abortIfOutdated)
+      await commitRendering(abortController, abortIfOutdated) // The error is thrown before the commitRendering() call below
       await onError(err)
     }
 
-    // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
+    // NOT-REALLY-ASYNC: the async part was already awaited via the `await getGlobalContextClientInternal()` call above
     const pageContext = await getPageContextBegin(false, pageContextBeginArgs)
     if (abortIfOutdated()) return // Can be called before commitRendering() since `throw abort()` can only be called during routing
 
@@ -798,7 +796,6 @@ function getRenderCount(): number {
 // - Both `throw abort()` and `doNotReRenderIfSamePage` apply at the routing phase
 // - However, the current rendering can be superseded by a new rendering (i.e. `if (abortIfOutdated()) return`) even after the routing phase
 async function commitRendering(abortController: AbortController, abortIfOutdated: () => boolean) {
-  // An outdated rendering must not commit, otherwise it aborts the newer rendering that superseded it
   assert(!abortIfOutdated())
 
   // Fire `pageContext.abortSignal` of the previous page
