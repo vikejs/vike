@@ -359,7 +359,7 @@ async function callOnBeforePrerenderStartHooks(
         const { hookName, hookFilePath } = hook
 
         const prerenderResult = await execHookSingleWithoutPageContext(hook, globalContext, () => hook.hookFn())
-        const result = normalizeOnPrerenderHookResult(prerenderResult, hookFilePath, hookName)
+        const result = normalizeOnPrerenderHookResult(prerenderResult, hookFilePath)
 
         // Handle result
         await Promise.all(
@@ -572,7 +572,7 @@ function assertRouteMatch(
       )} that ${noRouteMatch}. Make sure that the URLs returned by ${hookName}() always match the route of a page.`,
     )
   } else {
-    // `prerenderHookFile` is `null` when the URL was deduced by the Filesystem Routing. The `onBeforeRoute()` can override Filesystem Routing; it is therefore expected that the deduced URL may not match any page.
+    // `hookFilePath` is `undefined` when the URL was deduced by the Filesystem Routing. The `onBeforeRoute()` can override Filesystem Routing; it is therefore expected that the deduced URL may not match any page.
     assert(pageContextFromRoute._routingProvidedByOnBeforeRouteHook)
     // Abort since the URL doesn't correspond to any page
     return
@@ -769,10 +769,9 @@ async function warnMissingPages(
     .filter((pageId) => !doNotPrerenderList.find((p) => p.pageId === pageId))
     .filter((pageId) => !isErrorPage(pageId, globalContext._pageConfigs))
     .forEach((pageId) => {
-      const pageAt = pageId
       assertWarning(
         partial,
-        `Cannot pre-render page ${pageAt} because it has a non-static route, while there isn't any ${hookName}() hook returning an URL matching the page's route. You must use a ${hookName}() hook (https://vike.dev/${hookName}) for providing the list of URLs to be pre-rendered for that page. If you want to skip pre-rendering that page, you can remove this warning by setting +prerender to false at ${pageAt} (https://vike.dev/pre-rendering#partial) or by setting +prerender.partial to true (https://vike.dev/prerender#partial).`,
+        `Cannot pre-render page ${pageId} because it has a non-static route, while there isn't any ${hookName}() hook returning an URL matching the page's route. You must use a ${hookName}() hook (https://vike.dev/${hookName}) for providing the list of URLs to be pre-rendered for that page. If you want to skip pre-rendering that page, you can remove this warning by setting +prerender to false at ${pageId} (https://vike.dev/pre-rendering#partial) or by setting +prerender.partial to true (https://vike.dev/prerender#partial).`,
         { onlyOnce: true },
       )
     })
@@ -884,9 +883,9 @@ function getContentFileUrl(pageContext: PageContextPrerendered): string {
 
 function normalizeOnPrerenderHookResult(
   prerenderResult: unknown,
-  prerenderHookFile: string,
-  hookName: 'onBeforePrerenderStart',
+  hookFilePath: string,
 ): { url: string; pageContext: null | Record<string, unknown> }[] {
+  const hookName = 'onBeforePrerenderStart'
   if (isArray(prerenderResult)) {
     return prerenderResult.map(normalize)
   } else {
@@ -898,7 +897,7 @@ function normalizeOnPrerenderHookResult(
       prerenderElement = { url: prerenderElement, pageContext: null }
     }
 
-    const errMsg1 = `The ${hookName}() hook defined by ${prerenderHookFile} returned` as const
+    const errMsg1 = `The ${hookName}() hook defined by ${hookFilePath} returned` as const
     const errMsg2 = `${errMsg1} an invalid value` as const
     const errHint = `Make sure your ${hookName}() hook returns an object ${pc.cyan(
       '{ url, pageContext }',
