@@ -16,7 +16,6 @@ import { changeEnumerable } from '../../utils/changeEnumerable.js'
 import { escapeHtml } from '../../utils/escapeHtml.js'
 import { hasProp } from '../../utils/hasProp.js'
 import { isArray } from '../../utils/isArray.js'
-import { isCallable } from '../../utils/isCallable.js'
 import { isObjectWithKeys } from '../../utils/isObjectWithKeys.js'
 import { isPlainObject } from '../../utils/isPlainObject.js'
 import { isPropertyGetter } from '../../utils/isPropertyGetter.js'
@@ -585,37 +584,13 @@ async function callOnPrerenderStartHook(
   globalContext: GlobalContextServerInternal,
   concurrencyLimit: PLimit,
 ) {
-  let onPrerenderStartHook:
-    | undefined
-    | {
-        hookFn: unknown
-        hookFilePath: string
-        hookName: 'onPrerenderStart'
-        hookTimeout: HookTimeout
-      }
-
-  {
-    const hookName = 'onPrerenderStart'
-    const hook = getHookFromPageConfigGlobal(globalContext._pageConfigGlobal, hookName)
-    if (hook) {
-      assert(hook.hookName === 'onPrerenderStart')
-      onPrerenderStartHook = {
-        ...hook,
-        // Make TypeScript happy
-        hookName,
-      }
-    }
-  }
-
-  if (!onPrerenderStartHook) {
-    return
-  }
-
-  const msgPrefix =
-    `The ${onPrerenderStartHook.hookName}() hook defined by ${onPrerenderStartHook.hookFilePath}` as const
-
-  const { hookFn, hookFilePath, hookName } = onPrerenderStartHook
-  assertUsage(isCallable(hookFn), `${msgPrefix} should be a function.`)
+  const hookName = 'onPrerenderStart'
+  const onPrerenderStartHook = getHookFromPageConfigGlobal(globalContext._pageConfigGlobal, hookName)
+  if (!onPrerenderStartHook) return
+  const { hookFilePath } = onPrerenderStartHook
+  // The hook is called with prerenderContext, not with pageContext
+  const hookFn: Function = onPrerenderStartHook.hookFn
+  const msgPrefix = `The ${hookName}() hook defined by ${hookFilePath}` as const
 
   prerenderContext.pageContexts.forEach((pageContext) => {
     Object.defineProperty(pageContext, 'url', {
