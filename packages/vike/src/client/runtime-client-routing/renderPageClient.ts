@@ -258,8 +258,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
         const isSamePage =
           pageContextFromRoute.pageId &&
-          previousPageContext?.pageId &&
-          pageContextFromRoute.pageId === previousPageContext.pageId
+          globalObject.previousPageContext?.pageId &&
+          pageContextFromRoute.pageId === globalObject.previousPageContext.pageId
         if (doNotReRenderIfSamePage && isSamePage) {
           // Skip's Vike's rendering; let the user handle the navigation
           return
