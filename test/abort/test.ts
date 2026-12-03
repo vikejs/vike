@@ -489,34 +489,14 @@ function testRun(
         { timeout: 5000 },
       )
 
-    // Holds the error page's pageContext.json request until releaseErrorPage()
-    const holdErrorPage = async () => {
-      const isErrorPageRequest = (u: URL) => u.pathname.endsWith('.pageContext.json')
-      let release!: () => void
-      const errorPageReleased = new Promise<void>((resolve) => (release = resolve))
-      let setHeld!: () => void
-      const errorPageHeld = new Promise<void>((resolve) => (setHeld = resolve))
-      await page.route(isErrorPageRequest, async (route) => {
-        setHeld()
-        await errorPageReleased
-        await route.continue()
-      })
-      return {
-        errorPageHeld,
-        async releaseErrorPage() {
-          release()
-          await expectErrorPage()
-          await page.unroute(isErrorPageRequest)
-        },
-      }
-    }
+    const holdErrorPage = () => holdRequest((url) => url.pathname.endsWith('.pageContext.json'))
 
     test('handleErrorExternal() - the error page shows when `throw abort()` cancels the navigation that superseded it', async () => {
       await page.goto(url)
       await hydrationDone()
-      const { errorPageHeld, releaseErrorPage } = await holdErrorPage()
+      const errorPage = await holdErrorPage()
       await page.click('#throw') // React unmounts the page
-      await errorPageHeld
+      await errorPage.held
       await page.evaluate(() => {
         ;(window as any).hasUnsavedChanges = true
         // A link outside of the React root
@@ -529,7 +509,8 @@ function testRun(
       const dialog = answerConfirm(false)
       await page.click('#outside-link')
       await dialog
-      await releaseErrorPage()
+      errorPage.release()
+      await expectErrorPage()
       await page.evaluate(() => ((window as any).hasUnsavedChanges = false))
       await expectUrl('/throw-after-render')
       await expectErrThrown()
@@ -539,12 +520,13 @@ function testRun(
       await page.goto(url)
       await hydrationDone()
       await page.evaluate(() => window.history.pushState(null, '', '/throw-after-render?tab=2'))
-      const { errorPageHeld, releaseErrorPage } = await holdErrorPage()
+      const errorPage = await holdErrorPage()
       await page.click('#throw') // React unmounts the page
-      await errorPageHeld
+      await errorPage.held
       await page.goBack()
       await expectUrl('/throw-after-render')
-      await releaseErrorPage()
+      errorPage.release()
+      await expectErrorPage()
       await expectErrThrown()
     })
 
