@@ -79,7 +79,7 @@ function getPrefetchSettings(pageContext: PageContextConfig, linkTag: null | HTM
       if (attr !== null) {
         if (attr === 'false') prefetchSetting.staticAssets = false
         // No validation in order to save client-side KBs
-        prefetchSetting.staticAssets = attr as 'hover' | 'viewport'
+        else prefetchSetting.staticAssets = attr as 'hover' | 'viewport'
       }
     }
     {
