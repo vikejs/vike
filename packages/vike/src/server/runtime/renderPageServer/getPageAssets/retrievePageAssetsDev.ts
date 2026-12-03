@@ -43,7 +43,7 @@ async function getAssetUrls(clientDependencies: ClientDependency[], viteDevServe
       const [_, graphId] = await moduleGraph.resolveUrl(id)
       assert(graphId, { id })
       const mod = moduleGraph.getModuleById(graphId)
-      // The module graph can miss the module on the very first render: https://github.com/vikejs/vike/issues/391
+      // The module graph doesn't contain client-side modules (e.g. `virtual:vike:page-entry:client:/pages/index`) until the browser requests them, e.g. upon the very first render: https://github.com/vikejs/vike/issues/391
       if (!mod) return
       collectCss(mod, assetUrls, new Set())
     }),
