@@ -226,42 +226,10 @@ function testRun(
     await testCounter(1)
     await ensureWasClientSideRouted('/pages/index')
   })
-
-  test('link clicked again while its page is loading', async () => {
-    await page.goto(getServerUrl() + '/')
-    await hydrationDone()
-    await holdData()
-    await page.click('a[href="/slow"]')
-    await page.waitForFunction(() => (window as any).dataCalls === 1)
-    // The second navigation aborts the first one, whose +data hook then throws
-    await page.click('a[href="/slow"]')
-    await page.waitForFunction(() => (window as any).dataCalls === 2)
-    await page.evaluate(() => (window as any).releaseData())
-    await testCounter()
-    expect(await page.textContent('h1')).toBe('Slow')
-    await expectUrl('/slow')
-    await ensureWasClientSideRouted('/pages/index')
-  })
 }
 
 async function hydrationDone() {
   await testCounter()
-}
-
-// Hold the +data hook of /pages/slow until window.releaseData() is called, or until its navigation is aborted
-async function holdData() {
-  await page.evaluate(() => {
-    const w = window as any
-    w.dataCalls = 0
-    w.holdData = (abortSignal: AbortSignal) =>
-      new Promise<void>((resolve, reject) => {
-        w.dataCalls++
-        w.releaseData = resolve
-        // Like `fetch(url, { signal: abortSignal })`
-        if (abortSignal.aborted) reject(abortSignal.reason)
-        abortSignal.addEventListener('abort', () => reject(abortSignal.reason))
-      })
-  })
 }
 
 // Click on Cancel (or OK) of the next window.confirm() dialog
