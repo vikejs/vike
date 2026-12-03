@@ -443,30 +443,6 @@ function testRun(
       })
     })
 
-    test('handleErrorExternal() - a navigation goes on when the page it replaces throws once a navigation it superseded returned', async () => {
-      await page.goto(url)
-      await hydrationDone()
-      await page.evaluate(() => {
-        ;(window as any).transitionHeld = () => new Promise((resolve) => ((window as any).releaseTransition = resolve))
-      })
-      await page.click('a[href="/about"]')
-      await page.waitForFunction(() => (window as any).releaseTransition) // The navigation to /about is committed
-      await page.evaluate(() => {
-        ;(window as any).routingHeld = () => new Promise((resolve) => ((window as any).releaseRouting = resolve))
-      })
-      await page.click('a[href="/"]')
-      await page.waitForFunction(() => (window as any).releaseRouting) // The navigation to / isn't committed yet
-      await page.evaluate(() => (window as any).releaseTransition()) // The navigation to /about returns, superseded
-      await page.click('#throw')
-      await expectErrThrown()
-      await page.evaluate(() => (window as any).releaseRouting())
-      await autoRetry(async () => {
-        expect(await page.textContent('h1')).toBe('Welcome')
-      })
-      await expectUrl('/')
-      expectLog('asynchronous routing is deprecated', { filter: (log) => log.logSource === 'Browser Warning' })
-    })
-
     test('handleErrorExternal() - the error page shows when the page that React unmounts throws', async () => {
       await page.goto(url + '?throw-on-unmount') // The page throws once React unmounts it
       await hydrationDone()
@@ -531,37 +507,37 @@ function testRun(
       await expectErrThrown()
     })
 
-    test('handleErrorExternal() - the error page shows when `throw abort()` cancels the navigation that superseded it during hydration', async () => {
-      await holdHydration()
+    test('handleErrorExternal() - a value handed over during hydration is logged when a navigation supersedes it and `throw abort()` cancels that navigation', async () => {
+      const hydration = await holdHydration()
       await page.goto(url + '?hand-over-during-hydration')
-      await page.waitForFunction(() => (window as any).releaseRouting && (window as any).handOver)
+      await hydration.held
+      await page.waitForFunction(() => (window as any).handOver)
       await page.evaluate(() => {
         ;(window as any).handOver()
         ;(window as any).hasUnsavedChanges = true
       })
       await page.click('a[href="/"]')
       const dialog = answerConfirm(false)
-      await page.evaluate(() => (window as any).releaseRouting())
+      hydration.release()
       await dialog
-      await expectErrorPage()
       await page.evaluate(() => ((window as any).hasUnsavedChanges = false))
       await expectUrl('/throw-after-render?hand-over-during-hydration')
       await expectErrThrown()
-      expectLog('asynchronous routing is deprecated', { filter: (log) => log.logSource === 'Browser Warning' })
+      expect(await page.textContent('h1')).toBe('Throw after render')
     })
 
     test('handleErrorExternal() - a navigation supersedes a `throw redirect()` handed over before it during hydration', async () => {
-      await holdHydration()
+      const hydration = await holdHydration()
       await page.goto(url + '?hand-over-during-hydration')
-      await page.waitForFunction(() => (window as any).releaseRouting && (window as any).handOverRedirect)
+      await hydration.held
+      await page.waitForFunction(() => (window as any).handOverRedirect)
       await page.evaluate(() => {
         ;(window as any).handOverRedirect()
       })
       await page.click('a[href="/"]')
-      await page.evaluate(() => (window as any).releaseRouting())
+      hydration.release()
       await expectRenderingFinished('/')
       await expectUrl('/')
-      expectLog('asynchronous routing is deprecated', { filter: (log) => log.logSource === 'Browser Warning' })
     })
 
     if (isMakingPageContextJsonRequest) {
@@ -769,15 +745,13 @@ async function holdRequest(match: (url: URL) => boolean) {
   return { held, release }
 }
 
-// Holds the hydration, not the navigations after it
-async function holdHydration() {
-  await page.addInitScript(() => {
-    if (location.search !== '?hand-over-during-hydration') return
-    ;(window as any).routingHeld = () => {
-      delete (window as any).routingHeld
-      return new Promise((resolve) => ((window as any).releaseRouting = resolve))
-    }
-  })
+// Holds the hydration, by holding the code of /throw-after-render that it loads (its +client.ts is already loaded)
+function holdHydration() {
+  return holdRequest(
+    (url) =>
+      /\/pages_throw-after-render\.[^/]+\.js$/.test(url.pathname) || // Production
+      url.pathname === '/pages/throw-after-render/+Page.tsx', // Development
+  )
 }
 
 async function holdAboutData() {
