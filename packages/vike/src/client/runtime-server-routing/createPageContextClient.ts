@@ -13,7 +13,6 @@ async function createPageContextClient() {
   const globalContext = await getGlobalContextClientInternal()
   objectAssign(pageContext, {
     _globalContext: globalContext,
-    _pageFilesAll: globalContext._pageFilesAll, // TO-DO/next-major-release: remove
   })
 
   // Sets pageContext.config to global configs

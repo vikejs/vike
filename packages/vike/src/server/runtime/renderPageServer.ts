@@ -254,10 +254,7 @@ async function renderPageServerEntryRecursive(
   } else {
     objectAssign(pageContextNominalPageBegin, { is404: true, isErrorPage: true })
     log404(pageContextNominalPageBegin)
-    const errorPageId = getErrorPageId(
-      pageContextNominalPageBegin._globalContext._pageFilesAll,
-      pageContextNominalPageBegin._globalContext._pageConfigs,
-    )
+    const errorPageId = getErrorPageId(pageContextNominalPageBegin._globalContext._pageConfigs)
     if (!errorPageId) {
       assert(hasProp(pageContextNominalPageBegin, 'pageId', 'null')) // Help TS
       return handleErrorWithoutErrorPage(pageContextNominalPageBegin)
@@ -327,7 +324,7 @@ async function renderPageServerEntryRecursive_onError(
   }
 
   {
-    const errorPageId = getErrorPageId(globalContext._pageFilesAll, globalContext._pageConfigs)
+    const errorPageId = getErrorPageId(globalContext._pageConfigs)
     if (!errorPageId) {
       objectAssign(pageContextErrorPageInit, { pageId: null })
       return handleErrorWithoutErrorPage(pageContextErrorPageInit)
@@ -379,7 +376,7 @@ async function getPageContextJsonOfErrorPage(
     pageContextBegin._isPageContextJsonRequest?.errorPageInfo
   if (!errorPageInfo) return null
 
-  const errorPageId = getErrorPageId(globalContext._pageFilesAll, globalContext._pageConfigs)
+  const errorPageId = getErrorPageId(globalContext._pageConfigs)
   if (
     // E.g. a tab running the bundle of an older deployment that had an error page, or a newer bundle reaching a server that isn't updated yet during a rolling deploy
     !errorPageId
@@ -636,7 +633,7 @@ async function handleAbort(
   pageContextErrorPageInit: Omit<PageContext_loadPageConfigsLazyServerSide, 'pageId'>,
   globalContext: GlobalContextServerInternal,
 ) {
-  if (pageContextNominalPageBegin.pageId === getErrorPageId(globalContext._pageFilesAll, globalContext._pageConfigs)) {
+  if (pageContextNominalPageBegin.pageId === getErrorPageId(globalContext._pageConfigs)) {
     logWrongUsageAbortedErrorPage(errAbort, pageContextNominalPageBegin)
     return { pageContextReturn: getPageContextHttpErrorFallback(errAbort, pageContextBegin) }
   }
@@ -676,7 +673,7 @@ async function handleAbort(
     const pageContext = forkPageContextBegin()
     let pageContextJson: string | ReadableStream<Uint8Array>
     if (pageContextAbort.abortStatusCode) {
-      const errorPageId = getErrorPageId(globalContext._pageFilesAll, globalContext._pageConfigs)
+      const errorPageId = getErrorPageId(globalContext._pageConfigs)
       const abortCall = pageContextAbort._abortCall
       assert(abortCall)
       assertUsage(

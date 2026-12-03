@@ -1,0 +1,22 @@
+import { Link } from '@brillout/docpress'
+
+Guide for migrating from `0.4.x` to `0.5.x`.
+
+Breaking changes:
+
+ 1. <Link href="#1-old-design">The old design (`.page.js` files) is removed</Link>.
+
+> 👉 The vast majority of users (`>99%`) don't need to do anything: you're most likely already using the `+` files design (not the [old `vite-plugin-ssr` design](https://vite-plugin-ssr.com/.page.js) that didn't have any `+` file).
+
+
+## 1. Old design
+
+Vike's old design (`.page.js`, `.page.client.js`, `.page.server.js`, and `.page.route.js` files) is removed.
+
+If you're still using it, then migrate to the V1 design (`+` files) before updating to `0.5`, see <Link href="/migration/v1-design" />.
+
+
+## See also
+
+- <Link href="/migration/v1-design" />
+- <Link href="/migration" />

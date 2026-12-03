@@ -1642,10 +1642,6 @@ function deprecated() {
         url: '/.page.route.js',
       },
       {
-        title: '`_default.page.route.js`',
-        url: '/_default.page.route.js',
-      },
-      {
         title: '`vike-server`',
         url: '/vike-server',
       },
@@ -1671,6 +1667,10 @@ function migrations() {
       {
         title: 'Migration `0.4.23`',
         url: '/migration/0.4.23',
+      },
+      {
+        title: 'Migration `0.5`',
+        url: '/migration/0.5',
       },
       {
         title: 'Migration `0.4`',

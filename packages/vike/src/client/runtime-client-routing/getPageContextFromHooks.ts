@@ -19,8 +19,7 @@ import {
 } from '../../utils/fullPageLoad.js'
 import { getPageContextSerializedInHtml } from '../shared/getJsonSerializedInHtml.js'
 import { readPageContextJson } from './streamedValues.js'
-import type { PageContextConfig, PageFile } from '../../shared-server-client/getPageFiles.js'
-import { analyzePageServerSide } from '../../shared-server-client/getPageFiles/analyzePageServerSide.js'
+import type { PageContextConfig } from '../../shared-server-client/getPageFiles.js'
 import { removeBuiltInOverrides } from './getPageContext/removeBuiltInOverrides.js'
 import { type ErrorPageInfo, getPageContextRequestUrl } from '../../shared-server-client/getPageContextRequestUrl.js'
 import { getPageConfig } from '../../shared-server-client/page-configs/helpers.js'
@@ -99,7 +98,7 @@ async function getPageContextFromHooksServer(
   // We do it before executing any client-side hook, because it contains pageContextInit which may be needed for guard() / data() / onBeforeRender(), for example pageContextInit.user is crucial for guard()
   if (
     // true if pageContextInit has some client data or at least one of the data() and onBeforeRender() hooks is server-side only:
-    await hasPageContextServer(pageContext)
+    hasPageContextServer(pageContext)
   ) {
     const res = await fetchPageContextFromServer(pageContext)
     if (res.isPageContextJson404) return res
@@ -201,20 +200,10 @@ function setPageContextInitIsPassedToClient(pageContext: Record<string, unknown>
   }
 }
 
-// TO-DO/next-major-release: make it sync
-async function hasPageContextServer(pageContext: {
+function hasPageContextServer(pageContext: {
   pageId: string
   _globalContext: GlobalContextClientInternal
-  _pageFilesAll: PageFile[]
-}): Promise<boolean> {
-  if (isOldDesign(pageContext)) {
-    const { hasOnBeforeRenderServerSideOnlyHook } = await analyzePageServerSide(
-      pageContext._pageFilesAll,
-      pageContext.pageId,
-    )
-    // data() hooks didn't exist in the V0.4 design
-    return hasOnBeforeRenderServerSideOnlyHook
-  }
+}): boolean {
   return !!globalObject.pageContextInitIsPassedToClient || hasServerOnlyHook(pageContext)
 }
 
@@ -222,7 +211,6 @@ function hasServerOnlyHook(pageContext: {
   pageId: string
   _globalContext: GlobalContextClientInternal
 }) {
-  if (isOldDesign(pageContext)) return false
   const pageConfig = getPageConfig(pageContext.pageId, pageContext._globalContext._pageConfigs)
   const val = getConfigValueRuntime(pageConfig, `hasServerOnlyHook`)?.value
   assert(val === true || val === false)
@@ -246,10 +234,6 @@ function getHookEnv(
     _globalContext: GlobalContextClientInternal
   },
 ) {
-  if (isOldDesign(pageContext)) {
-    // Client-only onBeforeRender(), data(), or guard() hooks were never supported for the V0.4 design
-    return { client: false, server: true }
-  }
   const pageConfig = getPageConfig(pageContext.pageId, pageContext._globalContext._pageConfigs)
   // No runtime validation to save client-side KBs
   const hookEnv = (getConfigValueRuntime(pageConfig, `${hookName}Env`)?.value ?? {}) as ConfigEnv
@@ -375,14 +359,6 @@ function processPageContextFromServer(pageContext: Record<string, unknown>) {
   assert(hasProp(pageContext, 'pageId', 'string'))
   removeBuiltInOverrides(pageContext)
   pageContext._pageContextFromServerKeys = Object.keys(pageContext) // Used by createPageContextFromServer_experimentalRSC()
-}
-
-// TO-DO/next-major-release: remove
-function isOldDesign(pageContext: {
-  pageId: string
-  _globalContext: GlobalContextClientInternal
-}) {
-  return pageContext._globalContext._pageConfigs.length === 0
 }
 
 async function execHookGuardClient(

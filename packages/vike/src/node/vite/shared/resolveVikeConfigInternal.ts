@@ -9,7 +9,6 @@ export { setVikeConfigContext }
 export { setViteEnvironmentNames }
 export { isVikeConfigContextSet }
 export { reloadVikeConfig }
-export { isV1Design }
 export { getConfVal }
 export { getConfigDefinitionOptional }
 export { getVikeConfigFromCliOrEnv }
@@ -111,7 +110,6 @@ assertIsNotProductionRuntime()
 const globalObject = getGlobalObject('vite/shared/resolveVikeConfigInternal.ts', {
   restartViteBecauseOfError: false,
   vikeConfigHasBuildError: null as boolean | null,
-  isV1Design_: null as boolean | null,
   vikeConfigPromise: null as Promise<VikeConfigInternal> | null,
   // TO-DO/next-major-release: remove
   vikeConfigSync: null as VikeConfigInternal | null,
@@ -244,11 +242,6 @@ async function getVikeConfigInternalOptional(): Promise<null | VikeConfigInterna
   return vikeConfig
 }
 
-function isV1Design(): boolean {
-  assert(typeof globalObject.isV1Design_ === 'boolean')
-  return globalObject.isV1Design_
-}
-
 async function resolveVikeConfigInternal_withErrorHandling(
   userRootDir: string,
   isDev: boolean,
@@ -369,7 +362,6 @@ async function resolveVikeConfigInternal(
     getMetaEnvAll(configDefinitionsResolved, [pageConfigGlobal, ...pageConfigs]),
   )
   assertAdditionalEnvironmentsExist(additionalEnvironmentNames)
-  if (!globalObject.isV1Design_) globalObject.isV1Design_ = pageConfigs.length > 0
 
   // Backwards compatibility for vike(options) in vite.config.js
   temp_interopVikeVitePlugin(pageConfigGlobal, vikeVitePluginOptions, userRootDir)
@@ -1911,6 +1903,5 @@ async function getVikeConfigDummy(vikeTranspileCache: VikeTranspileCache): Promi
     _additionalEnvironmentNames: [],
   }
   globalObject.vikeConfigSync = vikeConfigDummy
-  globalObject.isV1Design_ = true
   return vikeConfigDummy
 }

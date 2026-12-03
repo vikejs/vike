@@ -4,7 +4,7 @@ export { getPrefetchSettings }
 export { PAGE_CONTEXT_MAX_AGE_DEFAULT }
 export type { PrefetchSettingResolved }
 
-import { assertUsage, assertInfo } from '../../../utils/assert.js'
+import { assertInfo } from '../../../utils/assert.js'
 import type { PageContextConfig } from '../../../shared-server-client/getPageFiles.js'
 import type { PrefetchSetting, PrefetchStaticAssets } from './PrefetchSetting.js'
 import '../../assertEnvClient.js'
@@ -28,11 +28,6 @@ type PrefetchSettingResolved = {
 
 function getPrefetchSettings(pageContext: PageContextConfig, linkTag: null | HTMLElement): PrefetchSettingResolved {
   let prefetchSetting: PrefetchSettingResolved = prefetchSettingDefault
-
-  // TO-DO/next-major-release: remove
-  if ('prefetchLinks' in pageContext.exports) {
-    assertUsage(false, '`export { prefetchLinks }` is deprecated, use `export { prefetchStaticAssets }` instead.')
-  }
 
   // TO-DO/next-major-release: remove
   if ('prefetchStaticAssets' in pageContext.exports) {

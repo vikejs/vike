@@ -9,11 +9,8 @@ import { objectReplace } from '../utils/objectReplace.js'
 import { changeEnumerable } from '../utils/changeEnumerable.js'
 import { genPromise } from '../utils/genPromise.js'
 import { objectAssign } from '../utils/objectAssign.js'
-import { unique } from '../utils/unique.js'
-import type { PageFile } from './getPageFiles.js'
 import { parseVirtualFileExportsGlobalEntry } from './getPageFiles/parseVirtualFileExportsGlobalEntry.js'
 import { resolveGlobalContextConfig } from './page-configs/resolveVikeConfigPublic.js'
-import type { PageConfigRuntime } from '../types/PageConfig.js'
 import { execHookGlobal } from './hooks/execHook.js'
 import { type GlobalContextPublicMinimum, getGlobalContextPublicShared } from './getGlobalContextPublicShared.js'
 import type { GlobalContextServerInternal } from '../server/runtime/globalContext.js'
@@ -30,9 +27,7 @@ async function createGlobalContextShared<GlobalContextAdded extends {}, GlobalCo
     onCreateGlobalContextHooks?: HookInternal<GlobalContextPublicMinimum>[]
     previousCreateGlobalContextPromise?: Promise<void>
   },
-  addGlobalContext?: (globalContext: GlobalContextBase) => GlobalContextAdded,
-  // TO-DO/next-major-release: we'll be able to remove addGlobalContextTmp after loadPageRoutes() is sync (it will be sync after we remove the old design)
-  addGlobalContextTmp?: (globalContext: GlobalContextBase) => Promise<GlobalContextAdded>,
+  addGlobalContext: (globalContext: GlobalContextBase) => GlobalContextAdded,
   addGlobalContextAsync?: (globalContext: GlobalContextBase) => Promise<GlobalContextAddedAsync>,
 ) {
   const { previousCreateGlobalContextPromise } = globalObject
@@ -62,17 +57,7 @@ async function createGlobalContextShared<GlobalContextAdded extends {}, GlobalCo
       isNewGlobalContext = true
     }
 
-    if (
-      addGlobalContext &&
-      // TO-DO/next-major-release: remove
-      globalContext._pageConfigs.length > 0
-    ) {
-      const globalContextAdded = addGlobalContext?.(globalContext)
-      objectAssign(globalContext, globalContextAdded)
-    } else {
-      const globalContextAdded = await addGlobalContextTmp?.(globalContext)
-      objectAssign(globalContext, globalContextAdded)
-    }
+    objectAssign(globalContext, addGlobalContext(globalContext))
 
     {
       const globalContextAddedAsync = await addGlobalContextAsync?.(globalContext)
@@ -109,9 +94,9 @@ async function createGlobalContextShared<GlobalContextAdded extends {}, GlobalCo
 type GlobalContextBasePublic = Pick<GlobalContextBase, 'config' | 'pages' | 'isGlobalContext'>
 type GlobalContextBase = ReturnType<typeof createGlobalContextBase>
 function createGlobalContextBase(virtualFileExportsGlobalEntry: unknown) {
-  const { pageFilesAll, pageConfigs, pageConfigGlobal, environmentEntries } =
+  const { pageConfigs, pageConfigGlobal, environmentEntries } =
     parseVirtualFileExportsGlobalEntry(virtualFileExportsGlobalEntry)
-  const allPageIds = getAllPageIds(pageFilesAll, pageConfigs)
+  const allPageIds = pageConfigs.map((p) => p.pageId)
 
   const globalContextAddendum = resolveGlobalContextConfig(pageConfigs, pageConfigGlobal)
 
@@ -124,7 +109,6 @@ function createGlobalContextBase(virtualFileExportsGlobalEntry: unknown) {
     isGlobalContext: true as const,
     _isOriginalObject: true as const,
     _virtualFileExportsGlobalEntry: virtualFileExportsGlobalEntry,
-    _pageFilesAll: pageFilesAll,
     _pageConfigs: pageConfigs,
     _pageConfigGlobal: pageConfigGlobal,
     _environmentEntries: environmentEntries,
@@ -133,13 +117,6 @@ function createGlobalContextBase(virtualFileExportsGlobalEntry: unknown) {
   }
   changeEnumerable(globalContext, '_isOriginalObject', false)
   return globalContext
-}
-
-function getAllPageIds(pageFilesAll: PageFile[], pageConfigs: PageConfigRuntime[]): string[] {
-  const fileIds = pageFilesAll.filter(({ isDefaultPageFile }) => !isDefaultPageFile).map(({ pageId }) => pageId)
-  const allPageIds = unique(fileIds)
-  const allPageIds2 = pageConfigs.map((p) => p.pageId)
-  return [...allPageIds, ...allPageIds2]
 }
 
 function hooksAreEqual<HookArg = GlobalContextPublicMinimum>(
