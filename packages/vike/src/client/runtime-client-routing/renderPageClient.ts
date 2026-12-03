@@ -80,10 +80,10 @@ type PageContextInternalClientAfterRender = NonNullable<Awaited<ReturnType<typeo
 const globalObject = getGlobalObject<{
   reloadFrontend?: true
   renderCounter: number
-  // The newest rendering that committed
-  renderNumberCommitted: number
-  // The server HTML that failed to hydrate is on screen, until a rendering calls +onRenderClient
-  isPageBroken?: true
+  // The renderings with a lower renderNumber are outdated
+  renderNumberSuperseding: number
+  // Set when +onRenderClient succeeds: the server HTML doesn't work until it's hydrated
+  isPageWorking?: true
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
   isFirstRenderDone?: true
@@ -101,7 +101,7 @@ const globalObject = getGlobalObject<{
     const { promise: hydrationAwaitPromise, resolve: hydrationAwaitPromiseResolve } = genPromise()
     return {
       renderCounter: 0,
-      renderNumberCommitted: 0,
+      renderNumberSuperseding: 0,
       hydrationAwaitPromise,
       hydrationAwaitPromiseResolve,
     }
@@ -385,10 +385,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     assert(err)
 
     // The first render failed, thus it doesn't hydrate the page anymore: a navigation can now supersede it
-    if (isFirstRender) {
-      setHydrationCanBeAborted()
-      globalObject.isPageBroken = true
-    }
+    if (isFirstRender) setHydrationCanBeAborted()
 
     // Logging
     if (!isAbortError(err)) {
@@ -586,6 +583,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       let onRenderClientError: unknown
       try {
         await execHookOnRenderClient(pageContext, getPageContextPublicClient)
+        globalObject.isPageWorking = true
       } catch (err) {
         err = wrapFalsyError(err) // +onRenderClient can `throw null`
         assert(err)
@@ -757,6 +755,10 @@ function getIsRenderOutdated(abortController: AbortController) {
   const renderNumber = ++globalObject.renderCounter
   assert(renderNumber >= 1)
 
+  // A new rendering supersedes all previous renderings, even if it's cancelled later (e.g. `throw abort()`)
+  // - Unless the page on screen doesn't work (e.g. its hydration failed): then only a new rendering that commits supersedes the previous renderings, since one of them may be the only rendering that replaces the page on screen (e.g. by rendering the error page)
+  if (globalObject.isPageWorking) globalObject.renderNumberSuperseding = renderNumber
+
   let hydrationCanBeAborted = false
   const setHydrationCanBeAborted = () => {
     hydrationCanBeAborted = true
@@ -766,24 +768,19 @@ function getIsRenderOutdated(abortController: AbortController) {
   let onRenderClientCalled = false
   const setOnRenderClientCalled = () => {
     onRenderClientCalled = true
-    globalObject.isPageBroken = undefined
   }
 
   const isFirstRender = renderNumber === 1
 
-  /** Whether the rendering should be aborted because a new rendering has started. We should call this after each `await`. */
+  /** Whether the rendering should be aborted because a new rendering superseded it. We should call this after each `await`. */
   const abortIfOutdated = () => {
     // Never abort first render if `hydrationCanBeAborted` isn't `true`
     if (isFirstRender && !hydrationCanBeAborted) return false
 
-    // If there is a newer rendering, we should abort all previous renderings
-    // - Unless a broken page is on screen: then only a newer rendering that commits supersedes this rendering, since a newer rendering that doesn't commit (e.g. `throw abort()`) leaves the broken page on screen
-    const isOutdated = globalObject.isPageBroken
-      ? globalObject.renderNumberCommitted > renderNumber
-      : renderNumber !== globalObject.renderCounter
+    const isOutdated = globalObject.renderNumberSuperseding > renderNumber
     // Nothing renders this navigation anymore => we fire `pageContext.abortSignal`
     // - Only until +onRenderClient was called:
-    //   - Before +onRenderClient, this navigation is aborted (via `if (abortIfOutdated()) return`) and didn't render the new page (the old page is still fully rendered) => always fire `pageContext.abortSignal`
+    //   - Before +onRenderClient, this navigation is aborted (via `if (abortIfOutdated()) return`) and didn't render the new page (the old page is still shown) => always fire `pageContext.abortSignal`
     //   - After +onRenderClient, the new page may already be shown (the old page is fully replaced) and should stay shown in case the newer navigation (that supersedes this navigation) is cancelled (e.g. `throw abort()`) => we let the abortPreviousNavigation() call of the newer navigation fire `pageContext.abortSignal` instead of firing it here
     if (isOutdated && !onRenderClientCalled) abortController.abort() // i.e. fire pageContext.abortSignal
     return isOutdated
@@ -805,7 +802,7 @@ function getRenderCount(): number {
 // - The user cannot `throw abort()` anymore — see https://vike.dev/onBeforeRoute#throw-abort
 // - However, it can be superseded by a new navigation (i.e. `if (abortIfOutdated()) return`)
 async function commitNavigation(abortController: AbortController, renderNumber: number) {
-  globalObject.renderNumberCommitted = renderNumber
+  globalObject.renderNumberSuperseding = Math.max(globalObject.renderNumberSuperseding, renderNumber)
   // Fire `pageContext.abortSignal` of the previous page
   abortPreviousNavigation(abortController)
 
