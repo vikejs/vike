@@ -152,6 +152,65 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     })
     await click('/page/1')
     await rendered('/page/2')
+    // The first navigation stops before it's committed
+    const events: string[] = await page.evaluate(() => (window as any).test.events)
+    expect(events.includes('onPageTransitionStart /page/1')).toBe(false)
+  })
+
+  test('navigation started by the onBeforeRoute() hook of another navigation, then cancelled by throw abort()', async () => {
+    await load('/')
+    await page.evaluate(() => {
+      const { test } = window as any
+      test.onHookCall = (id: string) => {
+        if (id === 'onBeforeRoute /page/1') document.querySelector<HTMLElement>('a[href="/page/2"]')!.click()
+        if (id === 'onBeforeRoute /page/2') return 'abort'
+      }
+    })
+    await click('/page/1')
+    await reached('onBeforeRoute /page/2')
+    // The page is left untouched: its abortSignal isn't aborted, and no page transition starts
+    await rendered('/')
+    // The next navigation renders
+    await click('/page/3')
+    await rendered('/page/3')
+  })
+
+  test('navigation to a URL without page whose onBeforeRoute() hook starts another navigation', async () => {
+    await load('/')
+    await page.evaluate(() => {
+      const { test } = window as any
+      test.onHookCall = (id: string) => {
+        if (id === 'onBeforeRoute /does-not-exist') document.querySelector<HTMLElement>('a[href="/page/1"]')!.click()
+      }
+    })
+    const documentRequests: string[] = []
+    const onRequest = (request: { resourceType(): string; url(): string }) => {
+      if (request.resourceType() === 'document') documentRequests.push(request.url())
+    }
+    page.on('request', onRequest)
+    await click('/does-not-exist')
+    await rendered('/page/1')
+    await page.waitForTimeout(500)
+    page.off('request', onRequest)
+    // The superseded navigation doesn't do a full page load of /does-not-exist
+    expect(documentRequests.length).toBe(0)
+  })
+
+  test('error thrown by onBeforeRoute() after it started another navigation', async () => {
+    await load('/')
+    await page.evaluate(() => {
+      const { test } = window as any
+      test.onHookCall = (id: string) => {
+        if (id !== 'onBeforeRoute /page/1') return
+        document.querySelector<HTMLElement>('a[href="/page/2"]')!.click()
+        throw new Error('Error thrown by onBeforeRoute /page/1')
+      }
+    })
+    await click('/page/1')
+    // The error is logged, and the error page isn't rendered
+    await rendered('/page/2')
+    expect(await page.textContent('#data')).toBe('{"client":"2"}')
+    expectLog('Error thrown by onBeforeRoute /page/1', { filter: (log) => log.logSource === 'Browser Error' })
   })
 
   test('navigation started by the +data hook of another navigation', async () => {
@@ -255,8 +314,8 @@ function installTestHook() {
     held: [] as { id: string; release: () => void; fail: () => void }[],
     // Upon abort, +data throws `abortSignal.reason` like `fetch(url, { signal })` does, or an error of its own
     throwOwnErrorUponAbort: false,
-    // Called upon each hook call, e.g. to start a navigation
-    onHookCall: (_id: string): void => {},
+    // Called upon each hook call, e.g. to start a navigation; +onBeforeRoute cancels its navigation if 'abort' is returned
+    onHookCall: (_id: string): void | 'abort' => {},
   }
   {
     const id = sessionStorage.getItem('hold')
@@ -266,8 +325,8 @@ function installTestHook() {
   const testHook = (hookName: string, url: string, abortSignal?: AbortSignal) => {
     const id = `${hookName} ${url}`
     test.events.push(id)
-    test.onHookCall(id)
-    if (hookName === 'onBeforeRoute') return
+    const action = test.onHookCall(id)
+    if (hookName === 'onBeforeRoute') return action
     // +onCreatePageContext, +data and +onRenderClient
     if (!abortSignal) return
     if (!test.renderings.some((rendering) => rendering.abortSignal === abortSignal)) {

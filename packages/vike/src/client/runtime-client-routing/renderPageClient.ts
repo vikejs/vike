@@ -33,7 +33,6 @@ import {
   processPageContextFromServer,
 } from './getPageContextFromHooks.js'
 import { createPageContextClient, type PageContextCreatedClient } from './createPageContextClient.js'
-import { getGlobalContextClientInternal } from './getGlobalContextClientInternal.js'
 import {
   addLinkPrefetchHandlers,
   addLinkPrefetchHandlers_unwatch,
@@ -139,11 +138,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
   } = renderArgs
   let { scrollTarget } = renderArgs
 
-  // We `await` before incrementing `renderCounter`
-  // - So that a rendering never starts while another one is routing, e.g. when onBeforeRoute() calls navigate() (the rendering that is routing would otherwise be outdated when it calls commitRendering())
-  // - NOT-REALLY-ASYNC: it's only async in development
-  await getGlobalContextClientInternal()
-
   const abortController = new AbortController()
   const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled, isFirstRender } =
     getIsRenderOutdated(abortController)
@@ -188,11 +182,13 @@ async function renderPageClient(renderArgs: RenderArgs) {
       await onErrorHandler({ err })
     }
     const onErrorRouting = async (err: unknown) => {
-      await commitRendering(abortController, abortIfOutdated) // The error is thrown before the commitRendering() call below
+      // The error is thrown before the commitRendering() call below
+      // - If a routing hook started another rendering before throwing, then this rendering is outdated: it isn't committed, and onError() only logs the error
+      if (!abortIfOutdated()) await commitRendering(abortController, abortIfOutdated)
       await onError(err)
     }
 
-    // NOT-REALLY-ASYNC: the async part was already awaited via the `await getGlobalContextClientInternal()` call above
+    // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
     const pageContext = await getPageContextBegin(false, pageContextBeginArgs)
     if (abortIfOutdated()) return // Can be called before commitRendering() since `throw abort()` can only be called during routing
 
@@ -222,6 +218,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
         await onErrorRouting(err)
         return
       }
+      // A routing hook can start another rendering (e.g. onBeforeRoute() calling navigate()): this rendering is then outdated and isn't committed
+      if (abortIfOutdated()) return
 
       // TO-DO/eventually: create helper assertPageContextFromHook()
       assert(!('urlOriginal' in pageContextFromRoute))
