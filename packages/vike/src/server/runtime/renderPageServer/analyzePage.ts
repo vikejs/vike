@@ -15,7 +15,6 @@ function analyzePage(
   },
 ): {
   isHtmlOnly: boolean
-  isClientRouting: boolean
   clientEntries: string[]
   clientDependencies: ClientDependency[]
 } {
@@ -65,7 +64,6 @@ function analyzePage(
   })
   return {
     isHtmlOnly: !isClientRuntimeLoaded,
-    isClientRouting,
     clientEntries,
     clientDependencies,
   }

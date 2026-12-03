@@ -22,6 +22,8 @@ function Page() {
   }
 
   let { is404, abortReason, abortStatusCode, errorDescription } = pageContext
+  // Set by the deprecated `throw RenderErrorPage()`
+  const errorInfo = pageContext.pageProps?.errorInfo
   if (!abortReason) {
     abortReason = errorDescription ?? (is404 ? 'Page not found.' : 'Something went wrong.')
   }
@@ -30,6 +32,7 @@ function Page() {
       <div>
         <h1>{abortStatusCode}</h1>
         <p style={{ fontSize: '1.3em' }}>{abortReason}</p>
+        {typeof errorInfo === 'string' && <p id="errorInfo">{errorInfo}</p>}
         <p id="data">{JSON.stringify(pageContext.data)}</p>
         <Counter />
       </div>

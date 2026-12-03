@@ -29,6 +29,7 @@ import { execHookDataAndOnBeforeRender } from './execHookDataAndOnBeforeRender.j
 import { logRuntimeError } from '../loggerRuntime.js'
 import { getPageContextPublicServer } from './getPageContextPublicServer.js'
 import { execHookGuard } from '../../../shared-server-client/route/execHookGuard.js'
+import { getConfigValueRuntime } from '../../../shared-server-client/page-configs/getConfigValueRuntime.js'
 import pc from '@brillout/picocolors'
 import type { PageContextCreatedServer } from './createPageContextServer.js'
 import type { PageContextBegin } from '../renderPageServer.js'
@@ -126,7 +127,6 @@ async function prerenderPageEntry(
       routeParams: Record<string, string>
       pageId: string
       _requestId: number
-      _usesClientRouter: boolean
       _pageContextAlreadyProvidedByOnPrerenderHook?: true
       is404: boolean
       isErrorPage: boolean
@@ -160,7 +160,8 @@ async function prerenderPageEntry(
   // The streamed pageContext values were read while rendering the HTML: the same lines go into `index.pageContext.json`, and
   // a value that failed makes pre-rendering fail (also without Client Routing)
   const streamedValuesLines = await getStreamedValuesLinesPrerendered(pageContext)
-  if (!pageContext._usesClientRouter) {
+  const isClientRouting = getConfigValueRuntime(pageContext._pageConfig, 'clientRouting', 'boolean')?.value ?? false
+  if (!isClientRouting) {
     return { documentHtml, content: null, pageContextSerialized: null, pageContext }
   } else {
     const pageContextSerialized = getPageContextJsonFile(pageContext, streamedValuesLines)

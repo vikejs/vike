@@ -1637,10 +1637,6 @@ function deprecated() {
         url: '/.page.route.js',
       },
       {
-        title: '`_default.page.route.js`',
-        url: '/_default.page.route.js',
-      },
-      {
         title: '`vike-server`',
         url: '/vike-server',
       },

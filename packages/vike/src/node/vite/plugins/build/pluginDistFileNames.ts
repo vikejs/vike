@@ -158,13 +158,7 @@ function getEntryFileName(
 
   let { name } = chunkInfo
   assertPosixPath(name)
-  name = clean(
-    name,
-    userRootDir,
-    true,
-    // Not needed for client-side because dist/ filenames contain `.[hash].js`
-    !isForClientSide,
-  )
+  name = clean(name, userRootDir, true)
 
   if (isForClientSide) {
     return `${assetsDir}/${name}.[hash].js`
@@ -200,11 +194,8 @@ function removeUserRootDir(name: string, userRootDir: string) {
   return name
 }
 
-function clean(name: string, userRootDir: string, removePathSep?: boolean, fixGlob?: boolean): string {
+function clean(name: string, userRootDir: string, removePathSep?: boolean): string {
   name = removeUserRootDir(name, userRootDir)
-  if (fixGlob) {
-    name = workaroundGlob(name)
-  }
   name = replaceNonLatinCharacters(name)
   if (removePathSep) {
     name = removePathSeparators(name)
@@ -244,12 +235,6 @@ function removeLeadingUnderscoreInFilename(name: string): string {
       name = paths.join('/')
     }
   }
-  return name
-}
-
-// Ensure import.meta.glob() doesn't match dist/ files
-function workaroundGlob(name: string) {
-  name = name.split('+').join('')
   return name
 }
 

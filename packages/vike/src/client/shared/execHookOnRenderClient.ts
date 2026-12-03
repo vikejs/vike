@@ -5,7 +5,6 @@ import { assert, assertUsage } from '../../utils/assert.js'
 import { getHookFromPageContext } from '../../shared-server-client/hooks/getHook.js'
 import type { PageContextConfig } from '../../shared-server-client/getPageFiles.js'
 import { execHookSingle } from '../../shared-server-client/hooks/execHook.js'
-import type { GlobalContextClientInternalShared } from './getGlobalContextClientInternalShared.js'
 import type { PageContextCreatedClient } from '../runtime-client-routing/createPageContextClient.js'
 import type { PageContextCreatedClient_ServerRouting } from '../runtime-server-routing/createPageContextClient.js'
 import '../assertEnvClient.js'
@@ -16,7 +15,6 @@ type PageContextBeforeRenderClient = {
   urlOriginal?: string
   urlPathname?: string
   pageId: string
-  _globalContext: GlobalContextClientInternalShared
 } & PageContextCreatedClientShared &
   PageContextConfig
 

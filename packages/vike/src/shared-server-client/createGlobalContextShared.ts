@@ -27,7 +27,7 @@ async function createGlobalContextShared<GlobalContextAdded extends {}, GlobalCo
     onCreateGlobalContextHooks?: HookInternal<GlobalContextPublicMinimum>[]
     previousCreateGlobalContextPromise?: Promise<void>
   },
-  addGlobalContext?: (globalContext: GlobalContextBase) => GlobalContextAdded,
+  addGlobalContext: (globalContext: GlobalContextBase) => GlobalContextAdded,
   addGlobalContextAsync?: (globalContext: GlobalContextBase) => Promise<GlobalContextAddedAsync>,
 ) {
   const { previousCreateGlobalContextPromise } = globalObject
@@ -57,10 +57,7 @@ async function createGlobalContextShared<GlobalContextAdded extends {}, GlobalCo
       isNewGlobalContext = true
     }
 
-    {
-      const globalContextAdded = addGlobalContext?.(globalContext)
-      objectAssign(globalContext, globalContextAdded)
-    }
+    objectAssign(globalContext, addGlobalContext(globalContext))
 
     {
       const globalContextAddedAsync = await addGlobalContextAsync?.(globalContext)
