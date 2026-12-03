@@ -14,6 +14,7 @@ function freezePartial(obj: Record<string, unknown>, allowList: Record<string, (
         return val
       },
       set(newVal: unknown) {
+        // Not `key in allowList`: it's also true for built-in props, e.g. for a property `toString` it would call `allowList.toString(newVal)` which returns a truthy string, thus allowing any value
         if (hasOwnProperty(allowList, key)) {
           const isAllowed = allowList[key]!(newVal)
           if (isAllowed) {
