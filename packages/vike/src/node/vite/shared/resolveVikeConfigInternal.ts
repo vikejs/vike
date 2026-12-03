@@ -1791,7 +1791,7 @@ function getConfigEnvValue(
 
 function getConfigDefinitionOptional(configDefinitions: ConfigDefinitionsInternal, configName: string) {
   if (!hasOwnProperty(configDefinitions, configName)) return null
-  return configDefinitions[configName] ?? null
+  return configDefinitions[configName]!
 }
 
 function getConfVal(
