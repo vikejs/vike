@@ -5,9 +5,11 @@ Guide for migrating from `0.4.x` to `0.5.x`.
 Breaking changes:
 
  1. <Link href="#1-old-design">The old design (`.page.js` files) is removed</Link>.
- 1. <Link href="#2-synchronous-routing">Routing is synchronous</Link>.
+ 1. <Link href="#2-synchronous-routing">Routing is now fully synchronous</Link>.
 
-> 👉 The vast majority of users (`>99%`) don't need to do anything: you're most likely already using the `+` files design (not the [old `vite-plugin-ssr` design](https://vite-plugin-ssr.com/.page.js) that didn't have any `+` file).
+> 👉 The vast majority of users (`>99%`) don't need to do anything: you're most likely already using:
+> 1. The `+` files design (not the [old `vite-plugin-ssr` design](https://vite-plugin-ssr.com/.page.js) that didn't have any `+` file)
+> 1. Synchronous Routes (i.e. synchronous <Link href="/route-function">Route Function</Link> and <Link href="/onBeforeRoute"><code>+onBeforeRoute</code></Link>)
 
 
 ## 1. Old design
@@ -19,9 +21,9 @@ If you're still using it, then migrate to the V1 design (`+` files) before updat
 
 ## 2. Synchronous routing
 
-Routing is now synchronous: Vike starts a client-side navigation as soon as the user clicks on a link.
+Routing is now fully synchronous.
 
-Asynchronous <Link href="/route-function">Route Functions</Link> and asynchronous <Link href="/onBeforeRoute"><code>+onBeforeRoute</code></Link> hooks are forbidden: Vike throws an error if they return a promise. (Previously, Vike showed a deprecation warning.)
+Asynchronous <Link href="/route-function">Route Functions</Link> and asynchronous <Link href="/onBeforeRoute"><code>+onBeforeRoute</code></Link> hooks are forbidden. (Previously, Vike allowed them while showing a deprecation warning.)
 
 ```ts
 // +route.ts
@@ -32,9 +34,7 @@ export default async () => { /* ... */ }
 
 Use an async <Link href="/guard"><code>guard()</code></Link>, <Link href="/data"><code>data()</code></Link>, or <Link href="/onBeforeRender"><code>onBeforeRender()</code></Link> hook instead, see <Link href="/route-function#async" /> and <Link href="/onBeforeRoute#async" />.
 
-Also removed:
-- The `iKnowThePerformanceRisksOfAsyncRouteFunctions` setting.
-- The `RouteAsync` and `OnBeforeRouteAsync` types.
+The `+iKnowThePerformanceRisksOfAsyncRouteFunctions` setting is removed.
 
 
 ## See also
