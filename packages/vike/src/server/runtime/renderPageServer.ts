@@ -241,9 +241,9 @@ async function renderPageServerEntryRecursive(
   }
 
   // Route
-  let pageContextFromRoute: Awaited<ReturnType<typeof route>>
+  let pageContextFromRoute: ReturnType<typeof route>
   try {
-    pageContextFromRoute = await route(pageContextNominalPageBegin)
+    pageContextFromRoute = route(pageContextNominalPageBegin)
   } catch (err) {
     return await onError(err)
   }

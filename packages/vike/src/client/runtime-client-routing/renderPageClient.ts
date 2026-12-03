@@ -204,10 +204,9 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // Route
     // - We must also run it upon hydration to call the onBeforeRoute() hook, which is needed for i18n URL locale extraction.
     {
-      let pageContextFromRoute: Awaited<ReturnType<typeof route>>
+      let pageContextFromRoute: ReturnType<typeof route>
       try {
-        // NOT-REALLY-ASYNC: it will become sync in the next major release
-        pageContextFromRoute = await route(pageContext)
+        pageContextFromRoute = route(pageContext)
       } catch (err) {
         // throw abort()
         if (isAbortError(err) && err._pageContextAbort._navAbort && !isFirstRender) {
@@ -218,8 +217,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
         await onError(err)
         return
       }
-      // A newer rendering can start while this rendering is routing, e.g. onBeforeRoute() calls navigate(), or asynchronous routing (deprecated)
-      if (abortIfOutdated()) return // Can be called before commitRendering() since `throw abort()` can only be called during routing
+      // onBeforeRoute() or a Route Function may have started a newer rendering (e.g. by calling navigate()), in which case this rendering is outdated and must not call commitRendering()
+      if (abortIfOutdated()) return
 
       // TO-DO/eventually: create helper assertPageContextFromHook()
       assert(!('urlOriginal' in pageContextFromRoute))

@@ -137,42 +137,19 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await rendered('/page/2')
   })
 
-  test('asynchronous routing - navigation superseded while it is routing', async () => {
+  test('navigation to a URL without page whose onBeforeRoute() hook starts another navigation', async () => {
     await load('/')
-    await holdRouting('/page/1')
-    // The routing of the first navigation ends after the second navigation is committed
-    await page.evaluate(async () => {
+    await page.evaluate(() => {
       const { test } = window as any
-      const macrotask = () => new Promise((resolve) => setTimeout(resolve, 0))
-      document.querySelector<HTMLElement>('a[href="/page/1"]')!.click()
-      await macrotask()
-      document.querySelector<HTMLElement>('a[href="/server/1"]')!.click()
-      await macrotask()
-      test.releaseRouting()
+      test.onBeforeRoute = (url: string) => {
+        if (url === '/does-not-exist') document.querySelector<HTMLElement>('a[href="/page/1"]')!.click()
+      }
     })
-    await rendered('/server/1')
-    expect(await page.textContent('#data')).toBe('{"server":"1"}')
-    expectLog('asynchronous routing is deprecated', { filter: (log) => log.logSource === 'Browser Warning' })
-  })
-
-  test('asynchronous routing - superseded navigation to a URL without page', async () => {
-    await load('/')
-    await holdRouting('/does-not-exist')
-    await page.evaluate(async () => {
-      const { test } = window as any
-      const macrotask = () => new Promise((resolve) => setTimeout(resolve, 0))
-      document.querySelector<HTMLElement>('a[href="/does-not-exist"]')!.click()
-      await macrotask()
-      document.querySelector<HTMLElement>('a[href="/page/1"]')!.click()
-      await macrotask()
-      test.releaseRouting()
-    })
+    await click('/does-not-exist')
     await rendered('/page/1')
-    // The superseded navigation doesn't load /does-not-exist
+    // The superseded navigation doesn't do a full page load of /does-not-exist
     await page.waitForTimeout(500)
     await rendered('/page/1')
-    await expectEvent('onBeforeRoute /does-not-exist')
-    expectLog('asynchronous routing is deprecated', { filter: (log) => log.logSource === 'Browser Warning' })
   })
 
   for (const seed of [1, 2, 3, 4, 5]) {
@@ -243,7 +220,7 @@ function installTestHook() {
     held: [] as { id: string; release: () => void; fail: () => void }[],
     // Upon abort, +data throws `abortSignal.reason` like `fetch(url, { signal })` does, or an error of its own
     throwOwnErrorUponAbort: false,
-    onBeforeRoute: (_url: string): unknown => undefined,
+    onBeforeRoute: (_url: string): void => {},
   }
   {
     const id = sessionStorage.getItem('hold')
@@ -253,7 +230,10 @@ function installTestHook() {
   const testHook = (hookName: string, url: string, abortSignal?: AbortSignal) => {
     const id = `${hookName} ${url}`
     test.events.push(id)
-    if (hookName === 'onBeforeRoute') return test.onBeforeRoute(url)
+    if (hookName === 'onBeforeRoute') {
+      test.onBeforeRoute(url)
+      return
+    }
     // +data and +onRenderClient
     if (!abortSignal) return
     if (!test.renderings.some((rendering) => rendering.abortSignal === abortSignal)) {
@@ -365,14 +345,4 @@ async function holdPageContextJson(url: string) {
       await page.unroute(isRequest)
     },
   }
-}
-
-// Make the onBeforeRoute() hook asynchronous for a URL, and keep it pending until test.releaseRouting() is called
-async function holdRouting(url: string) {
-  await page.evaluate((url) => {
-    const { test } = window as any
-    test.onBeforeRoute = (urlRouted: string) => {
-      if (urlRouted === url) return new Promise<void>((resolve) => (test.releaseRouting = resolve))
-    }
-  }, url)
 }

@@ -301,7 +301,6 @@ function isExpired(found: PrefetchedPageContext) {
   return Date.now() - found.resultFetchedAt > found.resultMaxAge
 }
 
-// TO-DO/next-major-release: make it sync
 async function getPageContextLink(urlOfLink: string) {
   const pageContextLink = await createPageContextClient(urlOfLink)
   // https://vike.dev/pageContext#isPrefetch
@@ -314,7 +313,7 @@ async function getPageContextLink(urlOfLink: string) {
 
   let pageContextFromRoute: PageContextAfterRoute
   try {
-    pageContextFromRoute = await route(pageContextLink)
+    pageContextFromRoute = route(pageContextLink)
   } catch {
     // If a route() hook has a bug or `throw render()` / `throw redirect()`
     return null
