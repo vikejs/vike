@@ -590,6 +590,7 @@ function addGlobalContext(globalContext: GlobalContextBase) {
     const globalContextDev = {
       ...globalContextBase,
       _isProduction: false as const,
+      _isPrerendering: false as const,
       assetsManifest: null,
       _viteDevServer: viteDevServer,
       // https://vike.dev/globalContext#devMiddleware
@@ -615,11 +616,13 @@ function addGlobalContext(globalContext: GlobalContextBase) {
       assert(viteConfig)
       return {
         ...globalContextBase2,
+        _isPrerendering: true as const,
         viteConfig,
       }
     } else {
       return {
         ...globalContextBase2,
+        _isPrerendering: false as const,
         viteConfig: null,
       }
     }
