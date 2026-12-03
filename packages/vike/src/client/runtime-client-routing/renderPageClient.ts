@@ -175,7 +175,13 @@ async function renderPageClient(renderArgs: RenderArgs) {
     renderNumber,
   } = getIsRenderOutdated(abortController)
   // Like a failed hydration: a newer rendering that doesn't commit (e.g. `throw abort()`) leaves the page that threw on screen
-  if (errExternalInfo) setIsRenderingErrorPage()
+  // - Set before awaiting hydration, since a navigation can start meanwhile
+  if (
+    errExternalInfo &&
+    // `throw redirect()` and `throw render('/some-url')` don't render the error page
+    (!isAbortError(errExternalInfo.err) || errExternalInfo.err._pageContextAbort.abortStatusCode)
+  )
+    setIsRenderingErrorPage()
 
   if (
     // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration, nor upon handleErrorExternal()

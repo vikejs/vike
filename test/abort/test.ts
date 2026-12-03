@@ -549,14 +549,7 @@ function testRun(
     })
 
     test('handleErrorExternal() - the error page shows when `throw abort()` cancels the navigation that superseded it during hydration', async () => {
-      // Holds the hydration, not the navigations after it
-      await page.addInitScript(() => {
-        if (location.search !== '?hand-over-during-hydration') return
-        ;(window as any).routingHeld = () => {
-          delete (window as any).routingHeld
-          return new Promise((resolve) => ((window as any).releaseRouting = resolve))
-        }
-      })
+      await holdHydration()
       await page.goto(url + '?hand-over-during-hydration')
       await page.waitForFunction(() => (window as any).releaseRouting && (window as any).handOver)
       await page.evaluate(() => {
@@ -571,6 +564,20 @@ function testRun(
       await page.evaluate(() => ((window as any).hasUnsavedChanges = false))
       await expectUrl('/throw-after-render?hand-over-during-hydration')
       await expectErrThrown()
+      expectLog('asynchronous routing is deprecated', { filter: (log) => log.logSource === 'Browser Warning' })
+    })
+
+    test('handleErrorExternal() - a navigation supersedes a `throw redirect()` handed over before it during hydration', async () => {
+      await holdHydration()
+      await page.goto(url + '?hand-over-during-hydration')
+      await page.waitForFunction(() => (window as any).releaseRouting && (window as any).handOverRedirect)
+      await page.evaluate(() => {
+        ;(window as any).handOverRedirect()
+      })
+      await page.click('a[href="/"]')
+      await page.evaluate(() => (window as any).releaseRouting())
+      await expectRenderingFinished('/')
+      await expectUrl('/')
       expectLog('asynchronous routing is deprecated', { filter: (log) => log.logSource === 'Browser Warning' })
     })
 
@@ -777,6 +784,17 @@ async function holdRequest(match: (url: URL) => boolean) {
     { times: 1 },
   )
   return { held, release }
+}
+
+// Holds the hydration, not the navigations after it
+async function holdHydration() {
+  await page.addInitScript(() => {
+    if (location.search !== '?hand-over-during-hydration') return
+    ;(window as any).routingHeld = () => {
+      delete (window as any).routingHeld
+      return new Promise((resolve) => ((window as any).releaseRouting = resolve))
+    }
+  })
 }
 
 async function holdAboutData() {
