@@ -27,6 +27,7 @@ import { checkType } from '../../../utils/checkType.js'
 import { genPromise } from '../../../utils/genPromise.js'
 import { getGlobalObject } from '../../../utils/getGlobalObject.js'
 import { hasProp } from '../../../utils/hasProp.js'
+import { hasOwnProperty } from '../../../utils/hasOwnProperty.js'
 import { includes } from '../../../utils/includes.js'
 import { isCallable } from '../../../utils/isCallable.js'
 import { isObject } from '../../../utils/isObject.js'
@@ -1645,7 +1646,7 @@ function isUnknownConfig(
       stream: ui,
       Wrapper: ui,
     } as const
-    if (configName in knownVikeExntensionConfigs) {
+    if (hasOwnProperty(knownVikeExntensionConfigs, configName)) {
       const requiredVikeExtension = joinEnglish(
         knownVikeExntensionConfigs[configName as keyof typeof knownVikeExntensionConfigs].map((e) => pc.bold(e)),
         'or',
@@ -1789,6 +1790,7 @@ function getConfigEnvValue(
 }
 
 function getConfigDefinitionOptional(configDefinitions: ConfigDefinitionsInternal, configName: string) {
+  if (!hasOwnProperty(configDefinitions, configName)) return null
   return configDefinitions[configName] ?? null
 }
 
