@@ -82,6 +82,31 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await expectEvent('data /page/2 aborted')
   })
 
+  test('error thrown by a superseded navigation', async () => {
+    await load('/')
+    await hold('data /page/1')
+    // Upon abort, the +data hook throws an error of its own
+    await page.evaluate(() => ((window as any).test.throwOwnErrorUponAbort = true))
+    await click('/page/1')
+    await reached('data /page/1')
+    await click('/page/2')
+    await rendered('/page/2')
+    // The error is logged, and the error page isn't rendered
+    expectLog('Error thrown by data /page/1', { filter: (log) => log.logSource === 'Browser Error' })
+  })
+
+  test('first rendering fails while a navigation waits for the hydration', async () => {
+    await load('/')
+    await page.evaluate(() => sessionStorage.setItem('hold', 'data /hydration/1'))
+    await page.goto(getServerUrl() + '/hydration/1')
+    await reached('data /hydration/1')
+    // The navigation waits, because /hydration/1 sets +hydrationCanBeAborted to false
+    await click('/page/2')
+    await fail('data /hydration/1')
+    await rendered('/page/2')
+    expectLog('Error thrown by data /hydration/1', { filter: (log) => log.logSource === 'Browser Error' })
+  })
+
   test('navigations started a few microtasks apart', async () => {
     // The second navigation starts while the first one is at each of its steps before commitRendering()
     for (let microtasks = 0; microtasks <= 40; microtasks++) {
@@ -215,7 +240,9 @@ function installTestHook() {
     // The hook calls a test holds: each entry holds one call, 'all' holds every call
     hold: [] as string[] | 'all',
     // The pending hook calls
-    held: [] as { id: string; release: () => void }[],
+    held: [] as { id: string; release: () => void; fail: () => void }[],
+    // Upon abort, +data throws `abortSignal.reason` like `fetch(url, { signal })` does, or an error of its own
+    throwOwnErrorUponAbort: false,
     onBeforeRoute: (_url: string): unknown => undefined,
   }
   {
@@ -241,15 +268,16 @@ function installTestHook() {
       test.hold.splice(i, 1)
     }
     return new Promise<void>((resolve, reject) => {
-      const settle = (event: 'end' | 'aborted') => {
+      const settle = (event: 'end' | 'aborted' | 'failed') => {
         test.held.splice(test.held.indexOf(call), 1)
         abortSignal.removeEventListener('abort', onAbort)
         test.events.push(`${id} ${event}`)
         if (event === 'end') resolve()
-        else reject(abortSignal.reason)
+        else if (event === 'aborted' && !test.throwOwnErrorUponAbort) reject(abortSignal.reason)
+        else reject(new Error(`Error thrown by ${id}`))
       }
-      const call = { id, release: () => settle('end') }
-      // Upon abort, +data throws like `fetch(url, { signal })` does, and +onRenderClient returns like vike-react's
+      const call = { id, release: () => settle('end'), fail: () => settle('failed') }
+      // Upon abort, +data throws, and +onRenderClient returns like vike-react's
       const onAbort = () => settle(hookName === 'data' ? 'aborted' : 'end')
       test.held.push(call)
       if (abortSignal.aborted) onAbort()
@@ -265,6 +293,10 @@ async function click(url: string) {
 // Hold the next call of a hook, e.g. 'data /page/1'
 async function hold(id: string) {
   await page.evaluate((id) => (window as any).test.hold.push(id), id)
+}
+// Make a held hook call throw
+async function fail(id: string) {
+  await page.evaluate((id) => (window as any).test.held.find((call: { id: string }) => call.id === id).fail(), id)
 }
 async function reached(id: string) {
   await page.waitForFunction((id) => (window as any).test.events.includes(id), id)

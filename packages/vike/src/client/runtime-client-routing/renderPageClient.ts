@@ -179,6 +179,11 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
   async function renderPageNominal() {
     const onError = async (err: unknown) => {
+      // onErrorHandler() must not be called by an outdated rendering
+      if (abortIfOutdated()) {
+        logError(err)
+        return
+      }
       await onErrorHandler({ err })
     }
 
@@ -378,27 +383,21 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // - Can be rendering the error page
   // - Can be rendering Vike's generic error page (if no error page is defined, or if the error page throws an error)
   async function onErrorHandler(args: { err: unknown }) {
+    // The callers only log the error of an outdated rendering
+    // - E.g. the error is this rendering's fetch() aborted by the commitRendering() call of the newer rendering
+    assert(!abortIfOutdated())
+
     const err = wrapFalsyError(args.err) // A user hook can `throw null`
     assert(err)
 
+    logError(err)
+
     // The first render failed, thus it doesn't hydrate the page anymore: a navigation can now supersede it
-    if (isFirstRender) setHydrationCanBeAborted()
-
-    // Logging
-    if (!isAbortError(err)) {
-      // We don't swallow 404 errors:
-      //  - On the server-side, Vike swallows / doesn't show any 404 error log because it's expected that a user may go to some random non-existent URL. (We don't want to flood the app's error tracking with 404 logs.)
-      //  - On the client-side, if the user navigates to a 404 then it means that the UI has a broken link. (It isn't expected that users can go to some random URL using the client-side router, as it would require, for example, the user to manually change the URL of a link by manually manipulating the DOM which highly unlikely.)
-      logErrorClient(err, abortController.signal)
-    } else {
-      // We swallow throw redirect()/render() called by client-side hooks onBeforeRender()/data()/guard()
-      // We handle the abort error down below.
+    if (isFirstRender) {
+      setHydrationCanBeAborted()
+      // There wasn't any `await` but the abortIfOutdated() return value may have changed because we called setHydrationCanBeAborted()
+      if (abortIfOutdated()) return
     }
-
-    // An outdated rendering must not call commitRendering(), otherwise it aborts the newer rendering that superseded it
-    // - E.g. `err` is this rendering's fetch() aborted by the commitRendering() call of the newer rendering
-    // - Can be called before commitRendering() since `throw abort()` can only be called during routing
-    if (abortIfOutdated()) return
 
     // We also call commitRendering() here, because the error may have been thrown during routing before the other commitRendering() call above
     await commitRendering(abortController, abortIfOutdated)
@@ -427,6 +426,19 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
     // Render error page
     await renderErrorPage(pageContext, { err }, pageContextAbort)
+  }
+
+  function logError(err: unknown) {
+    err = wrapFalsyError(err) // A user hook can `throw null`
+    if (!isAbortError(err)) {
+      // We don't swallow 404 errors:
+      //  - On the server-side, Vike swallows / doesn't show any 404 error log because it's expected that a user may go to some random non-existent URL. (We don't want to flood the app's error tracking with 404 logs.)
+      //  - On the client-side, if the user navigates to a 404 then it means that the UI has a broken link. (It isn't expected that users can go to some random URL using the client-side router, as it would require, for example, the user to manually change the URL of a link by manually manipulating the DOM which highly unlikely.)
+      logErrorClient(err, abortController.signal)
+    } else {
+      // We swallow throw redirect()/render() called by client-side hooks onBeforeRender()/data()/guard()
+      // We handle the abort error in onErrorHandler()
+    }
   }
 
   async function renderErrorPage(
@@ -564,10 +576,12 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isErrorPage?: { err?: unknown },
   ) {
     const onError = async (err: unknown) => {
-      if (!isErrorPage) {
-        await onErrorHandler({ err })
-      } else {
+      if (isErrorPage) {
         logErrorClient(err, abortController.signal)
+      } else if (abortIfOutdated()) {
+        logError(err)
+      } else {
+        await onErrorHandler({ err })
       }
     }
 
