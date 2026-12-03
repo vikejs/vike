@@ -72,7 +72,6 @@ async function route(
   // Vike's routing
   const allPageIds = pageContext._globalContext._allPageIds
   assertUsage(allPageIds.length > 0, 'No page found. You must create at least one page.')
-  assert(pageContext._globalContext._pageConfigs.length > 0)
   const { urlPathname } = pageContext
   assert(urlPathname.startsWith('/'))
 
