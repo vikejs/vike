@@ -182,7 +182,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     await globalObject.hydrationAwaitPromise
     if (abortIfOutdated()) return // Can be called before commitRendering() since `throw abort()` can only called during routing
   }
-  const { previousPageContext } = globalObject
+  let { previousPageContext } = globalObject
 
   return await renderPageNominal()
 
@@ -277,6 +277,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
     //   - Good for UI performance: commitRendering() calls abortPreviousNavigation() wich should be called ASAP
     await commitRendering(abortController, renderNumber)
     if (abortIfOutdated()) return
+    // The error page of an older rendering may have rendered meanwhile
+    previousPageContext = globalObject.previousPageContext
 
     globalObject.currentPageContext = pageContext
     addLinkPrefetchHandlers_unwatch()
