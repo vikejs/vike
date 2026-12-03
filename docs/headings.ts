@@ -1668,6 +1668,10 @@ function migrations() {
         url: '/migration/0.4.23',
       },
       {
+        title: 'Migration `0.5`',
+        url: '/migration/0.5',
+      },
+      {
         title: 'Migration `0.4`',
         url: '/migration/0.4',
       },
