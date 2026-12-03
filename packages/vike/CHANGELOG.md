@@ -1,3 +1,25 @@
+## [0.4.271](https://github.com/vikejs/vike/compare/v0.4.270...v0.4.271) (2026-12-03)
+
+
+### Bug Fixes
+
+* `+redirects` target with a query or hash (fix [#3765](https://github.com/vikejs/vike/issues/3765)) ([#3766](https://github.com/vikejs/vike/issues/3766)) ([599aa8e](https://github.com/vikejs/vike/commit/599aa8e6d543037ff8b05a2427f5bc2643524332))
+* `getPageContext()` never returns another request's context (telefunc/telefunc[#520](https://github.com/vikejs/vike/issues/520)) ([#3759](https://github.com/vikejs/vike/issues/3759)) ([9d5a76d](https://github.com/vikejs/vike/commit/9d5a76d3c2a9c8fd56cd05230ab554e02d6e40c6))
+* `throw render()` upon hydration to a page the client-side router can't render falls back to the error page (instead of an infinite reload loop) ([#3786](https://github.com/vikejs/vike/issues/3786)) ([cda4b9f](https://github.com/vikejs/vike/commit/cda4b9fe44b522792e9316b9aff8ce5b4cd6b9e3))
+* `throw render()` upon hydration tries the error page when the target's .pageContext.json gets a 404 whose `Content-Type` lacks `application/json` (instead of an infinite reload loop) ([#3787](https://github.com/vikejs/vike/issues/3787)) ([662a717](https://github.com/vikejs/vike/commit/662a71754f68a73bd7b109d904dd6db9c9e75979))
+* +redirects with a parameter name that is a prefix of another parameter name (fix [#3750](https://github.com/vikejs/vike/issues/3750)) ([#3751](https://github.com/vikejs/vike/issues/3751)) ([16fe615](https://github.com/vikejs/vike/commit/16fe6152fee5518efb6a693cba7eae903642e5df))
+* a client hook that throws a falsy value shows the error page ([#3737](https://github.com/vikejs/vike/issues/3737)) ([0650709](https://github.com/vikejs/vike/commit/0650709a72d1e6fd474a86f8cff81cf92a7e9fc0))
+* a falsy value thrown while rendering a page on the server shows the error page ([#3728](https://github.com/vikejs/vike/issues/3728)) ([12a5f21](https://github.com/vikejs/vike/commit/12a5f219da5aa786d93aa544059f2060fbdc0b47))
+* a pageContext prefetch whose .pageContext.json gets a non-JSON 404 leaves the user on the page ([#3795](https://github.com/vikejs/vike/issues/3795)) ([29fe0e4](https://github.com/vikejs/vike/commit/29fe0e43510406a3a0cb7571b10bd225e5e3ed4f))
+* an additional environment (e.g. vike-react-rsc's `rsc`) works in `vike dev` with @cloudflare/vite-plugin ([#3729](https://github.com/vikejs/vike/issues/3729)) ([9c9141f](https://github.com/vikejs/vike/commit/9c9141f017863938de09480c1a3b333f456deedd))
+* avoid infinite reload loop when falling back to Server Routing ([#3801](https://github.com/vikejs/vike/issues/3801)) ([54dd30d](https://github.com/vikejs/vike/commit/54dd30d99ca5772ae3c6ee6e1edd0ae0c996ec78))
+* in development, handle a failed prefetch like any other error ([#3803](https://github.com/vikejs/vike/issues/3803)) ([e15785f](https://github.com/vikejs/vike/commit/e15785ff9460ef4542c5bdc032c1d5dad4cb86c3))
+* in production, `throw render()` upon hydration to a page whose JavaScript fails to fetch reloads at most once (instead of an infinite reload loop) ([#3788](https://github.com/vikejs/vike/issues/3788)) ([ca38414](https://github.com/vikejs/vike/commit/ca38414c2e9effc43e88a180afe2a4046a04069a))
+* no React "Detected multiple renderers" warning after a page edit with @cloudflare/vite-plugin ([#3776](https://github.com/vikejs/vike/issues/3776)) ([0943b2a](https://github.com/vikejs/vike/commit/0943b2a4c9ee698656d05cd909bf37ea726ded4d))
+* no Rolldown `codeSplitting.groups[N].debugName` warning when `codeSplitting` is an object ([#3779](https://github.com/vikejs/vike/issues/3779)) ([e4d4e86](https://github.com/vikejs/vike/commit/e4d4e86851fc91d9e2cd82a4b3363eca7ae081e9))
+
+
+
 ## [0.4.270](https://github.com/vikejs/vike/compare/v0.4.269...v0.4.270) (2026-11-05)
 
 
