@@ -574,6 +574,40 @@ function testRun(
       expectLog('asynchronous routing is deprecated', { filter: (log) => log.logSource === 'Browser Warning' })
     })
 
+    if (isMakingPageContextJsonRequest) {
+      test('handleErrorExternal() - the error page shows after a navigation fails once `throw abort()` cancelled the navigation that superseded it', async () => {
+        await page.goto(url)
+        await hydrationDone()
+        let setHeld!: () => void
+        const held = new Promise<void>((resolve) => (setHeld = resolve))
+        let fail!: () => void
+        const failed = new Promise<void>((resolve) => (fail = resolve))
+        await page.route(
+          '**/about/index.pageContext.json',
+          async (route) => {
+            setHeld()
+            await failed
+            await route.abort()
+          },
+          { times: 1 },
+        )
+        await page.click('a[href="/about"]')
+        await held // The navigation to /about is committed
+        await page.evaluate(() => ((window as any).hasUnsavedChanges = true))
+        const dialog = answerConfirm(false)
+        await page.click('a[href="/"]')
+        await dialog
+        await page.evaluate(() => ((window as any).hasUnsavedChanges = false))
+        fail() // The navigation to /about fails
+        await autoRetry(() => expectBrowserError('Failed to fetch'))
+        await page.click('#throw') // React unmounts the page
+        await expectErrorPage()
+        await expectUrl('/throw-after-render')
+        await expectErrThrown()
+        expectBrowserError('Failed to load resource: net::ERR_FAILED')
+      })
+    }
+
     test('handleErrorExternal() - a value handed over once the error page failed to render is handled', async () => {
       const glob = '**/*.server.pageContext.json*' // The error page's request
       await page.route(glob, (route) => route.fulfill({ status: 404, contentType: 'text/plain', body: 'Not Found' }))

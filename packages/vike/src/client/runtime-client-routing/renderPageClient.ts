@@ -862,8 +862,6 @@ async function commitRendering(abortController: AbortController, renderNumber: n
   // onErrorHandler() can call commitRendering() after a newer rendering committed (e.g. upon a late hydration error)
   if (globalObject.renderCommitted > renderNumber) return
   globalObject.renderCommitted = renderNumber
-  // Before firing `pageContext.abortSignal`: an `abort` listener can call handleErrorExternal() synchronously
-  globalObject.isReplacingPage = true
   // Fire `pageContext.abortSignal` of the previous page
   abortPreviousNavigation(abortController)
 
@@ -880,6 +878,8 @@ async function commitRendering(abortController: AbortController, renderNumber: n
 function abortPreviousNavigation(abortControllerNew: AbortController) {
   // A navigation may call abortPreviousNavigation() twice
   if (globalObject.abortController === abortControllerNew) return
+  // Before firing `pageContext.abortSignal`: an `abort` listener can call handleErrorExternal() synchronously
+  globalObject.isReplacingPage = true
   // Old abortController
   globalObject.abortController?.abort()
   // New abortController
