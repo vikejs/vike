@@ -85,16 +85,22 @@ function lowerFirst<T>(getValue: (element: T) => number): (element1: T, element2
  * ])
  * ```
  */
-function makeFirst<T>(getValue: (element: T) => boolean): (element1: T, element2: T) => SortReturn {
+function makeFirst<T>(getValue: (element: T) => boolean | null): (element1: T, element2: T) => SortReturn {
   return (element1: T, element2: T) => {
     const val1 = getValue(element1)
     const val2 = getValue(element2)
-    assert([true, false].includes(val1))
-    assert([true, false].includes(val2))
+    assert([true, false, null].includes(val1))
+    assert([true, false, null].includes(val2))
     if (val1 === val2) {
       return 0
     }
-    return val1 ? -1 : 1
+    if (val1 === true || val2 === false) {
+      return -1
+    }
+    if (val2 === true || val1 === false) {
+      return 1
+    }
+    assert(false)
   }
 }
 
@@ -111,8 +117,15 @@ function makeFirst<T>(getValue: (element: T) => boolean): (element1: T, element2
  * ])
  * ```
  */
-function makeLast<T>(getValue: (element: T) => boolean) {
-  return makeFirst((element: T) => !getValue(element))
+function makeLast<T>(getValue: (element: T) => boolean | null) {
+  return makeFirst((element: T) => {
+    const val = getValue(element)
+    if (val === null) {
+      return null
+    } else {
+      return !val
+    }
+  })
 }
 
 /** Reverse order result. */
