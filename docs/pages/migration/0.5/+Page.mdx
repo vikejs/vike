@@ -1,14 +1,16 @@
 import { Link } from '@brillout/docpress'
 
-Guide for migrating from `0.4.x` to `0.5.x`. See <Link href="/migration" /> for other breaking updates.
+Guide for migrating from `0.4.x` to `0.5.x`.
 
 Breaking changes:
 
- 1. <Link href="#old-design">The old design (`.page.js` files) is removed</Link>.
+ 1. <Link href="#1-old-design">The old design (`.page.js` files) is removed</Link>.
  1. <Link href="#synchronous-routing">Routing is synchronous</Link>.
 
+> 👉 The vast majority of users (`>99%`) don't need to do anything: you're most likely already using the `+` files design (not the [old `vite-plugin-ssr` desgin](https://vite-plugin-ssr.com/.page.js) that didn't have any `+` file).
 
-## Old design
+
+## 1. Old design
 
 Vike's old design (`.page.js`, `.page.client.js`, `.page.server.js`, and `.page.route.js` files) is removed.
 
@@ -33,3 +35,9 @@ Use an async <Link href="/guard"><code>guard()</code></Link>, <Link href="/data"
 Also removed:
 - The `iKnowThePerformanceRisksOfAsyncRouteFunctions` setting.
 - The `RouteAsync` and `OnBeforeRouteAsync` types.
+
+
+## See also
+
+- <Link href="/migration/v1-design" />
+- <Link href="/migration" />
