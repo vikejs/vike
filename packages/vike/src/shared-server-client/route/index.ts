@@ -2,7 +2,6 @@ export { route }
 export type { PageContextBeforeRoute }
 export type { PageContextAfterRoute }
 export type { PageRoutes }
-export type { RouteMatches }
 
 // Ensure we don't bloat runtime of Server Routing
 import { assertClientRouting } from '../../utils/assertRoutingType.js'
@@ -37,7 +36,6 @@ type RouteMatch = {
   routeType: RouteType
   routeParams: Record<string, string>
 }
-type RouteMatches = 'CUSTOM_ROUTING' | RouteMatch[]
 
 function route(pageContext: PageContextBeforeRoute, skipOnBeforeRouteHook?: true): PageContextAfterRoute {
   const pageContextFromRoute = {}
