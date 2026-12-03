@@ -787,7 +787,7 @@ function getIsRenderOutdated(abortController: AbortController) {
     if (isFirstRender && !hydrationCanBeAborted) return false
 
     const isOutdated = isRenderingErrorPage
-      ? // A newer rendering that doesn't commit (e.g. `throw abort()`) leaves the page that threw on screen => the error page is still needed
+      ? // A newer rendering that doesn't commit (e.g. `throw abort()`) doesn't replace the shown page => the error page is still needed
         globalObject.renderCommitted > renderNumber
       : // If there is a newer rendering, we should abort all previous renderings
         renderNumber !== globalObject.renderCounter
