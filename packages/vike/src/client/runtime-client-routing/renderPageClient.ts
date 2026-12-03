@@ -405,8 +405,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
       // We handle the abort error down below.
     }
 
-    // `throw redirect()` and `throw render('/some-url')` don't render the error page
-    if (!isAbortError(err) || err._pageContextAbort.abortStatusCode) setIsRenderingErrorPage()
+    // The error page of a failed hydration (`throw redirect()` and `throw render('/some-url')` don't render the error page)
+    if (isFirstRender && (!isAbortError(err) || err._pageContextAbort.abortStatusCode)) setIsRenderingErrorPage()
     // We also call commitRendering() here, because the error may have been thrown during routing before the other commitRendering() call above
     await commitRendering(abortController, renderNumber)
     if (abortIfOutdated()) return
@@ -787,7 +787,7 @@ function getIsRenderOutdated(abortController: AbortController) {
     if (isFirstRender && !hydrationCanBeAborted) return false
 
     const isOutdated = isRenderingErrorPage
-      ? // A newer rendering that doesn't commit (e.g. `throw abort()`) doesn't replace the shown page => the error page is still needed
+      ? // A newer rendering that doesn't commit (e.g. `throw abort()`) leaves the page of the failed hydration shown => its error page is still needed
         globalObject.renderCommitted > renderNumber
       : // If there is a newer rendering, we should abort all previous renderings
         renderNumber !== globalObject.renderCounter
