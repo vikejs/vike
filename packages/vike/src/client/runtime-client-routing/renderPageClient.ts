@@ -186,7 +186,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     await globalObject.hydrationAwaitPromise
     if (abortIfOutdated()) return
   }
-  const { previousPageContext } = globalObject
+  let { previousPageContext } = globalObject
 
   return await renderPageNominal()
 
@@ -280,6 +280,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
     //   - In production, it's committed synchronously after the user click, see NOT-REALLY-ASYNC comments
     await commitNavigation(abortController, renderNumber)
     if (abortIfOutdated()) return
+    // While the page on screen doesn't work, a previous rendering may have rendered a page since this rendering started
+    previousPageContext = globalObject.previousPageContext
 
     globalObject.currentPageContext = pageContext
     addLinkPrefetchHandlers_unwatch()
