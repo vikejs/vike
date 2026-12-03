@@ -4,12 +4,12 @@ Guide for migrating from `0.4.x` to `0.5.x`.
 
 Breaking changes:
 
- 1. <Link href="#1-the-old-design-page-js-files-is-removed">The old design (`.page.js` files) is removed</Link>.
- 1. <Link href="#2-routing-is-now-fully-synchronous">Routing is now fully synchronous</Link>.
+ 1. <Link href="#1-the-old-design-page-js-files-is-removed">The old design (`.page.js` files) is removed</Link>
+ 1. <Link href="#2-routing-is-now-synchronous">Routing is now synchronous</Link>
 
-> 👉 The vast majority of users (`>99%`) don't need to do anything: you're most likely already using:
-> 1. The `+` files design (not the [old `vite-plugin-ssr` design](https://vite-plugin-ssr.com/.page.js) that didn't have any `+` file)
-> 1. Synchronous Routes (i.e. synchronous <Link href="/route-function">Route Function</Link> and <Link href="/onBeforeRoute"><code>+onBeforeRoute</code></Link>)
+> 👉 The vast majority of users (`>99%`) don't need to do anything — you're most likely already using:
+> 1. The `+` files design (not the [old `vite-plugin-ssr` design](https://vite-plugin-ssr.com/.page.js) which didn't have any `+` files)
+> 1. Synchronous routes (i.e. synchronous <Link href="/route-function">Route Functions</Link>, and synchronous <Link href="/onBeforeRoute"><code>+onBeforeRoute</code></Link>)
 
 
 ## 1. The old design (`.page.js` files) is removed
@@ -19,11 +19,11 @@ Vike's old design (`.page.js`, `.page.client.js`, `.page.server.js`, and `.page.
 If you're still using it, then migrate to the V1 design (`+` files) before updating to `0.5`, see <Link href="/migration/v1-design" />.
 
 
-## 2. Routing is now fully synchronous
+## 2. Routing is now synchronous
 
 Routing is now fully synchronous.
 
-Asynchronous <Link href="/route-function">Route Functions</Link> and asynchronous <Link href="/onBeforeRoute"><code>+onBeforeRoute</code></Link> hooks are forbidden. (Previously, Vike allowed them while showing a deprecation warning.)
+Asynchronous <Link href="/route-function">Route Functions</Link> and asynchronous <Link href="/onBeforeRoute"><code>+onBeforeRoute</code></Link> hooks are forbidden. (Previously, Vike only showed a deprecation warning while allowing them.)
 
 ```ts
 // +route.ts
@@ -32,7 +32,9 @@ Asynchronous <Link href="/route-function">Route Functions</Link> and asynchronou
 export default async () => { /* ... */ }
 ```
 
-Use an async <Link href="/guard"><code>guard()</code></Link>, <Link href="/data"><code>data()</code></Link>, or <Link href="/onBeforeRender"><code>onBeforeRender()</code></Link> hook instead, see <Link href="/route-function#async" /> and <Link href="/onBeforeRoute#async" />.
+You can use an async <Link href="/guard"><code>+guard</code></Link> or <Link href="/data"><code>+data</code></Link> hook instead, see:
+- <Link href="/route-function#async" />
+- <Link href="/onBeforeRoute#async" />
 
 The `+iKnowThePerformanceRisksOfAsyncRouteFunctions` setting is removed.
 
