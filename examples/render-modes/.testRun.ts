@@ -20,7 +20,7 @@ export { testRun }
 // Workaround doesn't seem to work: see https://github.com/vikejs/vike/pull/2069 commit `renable HMR test for HTML-only`
 const disableTestHtmlOnlyHMR = true
 
-function testRun(cmd: 'pnpm run dev' | 'pnpm run prod' | 'pnpm run preview') {
+function testRun(cmd: 'pnpm run dev' | 'pnpm run prod') {
   run(cmd, {
     // HMR tests are flaky (I couldn't make them reliable)
     isFlaky: true,
