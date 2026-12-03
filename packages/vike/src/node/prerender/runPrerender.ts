@@ -533,16 +533,10 @@ async function createPageContextPrerendering(
     throw err
   }
 
-  let usesClientRouter: boolean
-  {
-    const { pageId } = pageContext
-    assert(pageId)
-    assert(globalContext._isPrerendering)
-    const pageConfig = globalContext._pageConfigs.find((p) => p.pageId === pageId)
-    assert(pageConfig)
-    usesClientRouter = getConfigValueRuntime(pageConfig, 'clientRouting', 'boolean')?.value ?? false
-  }
-  objectAssign(pageContext, { _usesClientRouter: usesClientRouter })
+  assert(globalContext._isPrerendering)
+  objectAssign(pageContext, {
+    _usesClientRouter: getConfigValueRuntime(pageContext._pageConfig, 'clientRouting', 'boolean')?.value ?? false,
+  })
 
   return pageContext
 }
