@@ -788,9 +788,10 @@ function getRenderCount(): number {
   return globalObject.renderCounter
 }
 
-// Once the navigation is committed the navigation cannot be reverted:
+// After the routing phase, we treat a client-side rendering as "committed" because it cannot be reverted:
 // - The user cannot `throw abort()` anymore — see https://vike.dev/onBeforeRoute#throw-abort
-// - However, it can be superseded by a new navigation (i.e. `if (abortIfOutdated()) return`)
+// - Both `throw abort()` and `doNotReRenderIfSamePage` apply at the routing phase
+// - However, the current rendering can be superseded by a new rendering (i.e. `if (abortIfOutdated()) return`) even after the routing phase
 async function commitNavigation(abortController: AbortController) {
   // Fire `pageContext.abortSignal` of the previous page
   abortPreviousNavigation(abortController)
