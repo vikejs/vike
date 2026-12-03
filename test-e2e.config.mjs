@@ -192,7 +192,6 @@ but you've requested "2025-07-18". Falling back to "2025-07-12"...
     isGithubImageError() ||
     isNodeExperimentalEsmLoader() ||
     isNodeExperimentalLoader() ||
-    isNotV1Design() ||
     isVitePluginVercelWarning() ||
     isUniversalMiddlewareDeprecation()
   )
@@ -317,14 +316,6 @@ but you've requested "2025-07-18". Falling back to "2025-07-12"...
   }
   function isNodeExperimentalLoader() {
     return logSource === 'stderr' && logText.includes('ExperimentalWarning: `--experimental-loader` may be removed')
-  }
-  function isNotV1Design() {
-    return (
-      logSource === 'stderr' &&
-      logText.includes(
-        "You are using Vike's deprecated design. Update to the new V1 design, see https://vike.dev/migration/v1-design for how to migrate.",
-      )
-    )
   }
 
   // [19:47:42.746][\test\vike-vercel\.test-prod.test.ts][npm run prod][stderr] .vercel\output\functions\ssr_.func\index.mjs  2.4mb
