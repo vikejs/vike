@@ -207,12 +207,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // Await hydration (unless +hydrationCanBeAborted)
   if (!isFirstRender) {
     await globalObject.hydrationAwaitPromise
-    if (abortIfOutdated()) {
-      // Can be called before commitRendering() since `throw abort()` can only called during routing
-      // A newer rendering replaced the page that threw => log it here
-      if (errExternalInfo) logErrorClient(errExternalInfo.err, errExternalInfo.abortSignal)
-      return
-    }
+    if (abortIfOutdated()) return // Can be called before commitRendering() since `throw abort()` can only called during routing
   }
   let { previousPageContext } = globalObject
 
