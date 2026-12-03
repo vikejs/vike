@@ -6,16 +6,11 @@ export { setVirtualFileExportsGlobalEntry }
 // Internal usage
 export { getGlobalContextClientInternalShared }
 export { getGlobalContextClientInternalSharedSync }
-export type GlobalContextClientInternalShared =
-  | GlobalContextClientInternal
-  | GlobalContextClientInternalWithServerRouting
 
 import {
   createGlobalContextShared,
   getGlobalContextSyncErrMsg,
 } from '../../shared-server-client/createGlobalContextShared.js'
-import type { GlobalContextClientInternal } from '../runtime-client-routing/getGlobalContextClientInternal.js'
-import type { GlobalContextClientInternalWithServerRouting } from '../runtime-server-routing/getGlobalContextClientInternal.js'
 import { getGlobalContextSerializedInHtml } from './getJsonSerializedInHtml.js'
 import { assert, assertUsage } from '../../utils/assert.js'
 import { checkType } from '../../utils/checkType.js'

@@ -167,8 +167,6 @@ but you've requested "2025-07-18". Falling back to "2025-07-12"...
       // (node:4117) [DEP0180] DeprecationWarning: fs.Stats constructor is deprecated.
       'fs.Stats constructor is deprecated.',
 
-      'The glob option "as" has been deprecated in favour of "query"',
-
       // [vike][request(1)][Warning] The onBeforeRender() hook defined by /renderer/+onBeforeRender.js is slow: it's taking more than 4 seconds (https://vike.dev/hooksTimeout)
       "is slow: it's taking more than",
 
@@ -178,7 +176,6 @@ but you've requested "2025-07-18". Falling back to "2025-07-12"...
     //
     // TO-DO/eventually: move everything to the array above
     isViteCjsWarning() ||
-    isRenderErrorPageDeprecationWarning() ||
     isSlowHookWarning() ||
     isServiceExit() ||
     isGetPageAssetsDeprecationWarning() ||
@@ -206,17 +203,6 @@ but you've requested "2025-07-18". Falling back to "2025-07-12"...
 
   function isViteCjsWarning() {
     return logSource === 'stderr' && logText.includes("The CJS build of Vite's Node API is deprecated")
-  }
-
-  function isRenderErrorPageDeprecationWarning() {
-    return (
-      logSource === 'stderr' &&
-      logText.includes('[Warning]') &&
-      logText.includes('throw RenderErrorPage()') &&
-      logText.includes(
-        'is deprecated and will be removed in the next major release. Use throw render() or throw redirect() instead',
-      )
-    )
   }
 
   // [vike@0.4.42][Warning] The onBeforeRender() hook of /pages/star-wars/index/index.page.server.ts is taking more than 4 seconds

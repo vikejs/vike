@@ -3,7 +3,8 @@ export { isErrorPage }
 
 // TO-DO/next-major-release: consider loading this file only for Client Routing
 
-import { assert, assertUsage } from '../utils/assert.js'
+import { assertUsage } from '../utils/assert.js'
+import { getPageConfig } from './page-configs/helpers.js'
 import type { PageConfigRuntime } from '../types/PageConfig.js'
 
 function getErrorPageId(pageConfigs: PageConfigRuntime[]): string | null {
@@ -14,7 +15,5 @@ function getErrorPageId(pageConfigs: PageConfigRuntime[]): string | null {
 }
 
 function isErrorPage(pageId: string, pageConfigs: PageConfigRuntime[]): boolean {
-  const pageConfig = pageConfigs.find((p) => p.pageId === pageId)
-  assert(pageConfig)
-  return !!pageConfig.isErrorPage
+  return !!getPageConfig(pageId, pageConfigs).isErrorPage
 }
