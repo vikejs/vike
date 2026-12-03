@@ -1,5 +1,4 @@
 export { loadPageRoutes }
-export { loadPageRoutesSync }
 export type { PageRoutes }
 export type { RouteType }
 
@@ -9,7 +8,6 @@ import { isCallable } from '../../utils/isCallable.js'
 import type { PageConfigRuntime, PageConfigGlobalRuntime } from '../../types/PageConfig.js'
 import { getConfigValueRuntime } from '../page-configs/getConfigValueRuntime.js'
 import { getDefinedAtString } from '../page-configs/getConfigDefinedAt.js'
-import { warnDeprecatedAllowKey } from './resolveRouteFunction.js'
 import { getHookFromPageConfigGlobal, type HookInternal } from '../hooks/getHook.js'
 
 type PageRoute = {
@@ -28,15 +26,7 @@ type PageRoute = {
 type PageRoutes = PageRoute[]
 type RouteType = 'STRING' | 'FUNCTION' | 'FILESYSTEM'
 
-async function loadPageRoutes(
-  // Remove all arguments and use GlobalContextServerInternal instead?
-  pageConfigs: PageConfigRuntime[],
-  pageConfigGlobal: PageConfigGlobalRuntime,
-): Promise<{ pageRoutes: PageRoutes; onBeforeRouteHook: null | HookInternal }> {
-  // TO-DO/next-major-release: remove this function, rename loadPageRoutesSync() to loadPageRoutes()
-  return loadPageRoutesSync(pageConfigs, pageConfigGlobal)
-}
-function loadPageRoutesSync(
+function loadPageRoutes(
   // Remove all arguments and use GlobalContextServerInternal instead?
   pageConfigs: PageConfigRuntime[],
   pageConfigGlobal: PageConfigGlobalRuntime,
@@ -77,9 +67,6 @@ function getPageRoutes(pageConfigs: PageConfigRuntime[]): PageRoutes {
             const { filePathToShowToUser } = definedAtData
             assert(filePathToShowToUser)
             assert(isCallable(route))
-            // TO-DO/next-major-release: remove
-            if (getConfigValueRuntime(pageConfig, 'iKnowThePerformanceRisksOfAsyncRouteFunctions', 'boolean'))
-              warnDeprecatedAllowKey()
             pageRoute = {
               pageId,
               comesFromV1PageConfig,

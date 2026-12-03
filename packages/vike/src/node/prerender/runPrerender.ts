@@ -244,7 +244,7 @@ async function runPrerender_(options: PrerenderOptions, trigger: PrerenderTrigge
 
   // Allow user to duplicate the list of `pageContext` for i18n
   // https://vike.dev/onPrerenderStart
-  await callOnPrerenderStartHook(prerenderContext, globalContext, concurrencyLimit)
+  await callOnPrerenderStartHook(prerenderContext, globalContext)
 
   let prerenderedCount = 0
   // Write files as soon as pages finish rendering (instead of writing all files at once only after all pages have rendered).
@@ -514,7 +514,7 @@ async function createPageContextPrerendering(
 
   try {
     if (!is404) {
-      const pageContextFromRoute = await route(pageContext)
+      const pageContextFromRoute = route(pageContext)
       assert(hasProp(pageContextFromRoute, 'pageId', 'null') || hasProp(pageContextFromRoute, 'pageId', 'string')) // Help TS
       assertRouteMatch(pageContextFromRoute, pageContext)
       assert(pageContextFromRoute.pageId)
@@ -589,7 +589,6 @@ function assertRouteMatch(
 async function callOnPrerenderStartHook(
   prerenderContext: PrerenderContext,
   globalContext: GlobalContextServerInternal,
-  concurrencyLimit: PLimit,
 ) {
   let onPrerenderStartHook:
     | undefined
@@ -719,24 +718,20 @@ async function callOnPrerenderStartHook(
   })
 
   // Assert URL modified by user
-  await Promise.all(
-    prerenderContext.pageContexts.map((pageContext: PageContext) =>
-      concurrencyLimit(async () => {
-        if (pageContext.urlOriginal !== pageContext._urlOriginalBeforeHook && !pageContext.is404) {
-          pageContext._urlOriginalModifiedByHook = {
-            hookFilePath,
-            hookName,
-          }
-          const pageContextFromRoute = await route(
-            pageContext,
-            // Avoid calling onBeforeRoute() twice, otherwise onBeforeRoute() will wrongfully believe URL doesn't have locale after onBeforeRoute() already removed the local from the URL when called the first time.
-            true,
-          )
-          assertRouteMatch(pageContextFromRoute, pageContext)
-        }
-      }),
-    ),
-  )
+  prerenderContext.pageContexts.forEach((pageContext: PageContext) => {
+    if (pageContext.urlOriginal !== pageContext._urlOriginalBeforeHook && !pageContext.is404) {
+      pageContext._urlOriginalModifiedByHook = {
+        hookFilePath,
+        hookName,
+      }
+      const pageContextFromRoute = route(
+        pageContext,
+        // Avoid calling onBeforeRoute() twice, otherwise onBeforeRoute() will wrongfully believe URL doesn't have locale after onBeforeRoute() already removed the local from the URL when called the first time.
+        true,
+      )
+      assertRouteMatch(pageContextFromRoute, pageContext)
+    }
+  })
 }
 
 async function prerenderPages(

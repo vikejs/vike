@@ -1,25 +1,24 @@
 export { resolveRouteFunction }
 export { assertRouteParams }
 export { assertSyncRouting }
-export { warnDeprecatedAllowKey }
 
 import type { PageContextUrlInternal } from '../getPageContextUrlComputed.js'
 import { execHookSingleSync } from '../hooks/execHook.js'
 import { getPageContextPublicShared } from '../getPageContextPublicShared.js'
-import { assert, assertUsage, assertWarning } from '../../utils/assert.js'
+import { assert, assertUsage } from '../../utils/assert.js'
 import { hasProp } from '../../utils/hasProp.js'
 import { isPlainObject } from '../../utils/isPlainObject.js'
 import { isPromise } from '../../utils/isPromise.js'
 import pc from '@brillout/picocolors'
 
-async function resolveRouteFunction(
+function resolveRouteFunction(
   routeFunction: (arg: unknown) => unknown,
   pageContext: PageContextUrlInternal,
   routeFunctionFilePath: string,
-): Promise<null | {
+): null | {
   precedence: number | null
   routeParams: Record<string, string>
-}> {
+} {
   let { hookReturn: result } = execHookSingleSync(
     {
       hookFn: routeFunction,
@@ -30,11 +29,7 @@ async function resolveRouteFunction(
     pageContext,
     getPageContextPublicShared,
   )
-  assertSyncRouting(result, `The Route Function ${routeFunctionFilePath}`)
-  // TO-DO/next-major-release: make resolveRouteFunction() and route() sync
-  //* We disallow asynchronous routing, because we need to check whether a link is a Vike link in a synchronous fashion before calling ev.preventDefault() in the 'click' event listener
-  result = await result
-  //*/
+  assertSyncRouting(result, `The Route Function ${routeFunctionFilePath}`, 'https://vike.dev/route-function#async')
   if (result === false) {
     return null
   }
@@ -98,18 +93,9 @@ async function resolveRouteFunction(
   }
 }
 
-// TO-DO/next-major-release: remove, and make routing synchronous (enabling Vike to synchronously check whether a link is a Vike link before even calling ev.preventDefault())
-function assertSyncRouting(res: unknown, errPrefix: string) {
-  assertWarning(
-    !isPromise(res),
-    `${errPrefix} returned a promise, but asynchronous routing is deprecated and will be removed in the next major release, see https://vike.dev/route-function#async`,
-    { onlyOnce: true },
-  )
-}
-// TO-DO/next-major-release: remove
-function warnDeprecatedAllowKey() {
-  const allowKey = pc.cyan('iKnowThePerformanceRisksOfAsyncRouteFunctions')
-  assertWarning(false, `${allowKey} is deprecated and will be removed in the next major release`, { onlyOnce: true })
+// Routing is synchronous: it enables Vike to synchronously route and commit a client-side navigation (e.g. upon a link click)
+function assertSyncRouting(res: unknown, errPrefix: string, docsUrl: string) {
+  assertUsage(!isPromise(res), `${errPrefix} returned a promise, but it should be synchronous, see ${docsUrl}`)
 }
 
 function assertRouteParams<T>(

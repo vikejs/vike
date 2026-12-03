@@ -39,11 +39,8 @@ type RouteMatch = {
 }
 type RouteMatches = 'CUSTOM_ROUTING' | RouteMatch[]
 
-// TO-DO/next-major-release: make it sync
-async function route(
-  pageContext: PageContextBeforeRoute,
-  skipOnBeforeRouteHook?: true,
-): Promise<PageContextAfterRoute> {
+// Routing is synchronous: it enables Vike to synchronously route and commit a client-side navigation (e.g. upon a link click)
+function route(pageContext: PageContextBeforeRoute, skipOnBeforeRouteHook?: true): PageContextAfterRoute {
   const pageContextFromRoute = {}
 
   if (
@@ -56,7 +53,7 @@ async function route(
 
   // onBeforeRoute()
   if (!skipOnBeforeRouteHook) {
-    const pageContextFromOnBeforeRouteHook = await execHookOnBeforeRoute(pageContext)
+    const pageContextFromOnBeforeRouteHook = execHookOnBeforeRoute(pageContext)
     if (pageContextFromOnBeforeRouteHook) {
       if (pageContextFromOnBeforeRouteHook._routingProvidedByOnBeforeRouteHook) {
         assert(pageContextFromOnBeforeRouteHook.pageId)
@@ -77,52 +74,50 @@ async function route(
   assert(urlPathname.startsWith('/'))
 
   const routeMatches: RouteMatch[] = []
-  await Promise.all(
-    pageContext._globalContext._pageRoutes.map(async (pageRoute): Promise<void> => {
-      const { pageId, routeType } = pageRoute
+  pageContext._globalContext._pageRoutes.forEach((pageRoute) => {
+    const { pageId, routeType } = pageRoute
 
-      // Filesystem Routing
-      if (pageRoute.routeType === 'FILESYSTEM') {
-        const { routeString } = pageRoute
-        const match = resolveRouteString(routeString, urlPathname)
-        if (match) {
-          const { routeParams } = match
-          routeMatches.push({ pageId, routeParams, routeString, routeType })
-        }
-        return
+    // Filesystem Routing
+    if (pageRoute.routeType === 'FILESYSTEM') {
+      const { routeString } = pageRoute
+      const match = resolveRouteString(routeString, urlPathname)
+      if (match) {
+        const { routeParams } = match
+        routeMatches.push({ pageId, routeParams, routeString, routeType })
       }
+      return
+    }
 
-      // Route String defined by +route
-      if (pageRoute.routeType === 'STRING') {
-        const { routeString } = pageRoute
-        const match = resolveRouteString(routeString, urlPathname)
-        if (match) {
-          const { routeParams } = match
-          assert(routeType === 'STRING')
-          routeMatches.push({
-            pageId,
-            routeString,
-            routeParams,
-            routeType,
-          })
-        }
-        return
+    // Route String defined by +route
+    if (pageRoute.routeType === 'STRING') {
+      const { routeString } = pageRoute
+      const match = resolveRouteString(routeString, urlPathname)
+      if (match) {
+        const { routeParams } = match
+        assert(routeType === 'STRING')
+        routeMatches.push({
+          pageId,
+          routeString,
+          routeParams,
+          routeType,
+        })
       }
+      return
+    }
 
-      // Route Function defined by +route
-      if (pageRoute.routeType === 'FUNCTION') {
-        const { routeFunction, routeFunctionFilePath } = pageRoute
-        const match = await resolveRouteFunction(routeFunction, pageContext, routeFunctionFilePath)
-        if (match) {
-          const { routeParams, precedence } = match
-          routeMatches.push({ pageId, precedence, routeParams, routeType })
-        }
-        return
+    // Route Function defined by +route
+    if (pageRoute.routeType === 'FUNCTION') {
+      const { routeFunction, routeFunctionFilePath } = pageRoute
+      const match = resolveRouteFunction(routeFunction, pageContext, routeFunctionFilePath)
+      if (match) {
+        const { routeParams, precedence } = match
+        routeMatches.push({ pageId, precedence, routeParams, routeType })
       }
+      return
+    }
 
-      assert(false)
-    }),
-  )
+    assert(false)
+  })
 
   resolvePrecedence(routeMatches)
   const winner = routeMatches[0] ?? null

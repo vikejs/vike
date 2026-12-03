@@ -28,7 +28,7 @@ import {
 } from './prefetch/getPrefetchSettings.js'
 import pc from '@brillout/picocolors'
 import { normalizeUrlArgument } from './normalizeUrlArgument.js'
-import type { GlobalContextClientInternal } from './getGlobalContextClientInternal.js'
+import { type GlobalContextClientInternal, getGlobalContextClientInternal } from './getGlobalContextClientInternal.js'
 import '../assertEnvClient.js'
 
 assertClientRouting()
@@ -162,7 +162,8 @@ async function prefetch(
   })
   url = normalizeUrlArgument(url, 'prefetch')
 
-  const pageContextLink = await getPageContextLink(url)
+  const globalContext = await getGlobalContextClientInternal()
+  const pageContextLink = getPageContextLink(url, globalContext)
   if (!pageContextLink?.pageId) {
     assertWarning(false, `[prefetch(url)] ${pc.string(url)} ${noRouteMatch}`, {
       showStackTrace: true,
@@ -272,10 +273,11 @@ async function prefetchOnEvent(linkTag: HTMLAnchorElement, event: 'hover' | 'vie
 
   const urlOfLink = linkTag.getAttribute('href')!
 
-  const pageContextLink = await getPageContextLink(urlOfLink)
+  const globalContext = await getGlobalContextClientInternal()
+  const pageContextLink = getPageContextLink(urlOfLink, globalContext)
   if (!pageContextLink?.pageId) return
   assert(hasProp(pageContextLink, 'pageId', 'string')) // help TypeScript
-  if (!(await isClientSideRoutable(pageContextLink.pageId, pageContextLink))) return
+  if (!isClientSideRoutable(pageContextLink.pageId, pageContextLink)) return
 
   await Promise.all([
     (async () => {
@@ -301,9 +303,8 @@ function isExpired(found: PrefetchedPageContext) {
   return Date.now() - found.resultFetchedAt > found.resultMaxAge
 }
 
-// TO-DO/next-major-release: make it sync
-async function getPageContextLink(urlOfLink: string) {
-  const pageContextLink = await createPageContextClient(urlOfLink)
+function getPageContextLink(urlOfLink: string, globalContext: GlobalContextClientInternal) {
+  const pageContextLink = createPageContextClient(urlOfLink, globalContext)
   // https://vike.dev/pageContext#isPrefetch
   objectAssign(pageContextLink, { isPrefetch: true as const })
 
@@ -314,7 +315,7 @@ async function getPageContextLink(urlOfLink: string) {
 
   let pageContextFromRoute: PageContextAfterRoute
   try {
-    pageContextFromRoute = await route(pageContextLink)
+    pageContextFromRoute = route(pageContextLink)
   } catch {
     // If a route() hook has a bug or `throw render()` / `throw redirect()`
     return null

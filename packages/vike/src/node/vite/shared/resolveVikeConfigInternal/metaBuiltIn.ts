@@ -181,10 +181,6 @@ const metaBuiltIn: ConfigDefinitionsBuiltIn = {
     env: { server: true, client: true },
     cumulative: true,
   },
-  iKnowThePerformanceRisksOfAsyncRouteFunctions: {
-    env: { server: true, client: true, clientRoutingOnly: true },
-    eager: true,
-  },
   filesystemRoutingRoot: {
     env: { config: true },
   },

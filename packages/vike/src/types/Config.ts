@@ -20,7 +20,6 @@ export type { OnBeforePrerenderStartAsync }
 export type { OnBeforePrerenderStartSync }
 export type { OnBeforeRenderAsync }
 export type { OnBeforeRenderSync }
-export type { OnBeforeRouteAsync }
 export type { OnBeforeRouteSync }
 export type { OnHydrationEndAsync }
 export type { OnHydrationEndSync }
@@ -34,7 +33,6 @@ export type { OnRenderClientAsync }
 export type { OnRenderClientSync }
 export type { OnRenderHtmlAsync }
 export type { OnRenderHtmlSync }
-export type { RouteAsync }
 export type { RouteSync }
 
 import type {
@@ -173,22 +171,6 @@ type OnBeforeRenderSync = (pageContext: PageContextServer) => { pageContext: Par
  * - https://vike.dev/migration/hook-types
  * - https://vike.dev/onBeforeRoute
  */
-type OnBeforeRouteAsync = (pageContext: PageContextServer) => Promise<{
-  pageContext: Partial<
-    | {
-        /** The URL you provided to Vike when calling `renderPage({ urlOriginal })` in your server middleware.
-         *
-         * https://vike.dev/renderPage
-         */
-        urlOriginal: string
-      }
-    | Vike.PageContext
-  >
-}>
-/** @deprecated This type is deprecated, see:
- * - https://vike.dev/migration/hook-types
- * - https://vike.dev/onBeforeRoute
- */
 type OnBeforeRouteSync = (pageContext: PageContextServer) => {
   pageContext: Partial<
     | {
@@ -283,10 +265,6 @@ type OnRenderHtmlPageContextReturn = Partial<
     enableEagerStreaming: boolean
   }
 >
-/** @deprecated Use a sync route() with an async guard() instead */
-type RouteAsync = (
-  pageContext: PageContextServer | PageContextClient,
-) => Promise<{ routeParams?: Record<string, string>; precedence?: number } | boolean>
 /** @deprecated This type is deprecated, see:
  * - https://vike.dev/migration/hook-types
  * - https://vike.dev/route
@@ -309,7 +287,7 @@ type KeepScrollPosition =
  *
  * https://vike.dev/routing
  */
-type Route = string | RouteSync | RouteAsync
+type Route = string | RouteSync
 
 /** Page configuration.
  *
@@ -413,12 +391,6 @@ type ConfigBuiltIn = {
    */
   onRenderHtml?: OnRenderHtmlAsync | OnRenderHtmlSync | ImportStringList
 
-  /** Enable async Route Functions.
-   *
-   * https://vike.dev/route-function#async
-   */
-  iKnowThePerformanceRisksOfAsyncRouteFunctions?: boolean | ImportStringList
-
   /** Change the URL root of Filesystem Routing.
    *
    * https://vike.dev/filesystemRoutingRoot
@@ -440,7 +412,7 @@ type ConfigBuiltIn = {
    *
    * https://vike.dev/onBeforeRoute
    */
-  onBeforeRoute?: OnBeforeRouteAsync | OnBeforeRouteSync | ImportStringList
+  onBeforeRoute?: OnBeforeRouteSync | ImportStringList
 
   /** Hook called after the page is hydrated.
    *

@@ -67,6 +67,22 @@ export function onBeforeRoute(pageContext: PageContextClient) {
 > You can use `throw abort()` only with `+onBeforeRoute`, only on the client-side, and only upon client-side navigation (not hydration).
 
 
+## Async
+
+Asynchronous `+onBeforeRoute` hooks are forbidden.
+
+```ts
+// pages/+onBeforeRoute.ts
+
+// ❌ This is forbidden
+export async function onBeforeRoute() { /* ... */ }
+```
+
+Routing is synchronous: Vike starts a client-side navigation as soon as the user clicks on a link.
+
+If you need to fetch data, use an async <Link href="/guard"><code>guard()</code></Link>, <Link href="/data"><code>data()</code></Link>, or <Link href="/onBeforeRender"><code>onBeforeRender()</code></Link> hook instead.
+
+
 ## See also
 
 - <Link href="/routing" />

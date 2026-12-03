@@ -178,6 +178,23 @@ function testRun(
     await page.waitForURL('https://brillout.github.io/star-wars/api/films/1.json')
   })
 
+  test('navigation is committed synchronously', async () => {
+    await page.goto(getServerUrl() + '/about')
+    await hydrationDone()
+    await page.waitForFunction(() => (window as any)._vike?.fullyRenderedUrl === '/about')
+    const isCommitted = await page.evaluate(() => {
+      const abortSignal: AbortSignal = (window as any)._abortSignal
+      document.querySelector<HTMLAnchorElement>('a[href="/"]')!.click()
+      // Committing the navigation fires the `pageContext.abortSignal` of the current page: the routing phase (including onBeforeRoute()) must run synchronously within the click event listener
+      return abortSignal.aborted
+    })
+    expect(isCommitted).toBe(true)
+    await autoRetry(async () => {
+      expect(await page.textContent('h1')).toBe('Welcome')
+    })
+    await ensureWasClientSideRouted('/pages/about')
+  })
+
   test('throw abort() - link', async () => {
     await page.goto(getServerUrl() + '/abort-navigation')
     await hydrationDone()
