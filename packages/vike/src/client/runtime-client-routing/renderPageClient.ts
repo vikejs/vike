@@ -395,6 +395,11 @@ async function renderPageClient(renderArgs: RenderArgs) {
       // We handle the abort error down below.
     }
 
+    // An outdated rendering must not call commitRendering(), otherwise it aborts the newer rendering that superseded it
+    // - E.g. `err` is this rendering's fetch() aborted by the commitRendering() call of the newer rendering
+    // - Can be called before commitRendering() since `throw abort()` can only be called during routing
+    if (abortIfOutdated()) return
+
     // We also call commitRendering() here, because the error may have been thrown during routing before the other commitRendering() call above
     await commitRendering(abortController)
     if (abortIfOutdated()) return
