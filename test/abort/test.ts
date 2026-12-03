@@ -145,29 +145,6 @@ function testRun(
     await ensureWasClientSideRouted('/pages/about')
   })
 
-  // TO-DO/next-major-release: remove this test once RenderErrorPage() is removed
-  test('throw RenderErrorPage()', async () => {
-    const url = getServerUrl() + '/render-error-page'
-    const txt = 'Unknown name: bob.'
-    // server-side
-    const response = await fetch(url)
-    expect(response.status).toBe(404)
-    expect(await response.text()).toContain(`<p id="errorInfo">${txt}</p>`)
-    // client-side (hydration)
-    await page.goto(url)
-    await testCounter()
-    expect(await page.textContent('#errorInfo')).toBe(txt)
-    expectLog('Failed to load resource: the server responded with a status of 404 (Not Found)', {
-      filter: (log) =>
-        log.logSource === 'Browser Error' && partRegex`http://${/[^\/]+/}:3000/render-error-page`.test(log.logInfo),
-    })
-    if (isDev) {
-      expectLog('throw RenderErrorPage() is deprecated and will be removed in the next major release', {
-        filter: (log) => log.logSource === 'stderr',
-      })
-    }
-  })
-
   test('permanent redirect', async () => {
     const url = getServerUrl() + '/permanent-redirect'
     // server-side
