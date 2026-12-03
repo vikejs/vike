@@ -124,6 +124,66 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     expect(events.includes('onRenderClient /hydration/1')).toBe(false)
   })
 
+  test('navigation cancelled by throw abort() while the error page of the first rendering is loading', async () => {
+    await load('/')
+    await page.evaluate(() => sessionStorage.setItem('hold', 'data /page/1'))
+    await page.goto(getServerUrl() + '/page/1')
+    await reached('data /page/1')
+    await hold('onCreatePageContext /page/1')
+    await fail('data /page/1')
+    // The error page is loading
+    await page.waitForFunction(() =>
+      (window as any).test.held.some((call: { id: string }) => call.id === 'onCreatePageContext /page/1'),
+    )
+    await page.evaluate(() => {
+      const { test } = window as any
+      test.onHookCall = (id: string) => {
+        if (id === 'onBeforeRoute /page/2') return 'abort'
+      }
+    })
+    await click('/page/2')
+    await reached('onBeforeRoute /page/2')
+    await release('onCreatePageContext /page/1')
+    // The cancelled navigation leaves the page of the failed hydration => its error page is rendered
+    await rendered('/page/1')
+    expect(await page.textContent('#data')).toBe('error page')
+    expectLog('Error thrown by data /page/1', { filter: (log) => log.logSource === 'Browser Error' })
+  })
+
+  test('navigation cancelled by throw abort() after a navigation superseded the failing first rendering', async () => {
+    await load('/')
+    await page.evaluate(() => sessionStorage.setItem('hold', 'data /page/1'))
+    await page.goto(getServerUrl() + '/page/1')
+    await reached('data /page/1')
+    // The first rendering fails once the navigation supersedes it
+    await page.evaluate(() => ((window as any).test.throwOwnErrorUponAbort = true))
+    await click('/')
+    await rendered('/')
+    await page.evaluate(() => {
+      const { test } = window as any
+      test.throwOwnErrorUponAbort = false
+      test.onHookCall = (id: string) => {
+        if (id === 'onBeforeRoute /page/3') return 'abort'
+      }
+    })
+    await hold('data /page/2')
+    await click('/page/2')
+    await reached('data /page/2')
+    await click('/page/3')
+    await reached('onBeforeRoute /page/3')
+    await release('data /page/2')
+    // /page/2 isn't the error page of the first rendering => the cancelled navigation also cancels it, as before the first rendering failed
+    await page.waitForFunction(
+      () =>
+        (window as any).test.renderings.find((rendering: { url: string }) => rendering.url === '/page/2').abortSignal
+          .aborted,
+    )
+    expect(await page.evaluate(() => window.location.pathname)).toBe('/')
+    expect(await page.textContent('h1')).toBe('/')
+    expect(await page.textContent('#data')).toBe('null')
+    expectLog('Error thrown by data /page/1', { filter: (log) => log.logSource === 'Browser Error' })
+  })
+
   test('navigations started a few microtasks apart', async () => {
     // The second navigation starts while the first one is at each of its steps before commitRendering()
     for (let microtasks = 0; microtasks <= 40; microtasks++) {
