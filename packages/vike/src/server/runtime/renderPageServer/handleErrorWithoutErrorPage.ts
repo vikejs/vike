@@ -40,7 +40,7 @@ function handleErrorWithoutErrorPage<
 
 function warnMissingErrorPage(isProduction: boolean) {
   if (!isProduction) {
-    const msg = ['No error page found,', 'we recommend defining one', 'https://vike.dev/error-page'].join(' ')
+    const msg = 'No error page found, we recommend defining one https://vike.dev/error-page'
     assertWarning(false, msg, { onlyOnce: true })
   }
 }
