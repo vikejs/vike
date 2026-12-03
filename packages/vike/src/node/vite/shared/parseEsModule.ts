@@ -1,6 +1,5 @@
 export { getExportNames }
 export { getImportStatements }
-export type { ImportStatement }
 
 import { init, parse } from 'es-module-lexer'
 import { assert } from '../../../utils/assert.js'

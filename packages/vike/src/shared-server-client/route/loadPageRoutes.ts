@@ -13,7 +13,6 @@ import { getHookFromPageConfigGlobal, type HookInternal } from '../hooks/getHook
 
 type PageRoute = {
   pageId: string
-  comesFromV1PageConfig: boolean
 } & (
   | { routeString: string; routeDefinedAtString: null; routeType: 'FILESYSTEM'; routeFilesystemDefinedBy: string }
   | { routeString: string; routeDefinedAtString: string; routeType: 'STRING' }
@@ -40,7 +39,6 @@ function loadPageRoutes(
 function getPageRoutes(pageConfigs: PageConfigRuntime[]): PageRoutes {
   const pageRoutes: PageRoutes = []
 
-  const comesFromV1PageConfig = true
   pageConfigs
     .filter((p) => !p.isErrorPage)
     .forEach((pageConfig) => {
@@ -57,7 +55,6 @@ function getPageRoutes(pageConfigs: PageConfigRuntime[]): PageRoutes {
           if (typeof route === 'string') {
             pageRoute = {
               pageId,
-              comesFromV1PageConfig,
               routeString: route,
               routeDefinedAtString: definedAtString,
               routeType: 'STRING',
@@ -73,7 +70,6 @@ function getPageRoutes(pageConfigs: PageConfigRuntime[]): PageRoutes {
               warnDeprecatedAllowKey()
             pageRoute = {
               pageId,
-              comesFromV1PageConfig,
               routeFunction: route,
               routeFunctionFilePath: filePathToShowToUser,
               routeDefinedAtString: definedAtString,
@@ -91,7 +87,6 @@ function getPageRoutes(pageConfigs: PageConfigRuntime[]): PageRoutes {
         pageRoute = {
           pageId,
           routeFilesystemDefinedBy: definedAtLocation,
-          comesFromV1PageConfig,
           routeString,
           routeDefinedAtString: null,
           routeType: 'FILESYSTEM',

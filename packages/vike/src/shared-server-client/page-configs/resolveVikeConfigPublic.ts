@@ -190,7 +190,7 @@ function resolveGlobalConfigPublicPage(
 }
 
 type ConfigPublic = ReturnType<typeof getPublicCopy>
-function getPublicCopy(configInternal: ReturnType<typeof resolveConfigPublic_V1Design>) {
+function getPublicCopy(configInternal: ReturnType<typeof resolveConfigPublic>) {
   const configPublic = {
     config: configInternal.config,
     // TO-DO/soon/flat-pageContext: expose publicly?
@@ -205,7 +205,7 @@ function resolvePageConfigPublic({
   pageConfigValues,
 }: { pageConfigGlobalValues: ConfigValues; pageConfigValues: ConfigValues }) {
   const configValues = { ...pageConfigGlobalValues, ...pageConfigValues }
-  return resolveConfigPublic_V1Design({ configValues })
+  return resolveConfigPublic({ configValues })
 }
 
 function resolvePageContextConfig(
@@ -281,7 +281,7 @@ function resolveGlobalConfigPublic<
 ) {
   // global
   const pageConfigGlobalValues = getConfigValues(pageConfigGlobal, true)
-  const globalConfigPublicBase_ = resolveConfigPublic_V1Design({ configValues: pageConfigGlobalValues })
+  const globalConfigPublicBase_ = resolveConfigPublic({ configValues: pageConfigGlobalValues })
   const globalConfigPublicBase = getPublicCopy(globalConfigPublicBase_)
 
   // pages
@@ -302,8 +302,7 @@ function resolveGlobalConfigPublic<
   }
 }
 
-// V1 design
-function resolveConfigPublic_V1Design(pageConfig: { configValues: ConfigValues }) {
+function resolveConfigPublic(pageConfig: { configValues: ConfigValues }) {
   const config: Record<string, unknown> = {}
   const configEntries: ConfigEntries = {}
   const exportsAll: ExportsAll = {}
