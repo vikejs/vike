@@ -27,9 +27,7 @@ function getAssetsUrl(clientDependencies: ClientDependency[], assetsManifest: As
   let assetUrls = new Set<string>()
   assert(assetsManifest)
   const visistedAssets = new Set<string>()
-  clientDependencies.forEach(({ id, onlyAssets, eagerlyImported }) => {
-    if (eagerlyImported) return // Eagerly imported assets aren't imported with import() and therefore don't create a new Rollup entry and aren't listed in the manifest file
-
+  clientDependencies.forEach(({ id, onlyAssets }) => {
     const { manifestKey } = getManifestEntry(id, assetsManifest)
     collectAssets(manifestKey, assetUrls, visistedAssets, assetsManifest, onlyAssets)
   })

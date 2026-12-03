@@ -260,10 +260,6 @@ function getPageDeps(
     if (hasServerRouting) addEntry(virtualFileIdGlobalEntryClientSR, true)
   }
 
-  entriesClient = entriesClient
-  entriesServer = entriesServer
-  includeClient = includeClient
-  includeServer = includeServer
   return {
     entriesClient,
     entriesServer,

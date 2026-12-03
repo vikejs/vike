@@ -27,7 +27,8 @@ type PrefetchSettingResolved = {
 }
 
 function getPrefetchSettings(pageContext: PageContextConfig, linkTag: null | HTMLElement): PrefetchSettingResolved {
-  let prefetchSetting: PrefetchSettingResolved = prefetchSettingDefault
+  // Copy: the setting objects are shared across calls, and prefetchSetting is mutated below
+  let prefetchSetting: PrefetchSettingResolved = { ...prefetchSettingDefault }
 
   // TO-DO/next-major-release: remove
   if ('prefetchStaticAssets' in pageContext.exports) {
@@ -45,8 +46,8 @@ function getPrefetchSettings(pageContext: PageContextConfig, linkTag: null | HTM
 
   if ('prefetch' in pageContext.exports) {
     const { prefetch } = pageContext.exports
-    if (prefetch === true) prefetchSetting = prefetchSettingTrue
-    if (prefetch === false) prefetchSetting = prefetchSettingFalse
+    if (prefetch === true) prefetchSetting = { ...prefetchSettingTrue }
+    if (prefetch === false) prefetchSetting = { ...prefetchSettingFalse }
     // No validation in order to save client-side KBs
     Object.assign(prefetchSetting, prefetch)
     if ((prefetchSetting as Exclude<PrefetchSetting, boolean>).pageContext === true) {
@@ -64,8 +65,8 @@ function getPrefetchSettings(pageContext: PageContextConfig, linkTag: null | HTM
       let attr = linkTag.getAttribute('data-prefetch')
       if (attr !== null) {
         if (attr === '') attr = 'true'
-        if (attr === 'true') prefetchSetting = prefetchSettingTrue
-        if (attr === 'false') prefetchSetting = prefetchSettingFalse
+        if (attr === 'true') prefetchSetting = { ...prefetchSettingTrue }
+        if (attr === 'false') prefetchSetting = { ...prefetchSettingFalse }
       }
     }
     {
@@ -73,7 +74,7 @@ function getPrefetchSettings(pageContext: PageContextConfig, linkTag: null | HTM
       if (attr !== null) {
         if (attr === 'false') prefetchSetting.staticAssets = false
         // No validation in order to save client-side KBs
-        prefetchSetting.staticAssets = attr as 'hover' | 'viewport'
+        else prefetchSetting.staticAssets = attr as 'hover' | 'viewport'
       }
     }
     {
