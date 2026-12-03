@@ -38,23 +38,6 @@ function analyzePage(
         onlyAssets: true,
       })
     }
-    /* Remove?
-    Object.values(pageConfig.configElements).forEach((configElement) => {
-      if (configElement.importPath) {
-        const { env } = configElement
-        assert(env)
-        const onlyAssets = env === { server: true }
-        const eagerlyImported = env === { server: true, client: true, clientRoutingOnly: true, eager: true }
-        if (onlyAssets || eagerlyImported) {
-          clientDependencies.push({
-            id: configElement.importPath,
-            onlyAssets,
-            eagerlyImported
-          })
-        }
-      }
-    })
-    */
     clientEntries.forEach((clientEntry) => {
       clientDependencies.push({
         id: clientEntry,
