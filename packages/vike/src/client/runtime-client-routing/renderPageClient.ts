@@ -85,8 +85,8 @@ const globalObject = getGlobalObject<{
   abortController?: AbortController
   // A rendering committed and replaces the page on screen, until the latest rendering settles
   isReplacingPage?: true
-  // The number of the latest rendering that committed
-  renderCommitted?: number
+  // The number of the newest rendering that committed
+  renderCommitted: number
   isFirstRenderDone?: true
   isTransitioning?: true
   //https://vike.dev/pageContext#previousPageContext
@@ -102,6 +102,7 @@ const globalObject = getGlobalObject<{
     const { promise: hydrationAwaitPromise, resolve: hydrationAwaitPromiseResolve } = genPromise()
     return {
       renderCounter: 0,
+      renderCommitted: 0,
       hydrationAwaitPromise,
       hydrationAwaitPromiseResolve,
     }
@@ -165,8 +166,14 @@ async function renderPageClient(renderArgs: RenderArgs) {
   }
 
   const abortController = new AbortController()
-  const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled, isFirstRender, renderNumber } =
-    getIsRenderOutdated(abortController, !!errExternalInfo)
+  const {
+    abortIfOutdated,
+    setHydrationCanBeAborted,
+    setOnRenderClientCalled,
+    setIsRenderingErrorPage,
+    isFirstRender,
+    renderNumber,
+  } = getIsRenderOutdated(abortController)
 
   if (
     // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration, nor upon handleErrorExternal()
@@ -205,7 +212,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       return
     }
   }
-  const { previousPageContext } = globalObject
+  let { previousPageContext } = globalObject
 
   try {
     if (errExternalInfo) {
@@ -309,6 +316,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
     //   - Good for UI performance: commitRendering() calls abortPreviousNavigation() wich should be called ASAP
     await commitRendering(abortController, renderNumber)
     if (abortIfOutdated()) return
+    // The error page of an older rendering may have rendered meanwhile
+    previousPageContext = globalObject.previousPageContext
 
     globalObject.currentPageContext = pageContext
     addLinkPrefetchHandlers_unwatch()
@@ -435,6 +444,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
       // We handle the abort error down below.
     }
 
+    // The error page of a failed hydration (`throw redirect()` and `throw render('/some-url')` don't render the error page)
+    if (isFirstRender && (!isAbortError(err) || err._pageContextAbort.abortStatusCode)) setIsRenderingErrorPage()
     // We also call commitRendering() here, because the error may have been thrown during routing before the other commitRendering() call above
     await commitRendering(abortController, renderNumber)
     if (abortIfOutdated()) return
@@ -789,7 +800,7 @@ function reloadFrontendUponUserAction(err: unknown, logError: boolean) {
   )
 }
 
-function getIsRenderOutdated(abortController: AbortController, isErrExternal: boolean) {
+function getIsRenderOutdated(abortController: AbortController) {
   const renderNumber = ++globalObject.renderCounter
   assert(renderNumber >= 1)
 
@@ -804,18 +815,23 @@ function getIsRenderOutdated(abortController: AbortController, isErrExternal: bo
     onRenderClientCalled = true
   }
 
+  let isRenderingErrorPage = false
+  const setIsRenderingErrorPage = () => {
+    isRenderingErrorPage = true
+  }
+
   const isFirstRender = renderNumber === 1
 
-  /** Whether the rendering should be aborted because a new rendering has started. We should call this after each `await`. */
+  /** Whether the rendering should be aborted because a newer rendering superseded it. We should call this after each `await`. */
   const abortIfOutdated = () => {
     // Never abort first render if `hydrationCanBeAborted` isn't `true`
     if (isFirstRender && !hydrationCanBeAborted) return false
 
-    // If there is a newer rendering, we should abort all previous renderings
-    const isOutdated = isErrExternal
-      ? // The rendering of a value handed to handleErrorExternal() is outdated only once a newer rendering commits: a newer rendering that doesn't commit (e.g. `throw abort()`) leaves the page that threw on screen
-        (globalObject.renderCommitted ?? 0) > renderNumber
-      : renderNumber !== globalObject.renderCounter
+    const isOutdated = isRenderingErrorPage
+      ? // A newer rendering that doesn't commit (e.g. `throw abort()`) leaves the page of the failed hydration shown => its error page is still needed
+        globalObject.renderCommitted > renderNumber
+      : // If there is a newer rendering, we should abort all previous renderings
+        renderNumber !== globalObject.renderCounter
     // Nothing renders this navigation anymore => we fire `pageContext.abortSignal`
     // - Only until +onRenderClient was called:
     //   - Before +onRenderClient, this navigation is aborted (via `if (abortIfOutdated()) return`) and didn't render the new page (the old page is still fully rendered) => always fire `pageContext.abortSignal`
@@ -828,6 +844,7 @@ function getIsRenderOutdated(abortController: AbortController, isErrExternal: bo
     abortIfOutdated,
     setHydrationCanBeAborted,
     setOnRenderClientCalled,
+    setIsRenderingErrorPage,
     isFirstRender,
     renderNumber,
   }
@@ -845,6 +862,8 @@ function getPreviousPageContextAbortSignal(): AbortSignal | undefined {
 // - Both `throw abort()` and `doNotReRenderIfSamePage` apply at the routing phase
 // - However, the current rendering can be superseded by a new rendering (i.e. `if (abortIfOutdated()) return`) even after the routing phase
 async function commitRendering(abortController: AbortController, renderNumber: number) {
+  // onErrorHandler() can call commitRendering() after a newer rendering committed (e.g. upon a late hydration error)
+  if (globalObject.renderCommitted > renderNumber) return
   globalObject.renderCommitted = renderNumber
   // Before firing `pageContext.abortSignal`: an `abort` listener can call handleErrorExternal() synchronously
   globalObject.isReplacingPage = true

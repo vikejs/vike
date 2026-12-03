@@ -239,6 +239,51 @@ function testRun(
   })
 
   {
+    const isErrorPageRequest = (url: URL) => url.pathname.endsWith('.pageContext.json') && url.searchParams.has('_vike')
+    const expectErrHydration = () =>
+      expectLog('Testing +data error upon hydration.', { filter: (log) => log.logSource === 'Browser Error' })
+
+    test('throw abort() - while the error page of a hydration error loads', async () => {
+      const errorPage = await holdRequest(isErrorPageRequest)
+      await page.goto(getServerUrl() + '/hydration-error')
+      await errorPage.held
+      await page.evaluate(() => ((window as any).hasUnsavedChanges = true))
+      const dialog = answerConfirm(false)
+      await page.click('a[href="/about"]')
+      await dialog
+      errorPage.release()
+      await autoRetry(async () => {
+        expect(await page.textContent('#page-content')).toContain('Something went wrong.')
+      })
+      await expectUrl('/hydration-error')
+      await expectRenderingFinished('/hydration-error')
+      await testCounter()
+      expectErrHydration()
+    })
+
+    test('throw abort() - on a page that replaced a failing hydration', async () => {
+      await page.goto(getServerUrl() + '/hydration-error?deferred')
+      await page.waitForFunction(() => (window as any).throwHydrationError)
+      await page.click('a[href="/"]')
+      await testCounter()
+      await page.evaluate(() => (window as any).throwHydrationError())
+      const aboutData = await holdAboutData()
+      await page.click('a[href="/about"]')
+      await aboutData.held
+      await page.evaluate(() => ((window as any).hasUnsavedChanges = true))
+      const dialog = answerConfirm(false)
+      await page.click('a[href="/abort-navigation"]')
+      await dialog
+      await aboutData.release()
+      // The navigation to /about isn't the rendering of an error page => the cancelled navigation also cancels it
+      await aboutData.aborted()
+      await expectUrl('/')
+      await testCounter(1)
+      expectErrHydration()
+    })
+  }
+
+  {
     const url = getServerUrl() + '/throw-after-render'
     const expectErrThrown = () => autoRetry(() => expectBrowserError('Thrown after render'))
 
@@ -665,5 +710,44 @@ function answerConfirm(accept: boolean) {
       await (accept ? dialog.accept() : dialog.dismiss())
       resolve()
     })
+  })
+}
+
+async function holdRequest(match: (url: URL) => boolean) {
+  let setHeld!: () => void
+  const held = new Promise<void>((resolve) => (setHeld = resolve))
+  let release!: () => void
+  const released = new Promise<void>((resolve) => (release = resolve))
+  await page.route(
+    match,
+    async (route) => {
+      setHeld()
+      await released
+      await route.continue()
+    },
+    { times: 1 },
+  )
+  return { held, release }
+}
+
+async function holdAboutData() {
+  await page.evaluate(() => {
+    const w = window as any
+    w.holdAboutData = (abortSignal: AbortSignal) => {
+      w.aboutDataAbortSignal = abortSignal
+      return new Promise((resolve) => (w.releaseAboutData = resolve))
+    }
+  })
+  return {
+    held: page.waitForFunction(() => (window as any).releaseAboutData),
+    release: () => page.evaluate(() => (window as any).releaseAboutData()),
+    aborted: () => page.waitForFunction(() => (window as any).aboutDataAbortSignal.aborted),
+  }
+}
+
+// The rendering went until its end (page scrolling included), not only until +onRenderClient
+async function expectRenderingFinished(url: string) {
+  await autoRetry(async () => {
+    expect(await page.evaluate(() => (window as any)._vike?.fullyRenderedUrl)).toBe(url)
   })
 }
