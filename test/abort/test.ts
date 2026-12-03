@@ -226,6 +226,51 @@ function testRun(
     await testCounter(1)
     await ensureWasClientSideRouted('/pages/index')
   })
+
+  {
+    const isErrorPageRequest = (url: URL) => url.pathname.endsWith('.pageContext.json') && url.searchParams.has('_vike')
+    const expectErrHydration = () =>
+      expectLog('Testing +data error upon hydration.', { filter: (log) => log.logSource === 'Browser Error' })
+
+    test('throw abort() - while the error page of a hydration error loads', async () => {
+      const errorPage = await holdRequests(isErrorPageRequest)
+      await page.goto(getServerUrl() + '/hydration-error')
+      await errorPage.held
+      await page.evaluate(() => ((window as any).hasUnsavedChanges = true))
+      const dialog = answerConfirm(false)
+      await page.click('a[href="/about"]')
+      await dialog
+      await errorPage.release()
+      await autoRetry(async () => {
+        expect(await page.textContent('#page-content')).toContain('Something went wrong.')
+      })
+      await expectUrl('/hydration-error')
+      await testCounter()
+      expectErrHydration()
+    })
+
+    test('throw abort() - while a navigation after a hydration error loads', async () => {
+      const errorPage = await holdRequests(isErrorPageRequest)
+      await page.goto(getServerUrl() + '/hydration-error')
+      await errorPage.held
+      // The navigation to /about is committed, then waits for the code or the pageContext of /about
+      const about = await holdRequests((url) => url.pathname.includes('about'))
+      await page.click('a[href="/about"]')
+      await about.held
+      await page.evaluate(() => ((window as any).hasUnsavedChanges = true))
+      const dialog = answerConfirm(false)
+      await page.click('a[href="/"]')
+      await dialog
+      await about.release()
+      await errorPage.release()
+      await autoRetry(async () => {
+        expect(await page.textContent('h1')).toBe('About')
+      })
+      await expectUrl('/about')
+      await testCounter()
+      expectErrHydration()
+    })
+  }
 }
 
 async function hydrationDone() {
@@ -240,4 +285,27 @@ function answerConfirm(accept: boolean) {
       resolve()
     })
   })
+}
+
+// Hold the matching requests until release()
+async function holdRequests(match: (url: URL) => boolean) {
+  let setHeld!: () => void
+  const held = new Promise<void>((resolve) => (setHeld = resolve))
+  let release!: () => void
+  const released = new Promise<void>((resolve) => (release = resolve))
+  const handlers: Promise<void>[] = []
+  await page.route(match, (route) => {
+    setHeld()
+    const handler = released.then(() => route.continue())
+    handlers.push(handler)
+    return handler
+  })
+  return {
+    held,
+    release: async () => {
+      release()
+      await Promise.all(handlers)
+      await page.unroute(match)
+    },
+  }
 }
