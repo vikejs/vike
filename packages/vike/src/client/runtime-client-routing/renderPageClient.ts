@@ -265,7 +265,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // - The navigation is committed early
     //   - Good for UI performance: we should call abortPreviousNavigation() ASAP
     //   - In production, it's committed synchronously after the user click, see NOT-REALLY-ASYNC comments
-    await commitNavigation(abortController)
+    await commitRendering(abortController)
     if (abortIfOutdated()) return
 
     globalObject.currentPageContext = pageContext
@@ -400,8 +400,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
       errorWhileRendering: err,
     })
 
-    // We also call commitNavigation() here, because the error may have been thrown during routing before the other commitNavigation() above was called
-    await commitNavigation(abortController)
+    // We also call commitRendering() here, because the error may have been thrown during routing before the other commitRendering() above was called
+    await commitRendering(abortController)
     if (abortIfOutdated()) return
 
     // throw redirect()/render()
@@ -792,7 +792,7 @@ function getRenderCount(): number {
 // - The user cannot `throw abort()` anymore — see https://vike.dev/onBeforeRoute#throw-abort
 // - Both `throw abort()` and `doNotReRenderIfSamePage` apply at the routing phase
 // - However, the current rendering can be superseded by a new rendering (i.e. `if (abortIfOutdated()) return`) even after the routing phase
-async function commitNavigation(abortController: AbortController) {
+async function commitRendering(abortController: AbortController) {
   // Fire `pageContext.abortSignal` of the previous page
   abortPreviousNavigation(abortController)
 
