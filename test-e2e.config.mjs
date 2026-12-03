@@ -176,7 +176,6 @@ but you've requested "2025-07-18". Falling back to "2025-07-12"...
     //
     // TO-DO/eventually: move everything to the array above
     isViteCjsWarning() ||
-    isSlowHookWarning() ||
     isServiceExit() ||
     isGetPageAssetsDeprecationWarning() ||
     isDocpressAssetWarning() ||
@@ -201,16 +200,6 @@ but you've requested "2025-07-18". Falling back to "2025-07-12"...
 
   function isViteCjsWarning() {
     return logSource === 'stderr' && logText.includes("The CJS build of Vite's Node API is deprecated")
-  }
-
-  // [vike@0.4.42][Warning] The onBeforeRender() hook of /pages/star-wars/index/index.page.server.ts is taking more than 4 seconds
-  function isSlowHookWarning() {
-    return (
-      logSource === 'stderr' &&
-      logText.includes('[Warning]') &&
-      logText.includes('hook') &&
-      logText.includes('is taking more than 4 seconds')
-    )
   }
 
   // These seems to come from esbuild
