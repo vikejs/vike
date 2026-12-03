@@ -126,6 +126,7 @@ type RenderArgs = {
   pageContextsAborted?: PageContextAborted[]
   doNotReRenderIfSamePage?: boolean
   pageContextInitClient?: Record<string, unknown>
+  renderNumberOrigin?: number // The renderNumber of the rendering that called `throw redirect()` or `throw render('/some-url')`
 }
 async function renderPageClient(renderArgs: RenderArgs) {
   catchInfiniteLoop('renderPageClient()')
@@ -140,12 +141,19 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isTriggeredByUserAction,
     pageContextInitClient,
     pageContextsAborted = [],
+    renderNumberOrigin,
   } = renderArgs
   let { scrollTarget } = renderArgs
 
   const abortController = new AbortController()
-  const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled, isFirstRender, renderNumber } =
-    getIsRenderOutdated(abortController)
+  const {
+    abortIfOutdated,
+    isNewestRendering,
+    setHydrationCanBeAborted,
+    setOnRenderClientCalled,
+    isFirstRender,
+    renderNumber,
+  } = getIsRenderOutdated(abortController, renderNumberOrigin)
 
   if (
     // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration
@@ -240,7 +248,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
           // - So that the +redirects setting (https://vike.dev/redirects) can be applied
           await renderErrorPage({ is404: true })
           */
-          await fullPageLoadOrRenderErrorPage(pageContext, onError)
+          if (isNewestRendering()) await fullPageLoadOrRenderErrorPage(pageContext, onError)
           return
         }
 
@@ -248,7 +256,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
         const isClientRoutable = await isClientSideRoutable(pageContextFromRoute.pageId, pageContext)
         if (abortIfOutdated()) return
         if (!isClientRoutable) {
-          await fullPageLoadOrRenderErrorPage(pageContext, onError)
+          if (isNewestRendering()) await fullPageLoadOrRenderErrorPage(pageContext, onError)
           return
         }
 
@@ -526,6 +534,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
         ...renderArgs,
         scrollTarget: undefined,
         pageContextsAborted,
+        renderNumberOrigin: renderNumber,
       })
       return { skip: true }
     }
@@ -535,7 +544,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       const urlRedirect = pageContextAbort._urlRedirect.url
       if (!urlRedirect.startsWith('/')) {
         // External redirection
-        fullPageLoad(urlRedirect) // No risk of infinite reload, because it loads the redirect target (usually another website)
+        if (isNewestRendering()) fullPageLoad(urlRedirect) // No risk of infinite reload, because it loads the redirect target (usually another website)
         return { skip: true }
       } else {
         await renderPageClient({
@@ -544,6 +553,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
           urlOriginal: urlRedirect,
           overwriteLastHistoryEntry: false,
           pageContextsAborted,
+          renderNumberOrigin: renderNumber,
         })
       }
       return { skip: true }
@@ -751,9 +761,11 @@ function reloadFrontendUponUserAction(err: unknown, logError: boolean) {
   )
 }
 
-function getIsRenderOutdated(abortController: AbortController) {
-  const renderNumber = ++globalObject.renderCounter
-  assert(renderNumber >= 1)
+function getIsRenderOutdated(abortController: AbortController, renderNumberOrigin: number | undefined) {
+  const renderCount = ++globalObject.renderCounter
+  assert(renderCount >= 1)
+  // `throw redirect()` and `throw render('/some-url')` continue the rendering that threw it: a rendering that started in between still supersedes it
+  const renderNumber = renderNumberOrigin ?? renderCount
 
   // A new rendering supersedes all previous renderings, even if it's cancelled later (e.g. `throw abort()`)
   // - Unless the page on screen doesn't work (e.g. its hydration failed): then only a new rendering that commits supersedes the previous renderings, since one of them may be the only rendering that replaces the page on screen (e.g. by rendering the error page)
@@ -770,7 +782,7 @@ function getIsRenderOutdated(abortController: AbortController) {
     onRenderClientCalled = true
   }
 
-  const isFirstRender = renderNumber === 1
+  const isFirstRender = renderCount === 1
 
   /** Whether the rendering should be aborted because a new rendering superseded it. We should call this after each `await`. */
   const abortIfOutdated = () => {
@@ -786,8 +798,12 @@ function getIsRenderOutdated(abortController: AbortController) {
     return isOutdated
   }
 
+  // Leaving the page can't be undone, thus only the newest rendering can do it, even when a newer rendering didn't supersede this rendering yet
+  const isNewestRendering = () => renderCount === globalObject.renderCounter
+
   return {
     abortIfOutdated,
+    isNewestRendering,
     setHydrationCanBeAborted,
     setOnRenderClientCalled,
     isFirstRender,
