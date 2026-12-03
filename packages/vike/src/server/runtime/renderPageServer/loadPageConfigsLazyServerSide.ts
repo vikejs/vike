@@ -55,10 +55,9 @@ async function resolvePageContext(pageContext: PageContextAfterPageEntryLoaded) 
   const { isHtmlOnly, clientEntries, clientDependencies } = analyzePage(pageContext)
 
   const passToClient: PassToClient = []
-  const errMsgSuffix = ' should be an array of strings.'
   pageContext.from.configsCumulative.passToClient?.values.forEach((v) => {
     const { value, definedAt } = v
-    const errMsg = `+passToClient value defined at ${definedAt}${errMsgSuffix}` as const
+    const errMsg = `+passToClient value defined at ${definedAt} should be an array of strings.` as const
 
     //*/ TO-DO/next-major-release: remove the passToClient once setting from the public API
     assertUsage(isArray(value), `+passToClient value defined at ${definedAt} should be an array`)
