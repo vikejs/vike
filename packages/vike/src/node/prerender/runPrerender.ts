@@ -77,7 +77,7 @@ type HtmlFile = {
   pageContextSerialized: string | null
 }
 
-type DoNotPrerenderList = { pageId: string }[]
+type NoPrerenderList = { pageId: string }[]
 type ProvidedByHook = null | {
   hookFilePath: string
   hookName: 'onBeforePrerenderStart'
@@ -225,15 +225,15 @@ async function runPrerender_(options: PrerenderOptions, trigger: PrerenderTrigge
     _outDirClient: outDirClient,
   }
 
-  const doNotPrerenderList: DoNotPrerenderList = []
-  await collectDoNoPrerenderList(vikeConfig._pageConfigs, doNotPrerenderList, defaultLocalValue)
+  const noPrerenderList: NoPrerenderList = []
+  await collectNoPrerenderList(vikeConfig._pageConfigs, noPrerenderList, defaultLocalValue)
 
   // Allow user to create `pageContext` for parameterized routes and/or bulk data fetching
   // https://vike.dev/onBeforePrerenderStart
-  await callOnBeforePrerenderStartHooks(prerenderContext, globalContext, concurrencyLimit, doNotPrerenderList)
+  await callOnBeforePrerenderStartHooks(prerenderContext, globalContext, concurrencyLimit, noPrerenderList)
 
   // Create `pageContext` for each page with a static route
-  const urlList = getUrlListFromPagesWithStaticRoute(globalContext, doNotPrerenderList)
+  const urlList = getUrlListFromPagesWithStaticRoute(globalContext, noPrerenderList)
   await createPageContexts(urlList, prerenderContext, globalContext, concurrencyLimit, false)
 
   // Create `pageContext` for 404 page
@@ -257,7 +257,7 @@ async function runPrerender_(options: PrerenderOptions, trigger: PrerenderTrigge
   }
 
   await prerenderPages(prerenderContext, concurrencyLimit, onComplete)
-  warnContradictoryNoPrerenderList(prerenderContext._prerenderedPageContexts, doNotPrerenderList)
+  warnContradictoryNoPrerenderList(prerenderContext._prerenderedPageContexts, noPrerenderList)
 
   if (prerenderConfigGlobal.redirects) {
     const showWarningUponDynamicRedirects = !prerenderConfigGlobal.partial
@@ -284,7 +284,7 @@ async function runPrerender_(options: PrerenderOptions, trigger: PrerenderTrigge
     if (written > 0) console.log(`${pc.green(`✓`)} ${written} precompressed files.`)
   }
 
-  await warnMissingPages(prerenderContext._prerenderedPageContexts, globalContext, doNotPrerenderList, partial)
+  await warnMissingPages(prerenderContext._prerenderedPageContexts, globalContext, noPrerenderList, partial)
 
   const prerenderContextPublic = getPrerenderContextPublic(prerenderContext)
   objectAssign(vikeConfig.prerenderContext, prerenderContextPublic, true)
@@ -295,9 +295,9 @@ async function runPrerender_(options: PrerenderOptions, trigger: PrerenderTrigge
   }
 }
 
-async function collectDoNoPrerenderList(
+async function collectNoPrerenderList(
   pageConfigs: PageConfigBuildTime[],
-  doNotPrerenderList: DoNotPrerenderList,
+  noPrerenderList: NoPrerenderList,
   defaultLocalValue: boolean,
 ) {
   await Promise.all(
@@ -306,12 +306,12 @@ async function collectDoNoPrerenderList(
       const { pageId } = pageConfig
       if (!prerenderConfigLocal) {
         if (!defaultLocalValue) {
-          doNotPrerenderList.push({ pageId })
+          noPrerenderList.push({ pageId })
         }
       } else {
         const { value } = prerenderConfigLocal
         if (value === false) {
-          doNotPrerenderList.push({ pageId })
+          noPrerenderList.push({ pageId })
         }
       }
     }),
@@ -322,7 +322,7 @@ async function callOnBeforePrerenderStartHooks(
   prerenderContext: PrerenderContext,
   globalContext: GlobalContextServerInternal,
   concurrencyLimit: PLimit,
-  doNotPrerenderList: DoNotPrerenderList,
+  noPrerenderList: NoPrerenderList,
 ) {
   const onBeforePrerenderStartHooks: {
     hookFn: Function
@@ -354,7 +354,7 @@ async function callOnBeforePrerenderStartHooks(
   await Promise.all(
     onBeforePrerenderStartHooks.map(({ pageId, ...hook }) =>
       concurrencyLimit(async () => {
-        if (doNotPrerenderList.find((p) => p.pageId === pageId)) return
+        if (noPrerenderList.find((p) => p.pageId === pageId)) return
         const { hookName, hookFilePath } = hook
 
         const prerenderResult = await execHookSingleWithoutPageContext(hook, globalContext, () => hook.hookFn())
@@ -409,13 +409,13 @@ async function callOnBeforePrerenderStartHooks(
 
 function getUrlListFromPagesWithStaticRoute(
   globalContext: GlobalContextServerInternal,
-  doNotPrerenderList: DoNotPrerenderList,
+  noPrerenderList: NoPrerenderList,
 ) {
   const urlList: UrlListEntry[] = []
   globalContext._pageRoutes.map((pageRoute) => {
     const { pageId } = pageRoute
 
-    if (doNotPrerenderList.find((p) => p.pageId === pageId)) return
+    if (noPrerenderList.find((p) => p.pageId === pageId)) return
 
     let urlOriginal: string
     if (!('routeString' in pageRoute)) {
@@ -732,13 +732,13 @@ async function prerenderPages(
 
 function warnContradictoryNoPrerenderList(
   prerenderedPageContexts: PrerenderedPageContexts,
-  doNotPrerenderList: DoNotPrerenderList,
+  noPrerenderList: NoPrerenderList,
 ) {
   Object.entries(prerenderedPageContexts).forEach(([pageId, pageContext]) => {
-    const doNotPrerenderListEntry = doNotPrerenderList.find((p) => p.pageId === pageId)
+    const noPrerenderListEntry = noPrerenderList.find((p) => p.pageId === pageId)
     const { urlOriginal, _providedByHook: providedByHook } = pageContext
     {
-      const isContradictory = !!doNotPrerenderListEntry && providedByHook
+      const isContradictory = !!noPrerenderListEntry && providedByHook
       if (!isContradictory) return
     }
     assertWarning(
@@ -754,13 +754,13 @@ function warnContradictoryNoPrerenderList(
 async function warnMissingPages(
   prerenderedPageContexts: Record<string, unknown>,
   globalContext: GlobalContextServerInternal,
-  doNotPrerenderList: DoNotPrerenderList,
+  noPrerenderList: NoPrerenderList,
   partial: boolean,
 ) {
   const hookName = 'onBeforePrerenderStart'
   globalContext._allPageIds
     .filter((pageId) => !prerenderedPageContexts[pageId])
-    .filter((pageId) => !doNotPrerenderList.find((p) => p.pageId === pageId))
+    .filter((pageId) => !noPrerenderList.find((p) => p.pageId === pageId))
     .filter((pageId) => !isErrorPage(pageId, globalContext._pageConfigs))
     .forEach((pageId) => {
       assertWarning(
