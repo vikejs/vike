@@ -1,7 +1,7 @@
 export { analyzePage }
 
 import type { ClientDependency } from '../../../shared-server-client/getPageFiles/analyzePageClientSide/ClientDependency.js'
-import { getVikeClientEntry } from '../../../shared-server-client/getPageFiles/analyzePageClientSide/determineClientEntry.js'
+import { getVikeClientEntry } from '../../../shared-server-client/getPageFiles/analyzePageClientSide/getVikeClientEntry.js'
 import type { PageConfigRuntime } from '../../../types/PageConfig.js'
 import { generateVirtualFileId } from '../../../shared-server-node/virtualFileId.js'
 import { analyzeClientSide } from '../../../shared-server-client/getPageFiles/analyzeClientSide.js'
