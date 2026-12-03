@@ -527,6 +527,7 @@ function testRun(
       await expectUrl('/throw-after-render')
       errorPage.release()
       await expectErrorPage()
+      await expectUrl('/throw-after-render')
       await expectErrThrown()
     })
 
