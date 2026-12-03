@@ -39,7 +39,6 @@ import {
 } from '../../server/runtime/globalContext.js'
 import { getPageContextRequestUrl } from '../../shared-server-client/getPageContextRequestUrl.js'
 import { getUrlFromRouteString } from '../../shared-server-client/route/resolveRouteString.js'
-import { getConfigValueRuntime } from '../../shared-server-client/page-configs/getConfigValueRuntime.js'
 import { loadAndParseVirtualFilePageEntry } from '../../shared-server-client/page-configs/loadAndParseVirtualFilePageEntry.js'
 import { getErrorPageId, isErrorPage } from '../../shared-server-client/error-page.js'
 import { isAbortError } from '../../shared-server-client/route/abort.js'
@@ -531,11 +530,6 @@ async function createPageContextPrerendering(
     setErrorUrl(err, urlOriginal)
     throw err
   }
-
-  assert(globalContext._isPrerendering)
-  objectAssign(pageContext, {
-    _usesClientRouter: getConfigValueRuntime(pageContext._pageConfig, 'clientRouting', 'boolean')?.value ?? false,
-  })
 
   return pageContext
 }
