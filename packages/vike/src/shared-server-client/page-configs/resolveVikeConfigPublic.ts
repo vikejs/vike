@@ -212,18 +212,10 @@ function resolvePageContextConfig(
   pageConfig: PageConfigRuntimeLoaded,
   pageConfigGlobal: PageConfigGlobalRuntime,
 ): PageContextConfig {
-  const config: Record<string, unknown> = {}
-  const configEntries: ConfigEntries = {} // TO-DO/next-major-release: remove
-  const exportsAll: ExportsAll = {} // TO-DO/next-major-release: remove
-
-  const res = resolvePageConfigPublic({
+  const { config, configEntries, exportsAll, source, sources, from } = resolvePageConfigPublic({
     pageConfigGlobalValues: pageConfigGlobal.configValues,
     pageConfigValues: pageConfig.configValues,
   })
-  const { source, sources, from } = res
-  Object.assign(config, res.config)
-  Object.assign(configEntries, res.configEntries)
-  Object.assign(exportsAll, res.exportsAll)
 
   const exports: Record<string, unknown> = {}
   Object.entries(exportsAll).forEach(([exportName, values]) => {
@@ -236,15 +228,15 @@ function resolvePageContextConfig(
   assert(!('default' in exportsAll))
 
   const pageContextAddendum = {
-    config: config as any as ConfigResolved,
+    config,
     from,
     source,
     sources,
 
     // TO-DO/soon/flat-pageContext: deprecate every prop below
-    configEntries,
+    configEntries, // TO-DO/next-major-release: remove
     exports,
-    exportsAll,
+    exportsAll, // TO-DO/next-major-release: remove
   }
 
   return pageContextAddendum
