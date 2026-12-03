@@ -213,9 +213,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
         await onError(err)
         return
       }
-      /* NOT-REALLY-ASYNC: routing is sync, and we shouldn't call abortIfOutdated() before calling commitRendering()
-      if (abortIfOutdated()) return
-      */
+      // A newer rendering can start while this rendering is routing, e.g. onBeforeRoute() calls navigate(), or asynchronous routing (deprecated)
+      if (abortIfOutdated()) return // Can be called before commitRendering() since `throw abort()` can only be called during routing
 
       // TO-DO/eventually: create helper assertPageContextFromHook()
       assert(!('urlOriginal' in pageContextFromRoute))
@@ -242,6 +241,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
         // NOT-REALLY-ASYNC: it will become sync after we remove the 0.4 design
         const isClientRoutable = await isClientSideRoutable(pageContextFromRoute.pageId, pageContext)
+        if (abortIfOutdated()) return // Can be called before commitRendering() since `throw abort()` can only be called during routing
         if (!isClientRoutable) {
           await fullPageLoadOrRenderErrorPage(pageContext, onError)
           return
@@ -267,7 +267,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     //     - Except while awaiting the hydration, see `hydrationAwaitPromise`
     //   - It keeps the abortIfOutdated() logic simple (we can use `abortIfOutdated()` only after committing, or it becomes more complex as `renderNumber` wouldn't be enough anymore to handle concurrency)
     //   - Good for UI performance: commitRendering() calls abortPreviousNavigation() which should be called ASAP
-    await commitRendering(abortController)
+    await commitRendering(abortController, abortIfOutdated)
     if (abortIfOutdated()) return
 
     globalObject.currentPageContext = pageContext
@@ -401,7 +401,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (abortIfOutdated()) return
 
     // We also call commitRendering() here, because the error may have been thrown during routing before the other commitRendering() call above
-    await commitRendering(abortController)
+    await commitRendering(abortController, abortIfOutdated)
     if (abortIfOutdated()) return
 
     // pageContext
@@ -799,7 +799,10 @@ function getRenderCount(): number {
 // - The user cannot `throw abort()` anymore — see https://vike.dev/onBeforeRoute#throw-abort
 // - Both `throw abort()` and `doNotReRenderIfSamePage` apply at the routing phase
 // - However, the current rendering can be superseded by a new rendering (i.e. `if (abortIfOutdated()) return`) even after the routing phase
-async function commitRendering(abortController: AbortController) {
+async function commitRendering(abortController: AbortController, abortIfOutdated: () => boolean) {
+  // An outdated rendering must not commit, otherwise it aborts the newer rendering that superseded it
+  assert(!abortIfOutdated())
+
   // Fire `pageContext.abortSignal` of the previous page
   abortPreviousNavigation(abortController)
 
