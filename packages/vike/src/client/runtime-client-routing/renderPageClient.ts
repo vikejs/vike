@@ -111,7 +111,7 @@ type PageContextRouted = { pageId: string; routeParams: Record<string, string> }
 type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
 
 type RenderArgs = {
-  isFirstRender?: true // TODO/after-merge: rename to isHydrating
+  isFirstRender?: boolean // TODO/after-merge: rename to isHydrating
   isClientSideNavigation: boolean
   isTriggeredByUserAction: boolean // Whether the rendering originates from a user action (e.g. click on a button)
   scrollTarget: ScrollTarget
@@ -531,7 +531,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (pageContextAbort._urlRewrite) {
       await renderPageClient({
         ...renderArgs,
-        isFirstRender: undefined,
+        isFirstRender: false,
         scrollTarget: undefined,
         pageContextsAborted,
       })
@@ -548,7 +548,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       } else {
         await renderPageClient({
           ...renderArgs,
-          isFirstRender: undefined,
+          isFirstRender: false,
           scrollTarget: undefined,
           urlOriginal: urlRedirect,
           overwriteLastHistoryEntry: false,
