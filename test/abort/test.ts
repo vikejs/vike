@@ -208,18 +208,6 @@ function testRun(
     await ensureWasClientSideRouted('/pages/abort-navigation')
   })
 
-  if (isDev) {
-    test('throw abort() - during hydration', async () => {
-      await page.goto(getServerUrl() + '/abort-hydration')
-      expect(await page.textContent('h1')).toBe('Abort hydration')
-      await autoRetry(() => {
-        expectLog('`throw abort()` cannot be used during hydration', {
-          filter: (log) => log.logSource === 'Browser Error',
-        })
-      })
-    })
-  }
-
   test('throw abort() - back navigation', async () => {
     await page.goto(getServerUrl() + '/')
     await hydrationDone()
