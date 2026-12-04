@@ -759,6 +759,7 @@ function reloadFrontendUponUserAction(err: unknown, logError: boolean) {
 }
 
 function getIsRenderOutdated(abortController: AbortController, isFirstRender: boolean) {
+  // TODO/after-merge say "hydrating render" instead of "first rendering"
   // The first rendering is number 0: a navigation is always newer than the first rendering
   const renderNumber = isFirstRender ? 0 : ++globalObject.renderCounter
 
