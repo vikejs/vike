@@ -50,13 +50,8 @@ async function handleHistoryNavigation(previous: HistoryInfo, current: HistoryIn
     return
   }
 
-  // Shallow routing: the user changes the URL with history.pushState() without Vike re-rendering the page (e.g. to store UI state in the URL) — https://vike.dev/navigate#history-pushstate
-  // - Vike's monkey patch of history.pushState() (and history.replaceState()) sets `triggeredBy: 'user'`
-  // - The user handles back/forward navigations between such history entries, so Vike doesn't re-render the page. Both directions:
-  //   - To the user's entry, e.g. `/pushState` => `/pushState?query` (forward), and
-  //   - From the user's entry, e.g. `/pushState?query` => `/pushState` (back): the target entry has `triggeredBy: 'vike'` but the user changed the shown page since then.
-  // - Vike still renders if the URL belongs to another page (`doNotReRenderIfSamePage` only applies if routing returns the shown page's `pageId`), e.g. back from `/pushState?query` to `/markdown`
-  // - Introduced by https://github.com/vikejs/vike/issues/1231 — see test/playground/pages/pushState/e2e-test.ts
+  // The user can change the URL with history.pushState() and handle it themselves (shallow routing) — https://vike.dev/navigate#history-pushstate
+  // - Upon back/forward navigation from/to such history entry, Vike lets the user handle it — unless the URL belongs to another page.
   const isUserPushStateNavigation =
     current.state.vike.triggeredBy === 'user' || previous.state.vike.triggeredBy === 'user'
   const doNotReRenderIfSamePage = isUserPushStateNavigation
