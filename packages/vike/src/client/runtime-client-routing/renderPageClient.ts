@@ -759,8 +759,10 @@ function reloadFrontendUponUserAction(err: unknown, logError: boolean) {
 }
 
 function getIsRenderOutdated(abortController: AbortController, isFirstRender: boolean) {
-  // The hydrating render should be number 0: any other render (e.g. navigation) should always be newer than the hydrating render
-  const renderNumber = isFirstRender ? 0 : ++globalObject.renderCounter
+  const renderNumber = isFirstRender
+    ? // We always treat the hydrating render as the first render: any other render (e.g. navigation) must always be newer than the hydrating render
+      0
+    : ++globalObject.renderCounter
 
   let hydrationCanBeAborted = false
   const setHydrationCanBeAborted = () => {
