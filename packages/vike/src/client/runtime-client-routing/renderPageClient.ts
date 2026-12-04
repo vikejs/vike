@@ -234,6 +234,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // Logged before committing: a newer navigation may supersede this one while it commits
   if (errRouting) logError(errRouting)
   await commitRendering(abortController, abortIfOutdated)
+  if (abortIfOutdated()) return
   if (errRouting) {
     await onErrorHandler({ err: errRouting, isLogged: true })
     return
@@ -277,8 +278,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
       }
     }
     assert(hasProp(pageContext, 'pageId', 'string')) // Help TS
-
-    if (abortIfOutdated()) return
 
     globalObject.currentPageContext = pageContext
     addLinkPrefetchHandlers_unwatch()
