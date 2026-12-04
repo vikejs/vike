@@ -225,12 +225,9 @@ async function renderPageClient(renderArgs: RenderArgs) {
               '`throw abort()` cannot be used during hydration — see https://vike.dev/onBeforeRoute#throw-abort',
             )
           }
-          // In production, we ignore `throw abort()` upon hydration: the page is already determined by the server-side
-          pageContextFromRoute = { pageId: null, routeParams: {} } // Skipped below (we use pageId and routeParams of the server-side)
-        } else {
-          await onErrorRouting(err)
-          return
         }
+        await onErrorRouting(err)
+        return
       }
       // A routing hook can start another rendering (e.g. onBeforeRoute() calling navigate()): this rendering is then outdated and isn't committed
       if (abortIfOutdated()) return
