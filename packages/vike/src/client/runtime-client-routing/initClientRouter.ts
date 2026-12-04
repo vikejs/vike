@@ -41,6 +41,7 @@ function renderFirstPage() {
   assert(getRenderCount() === 0)
   renderPageClient({
     scrollTarget: { preserveScroll: true },
+    isFirstRender: true,
     isClientSideNavigation: false,
     isTriggeredByUserAction: false, // Loading the page isn't always triggered by the user, e.g. Vike reloads the page upon a new deployment
   })

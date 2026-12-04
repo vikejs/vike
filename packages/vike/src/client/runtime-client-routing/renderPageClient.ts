@@ -83,7 +83,6 @@ const globalObject = getGlobalObject<{
   renderCounter: number
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
-  isFirstRenderStarted?: true
   // A rendering committed and replaces the page on screen, until the latest committed rendering settles
   isReplacingPage?: true
   isFirstRenderDone?: true
@@ -115,6 +114,7 @@ type PageContextRouted = { pageId: string; routeParams: Record<string, string> }
 type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
 
 type RenderArgs = {
+  isFirstRender?: boolean // TODO/after-merge: rename to isHydrating
   isClientSideNavigation: boolean
   isTriggeredByUserAction: boolean // Whether the rendering originates from a user action (e.g. click on a button)
   scrollTarget: ScrollTarget
@@ -136,6 +136,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isBackwardNavigation = false,
     isHistoryNavigation = false,
     doNotReRenderIfSamePage = false,
+    isFirstRender = false,
     isClientSideNavigation,
     isTriggeredByUserAction,
     pageContextInitClient,
@@ -164,8 +165,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
   }
 
   const abortController = new AbortController()
-  const isFirstRender = !globalObject.isFirstRenderStarted
-  globalObject.isFirstRenderStarted = true
 
   if (
     // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration, nor upon handleErrorExternal()
@@ -198,7 +197,9 @@ async function renderPageClient(renderArgs: RenderArgs) {
   const pageContext = await getPageContextBegin(false, pageContextBeginArgs)
 
   // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
+  // - Motivation: provide a maximum of information to Route Functions and +onBeforeRoute
   if (isFirstRender) {
+    // NOT-REALLY-ASYNC: it's only async once for `await import('./streamedValues.js')` (and only if needed)
     const pageContextSerialized = await getPageContextFromHooksServer_firstRender(pageContext.abortSignal)
     // TO-DO/eventually: create helper assertPageContextFromHook()
     assert(!('urlOriginal' in pageContextSerialized))
@@ -273,6 +274,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (globalObject.abortController === abortController) globalObject.isReplacingPage = undefined
   }
 
+  // TODO/after-merge: remove renderPageNominal()
   async function renderPageNominal(pageContextFromRoute: ReturnType<typeof route>) {
     const onError = async (err: unknown) => {
       await onErrorHandler({ err })
@@ -576,6 +578,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (pageContextAbort._urlRewrite) {
       await renderPageClient({
         ...renderArgs,
+        isFirstRender: false,
         errExternalInfo: undefined,
         scrollTarget: undefined,
         pageContextsAborted,
@@ -593,6 +596,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       } else {
         await renderPageClient({
           ...renderArgs,
+          isFirstRender: false,
           errExternalInfo: undefined,
           scrollTarget: undefined,
           urlOriginal: urlRedirect,
