@@ -381,18 +381,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
     }
   }
 
-  function logError(err: unknown) {
-    if (!isAbortError(err)) {
-      // We don't swallow 404 errors:
-      //  - On the server-side, Vike swallows / doesn't show any 404 error log because it's expected that a user may go to some random non-existent URL. (We don't want to flood the app's error tracking with 404 logs.)
-      //  - On the client-side, if the user navigates to a 404 then it means that the UI has a broken link. (It isn't expected that users can go to some random URL using the client-side router, as it would require, for example, the user to manually change the URL of a link by manually manipulating the DOM which highly unlikely.)
-      logErrorClient(err, abortController.signal)
-    } else {
-      // We swallow throw redirect()/render() called by client-side hooks onBeforeRender()/data()/guard()
-      // We handle the abort error down below.
-    }
-  }
-
   // When the normal page threw an error:
   // - Can be a URL rewrite upon `throw render('/some-url')`
   // - Can be rendering the error page
@@ -430,6 +418,17 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
     // Render error page
     await renderErrorPage(pageContext, { err }, pageContextAbort)
+  }
+  function logError(err: unknown) {
+    if (!isAbortError(err)) {
+      // We don't swallow 404 errors:
+      //  - On the server-side, Vike swallows / doesn't show any 404 error log because it's expected that a user may go to some random non-existent URL. (We don't want to flood the app's error tracking with 404 logs.)
+      //  - On the client-side, if the user navigates to a 404 then it means that the UI has a broken link. (It isn't expected that users can go to some random URL using the client-side router, as it would require, for example, the user to manually change the URL of a link by manually manipulating the DOM which highly unlikely.)
+      logErrorClient(err, abortController.signal)
+    } else {
+      // We swallow throw redirect()/render() called by client-side hooks onBeforeRender()/data()/guard()
+      // We handle the abort error down below.
+    }
   }
 
   async function renderErrorPage(
