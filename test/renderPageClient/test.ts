@@ -79,9 +79,40 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await click('/page/2')
     await release('onCreatePageContext /page/1')
     await rendered('/page/2')
-    // The navigation counts once it has routed, which is after the hydration wait => the first page can load, but it isn't hydrated
+    // The first page is neither loaded nor hydrated
     const events: string[] = await page.evaluate(() => (window as any).test.events)
-    expect(events.includes('onRenderClient /page/1')).toBe(false)
+    expect(events.filter((event) => event === 'data /page/1' || event === 'onRenderClient /page/1').length).toBe(0)
+  })
+
+  test('two navigations waiting for the hydration', async () => {
+    await load('/')
+    await page.evaluate(() => sessionStorage.setItem('hold', 'onCreatePageContext /page/1'))
+    await page.goto(getServerUrl() + '/page/1')
+    await reached('onCreatePageContext /page/1')
+    const documentRequests: string[] = []
+    const onRequest = (request: { resourceType(): string; url(): string }) => {
+      if (request.resourceType() === 'document') documentRequests.push(request.url())
+    }
+    page.on('request', onRequest)
+    await click('/does-not-exist')
+    await click('/page/2')
+    await release('onCreatePageContext /page/1')
+    // Only the newest navigation goes on => /does-not-exist doesn't do a full page load
+    await rendered('/page/2')
+    page.off('request', onRequest)
+    expect(documentRequests.length).toBe(0)
+  })
+
+  test('navigation waiting for the hydration gets the first page as previousPageContext', async () => {
+    await load('/')
+    await page.evaluate(() => sessionStorage.setItem('hold', 'data /hydration/1'))
+    await page.goto(getServerUrl() + '/hydration/1')
+    await reached('data /hydration/1')
+    // The navigation waits, because /hydration/1 sets +hydrationCanBeAborted to false
+    await click('/page/2')
+    await release('data /hydration/1')
+    await rendered('/page/2')
+    expect(await page.evaluate(() => (window as any).test.previousUrls['data /page/2'])).toBe('/hydration/1')
   })
 
   test('navigation started before the first rendering routes', async () => {
@@ -446,6 +477,8 @@ function installTestHook() {
   const test = {
     // The hook calls, e.g. 'data /page/1' then 'data /page/1 end' or 'data /page/1 aborted'
     events: [] as string[],
+    // `pageContext.previousPageContext.urlPathname` of each hook call
+    previousUrls: {} as Record<string, string | undefined>,
     // `pageContext.abortSignal` of each rendering
     renderings: [] as { url: string; abortSignal: AbortSignal }[],
     // The hook calls a test holds: each entry holds one call, 'all' holds every call
@@ -462,9 +495,10 @@ function installTestHook() {
     sessionStorage.removeItem('hold')
     if (id) test.hold = [id]
   }
-  const testHook = (hookName: string, url: string, abortSignal?: AbortSignal) => {
+  const testHook = (hookName: string, url: string, abortSignal?: AbortSignal, previousUrl?: string) => {
     const id = `${hookName} ${url}`
     test.events.push(id)
+    test.previousUrls[id] = previousUrl
     const action = test.onHookCall(id)
     if (hookName === 'onBeforeRoute') return action
     // +onCreatePageContext, +data and +onRenderClient

@@ -140,8 +140,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
   let { scrollTarget } = renderArgs
 
   const abortController = new AbortController()
-  const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled, takeRenderNumber, isFirstRender } =
-    getIsRenderOutdated(abortController)
+  const isFirstRender = !globalObject.isFirstRenderStarted
+  globalObject.isFirstRenderStarted = true
 
   if (
     // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration
@@ -169,93 +169,104 @@ async function renderPageClient(renderArgs: RenderArgs) {
     return
   }
 
+  // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
+  const pageContext = await getPageContextBegin(false, pageContextBeginArgs)
+
+  // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
+  if (isFirstRender) {
+    const pageContextSerialized = await getPageContextFromHooksServer_firstRender(pageContext.abortSignal)
+    // TO-DO/eventually: create helper assertPageContextFromHook()
+    assert(!('urlOriginal' in pageContextSerialized))
+    objectAssign(pageContext, pageContextSerialized)
+    // TO-DO/pageContext-prefetch: remove or change, because this only makes sense for a pre-rendered page
+    populatePageContextPrefetchCache(pageContext, { pageContextFromHooksServer: pageContextSerialized })
+  }
+
+  // Route
+  // - We must also run it upon hydration to call the onBeforeRoute() hook, which is needed for i18n URL locale extraction.
+  let routeResult: ReturnType<typeof route> | undefined
+  let errRouting: unknown
+  try {
+    routeResult = route(pageContext)
+  } catch (err) {
+    // throw abort()
+    if (isAbortError(err) && err._pageContextAbort._navAbort && !isFirstRender) {
+      // Undo the URL change — upon back/forward navigation, the browser changes the URL
+      if (isHistoryNavigation) undoHistoryNavigation(isBackwardNavigation)
+      return
+    }
+    errRouting = err
+  }
+
+  // Called after routing: a rendering cancelled by `throw abort()` doesn't supersede any rendering
+  const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled } = getIsRenderOutdated(
+    abortController,
+    isFirstRender,
+  )
+
   // Await hydration (unless +hydrationCanBeAborted)
   if (!isFirstRender) {
     await globalObject.hydrationAwaitPromise
   }
   const { previousPageContext } = globalObject
+  // The first page may have rendered while this navigation awaited the hydration
+  pageContext.previousPageContext = previousPageContext ? getPageContextPublicClient(previousPageContext) : null
 
-  return await renderPageNominal()
+  const onErrorRouting = async (err: unknown) => {
+    // The error is thrown before the commitRendering() call below
+    // - If a newer rendering routed while this rendering awaited the hydration, then this rendering isn't committed, and onErrorHandler() only logs the error
+    if (!abortIfOutdated()) await commitRendering(abortController, abortIfOutdated)
+    await onErrorHandler({ err })
+  }
+  if (!routeResult) {
+    await onErrorRouting(errRouting)
+    return
+  }
+  if (abortIfOutdated()) return
 
-  async function renderPageNominal() {
+  return await renderPageNominal(routeResult)
+
+  async function renderPageNominal(pageContextFromRoute: ReturnType<typeof route>) {
     const onError = async (err: unknown) => {
       await onErrorHandler({ err })
     }
-    const onErrorRouting = async (err: unknown) => {
-      // The error is thrown before the commitRendering() call below
-      await commitRendering(abortController, abortIfOutdated)
-      await onError(err)
-    }
 
-    // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
-    const pageContext = await getPageContextBegin(false, pageContextBeginArgs)
-
-    // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
+    // TO-DO/eventually: create helper assertPageContextFromHook()
+    assert(!('urlOriginal' in pageContextFromRoute))
     if (isFirstRender) {
-      const pageContextSerialized = await getPageContextFromHooksServer_firstRender(pageContext.abortSignal)
-      // TO-DO/eventually: create helper assertPageContextFromHook()
-      assert(!('urlOriginal' in pageContextSerialized))
-      objectAssign(pageContext, pageContextSerialized)
-      // TO-DO/pageContext-prefetch: remove or change, because this only makes sense for a pre-rendered page
-      populatePageContextPrefetchCache(pageContext, { pageContextFromHooksServer: pageContextSerialized })
+      // Set pageContext properties set by onBeforeRoute()
+      // - But we skip pageId and routeParams because routing may have been aborted by a server-side `throw render()`
+      const { pageId: _, routeParams: __, ...rest } = pageContextFromRoute
+      objectAssign(pageContext, rest)
+      assert(hasProp(pageContext, 'routeParams', 'string{}')) // Help TS
+    } else {
+      objectAssign(pageContext, pageContextFromRoute)
     }
 
-    // Route
-    // - We must also run it upon hydration to call the onBeforeRoute() hook, which is needed for i18n URL locale extraction.
-    {
-      let pageContextFromRoute: ReturnType<typeof route>
-      try {
-        pageContextFromRoute = route(pageContext)
-      } catch (err) {
-        // throw abort()
-        if (isAbortError(err) && err._pageContextAbort._navAbort && !isFirstRender) {
-          // Undo the URL change — upon back/forward navigation, the browser changes the URL
-          if (isHistoryNavigation) undoHistoryNavigation(isBackwardNavigation)
-          return
-        }
-        takeRenderNumber()
-        await onErrorRouting(err)
+    if (!isFirstRender) {
+      if (!pageContextFromRoute.pageId) {
+        /*
+        // We avoid rendering the 404 page on the client-side, because we prefer rendering it on the server-side:
+        // - So that the +redirects setting (https://vike.dev/redirects) can be applied
+        await renderErrorPage({ is404: true })
+        */
+        await fullPageLoadOrRenderErrorPage(pageContext, onErrorRouting)
         return
       }
-      takeRenderNumber()
 
-      // TO-DO/eventually: create helper assertPageContextFromHook()
-      assert(!('urlOriginal' in pageContextFromRoute))
-      if (isFirstRender) {
-        // Set pageContext properties set by onBeforeRoute()
-        // - But we skip pageId and routeParams because routing may have been aborted by a server-side `throw render()`
-        const { pageId: _, routeParams: __, ...rest } = pageContextFromRoute
-        objectAssign(pageContext, rest)
-        assert(hasProp(pageContext, 'routeParams', 'string{}')) // Help TS
-      } else {
-        objectAssign(pageContext, pageContextFromRoute)
+      const isClientRoutable = isClientSideRoutable(pageContextFromRoute.pageId, pageContext)
+      if (!isClientRoutable) {
+        await fullPageLoadOrRenderErrorPage(pageContext, onErrorRouting)
+        return
       }
 
-      if (!isFirstRender) {
-        if (!pageContextFromRoute.pageId) {
-          /*
-          // We avoid rendering the 404 page on the client-side, because we prefer rendering it on the server-side:
-          // - So that the +redirects setting (https://vike.dev/redirects) can be applied
-          await renderErrorPage({ is404: true })
-          */
-          await fullPageLoadOrRenderErrorPage(pageContext, onErrorRouting)
-          return
-        }
-
-        const isClientRoutable = isClientSideRoutable(pageContextFromRoute.pageId, pageContext)
-        if (!isClientRoutable) {
-          await fullPageLoadOrRenderErrorPage(pageContext, onErrorRouting)
-          return
-        }
-
-        const isSamePage =
-          pageContextFromRoute.pageId &&
-          previousPageContext?.pageId &&
-          pageContextFromRoute.pageId === previousPageContext.pageId
-        if (doNotReRenderIfSamePage && isSamePage) {
-          // Skip's Vike's rendering; let the user handle the navigation
-          return
-        }
+      const isSamePage =
+        pageContextFromRoute.pageId &&
+        previousPageContext?.pageId &&
+        pageContextFromRoute.pageId === previousPageContext.pageId
+      if (doNotReRenderIfSamePage && isSamePage) {
+        // Skip's Vike's rendering; let the user handle the navigation
+        return
       }
     }
     assert(hasProp(pageContext, 'pageId', 'string')) // Help TS
@@ -744,15 +755,9 @@ function reloadFrontendUponUserAction(err: unknown, logError: boolean) {
   )
 }
 
-function getIsRenderOutdated(abortController: AbortController) {
-  const isFirstRender = !globalObject.isFirstRenderStarted
-  globalObject.isFirstRenderStarted = true
-
-  // Taken after routing: a rendering cancelled by `throw abort()` doesn't supersede any rendering
-  let renderNumber: number | undefined
-  const takeRenderNumber = () => {
-    renderNumber = ++globalObject.renderCounter
-  }
+function getIsRenderOutdated(abortController: AbortController, isFirstRender: boolean) {
+  // The first rendering is number 0: a navigation is always newer than the first rendering
+  const renderNumber = isFirstRender ? 0 : ++globalObject.renderCounter
 
   let hydrationCanBeAborted = false
   const setHydrationCanBeAborted = () => {
@@ -784,8 +789,6 @@ function getIsRenderOutdated(abortController: AbortController) {
     abortIfOutdated,
     setHydrationCanBeAborted,
     setOnRenderClientCalled,
-    takeRenderNumber,
-    isFirstRender,
   }
 }
 function getRenderCount(): number {
