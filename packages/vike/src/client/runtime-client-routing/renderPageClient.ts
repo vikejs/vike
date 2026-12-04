@@ -427,7 +427,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
       logErrorClient(err, abortController.signal)
     } else {
       // We swallow throw redirect()/render() called by client-side hooks onBeforeRender()/data()/guard()
-      // We handle the abort error down below.
     }
   }
 
