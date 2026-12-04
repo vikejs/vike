@@ -119,7 +119,7 @@ type RenderArgs = {
   urlOriginal?: string
   overwriteLastHistoryEntry?: boolean
   pageContextsAborted?: PageContextAborted[]
-  doNotReRenderIfSamePage?: boolean
+  doNotReRenderIfSamePage?: boolean // Vike shouldn't re-render the page — let the user handle it, see initOnPopState.ts
   pageContextInitClient?: Record<string, unknown>
 }
 async function renderPageClient(renderArgs: RenderArgs) {
@@ -193,10 +193,22 @@ async function renderPageClient(renderArgs: RenderArgs) {
     pageContextFromRoute = route(pageContext)
   } catch (err) {
     // throw abort()
-    if (isAbortError(err) && err._pageContextAbort._navAbort && !isFirstRender) {
-      // Undo the URL change — upon back/forward navigation, the browser changes the URL
-      if (isHistoryNavigation) undoHistoryNavigation(isBackwardNavigation)
-      return
+    // - https://vike.dev/onBeforeRoute#throw-abort
+    if (isAbortError(err) && err._pageContextAbort._navAbort) {
+      if (!isFirstRender) {
+        // Undo the URL change upon back/forward navigation (the URL is changed by the browser)
+        if (isHistoryNavigation) undoHistoryNavigation(isBackwardNavigation)
+        return
+      }
+      if (
+        // save client-side KBs
+        globalThis.__VIKE__IS_DEV
+      ) {
+        assertUsage(
+          false,
+          '`throw abort()` cannot be used during hydration — see https://vike.dev/onBeforeRoute#throw-abort',
+        )
+      }
     }
     errRouting = wrapFalsyError(err)
     logError(errRouting)
@@ -528,7 +540,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     ) {
       assertUsage(
         !pageContextAbort._navAbort,
-        '`throw abort()` can only be used in onBeforeRoute() upon client-side navigation (not upon hydration) — see https://vike.dev/onBeforeRoute#throw-abort',
+        '`throw abort()` can only be used in +onBeforeRoute hooks and Route Functions — see https://vike.dev/onBeforeRoute#throw-abort',
       )
     }
 
