@@ -6,7 +6,7 @@ export { createPageContextFromServer_experimentalRSC }
 export type { PageContextBegin }
 export type { PageContextInternalClientAfterRender }
 
-import { assert, assertInfo, assertWarning } from '../../utils/assert.js'
+import { assert, assertInfo, assertUsage, assertWarning } from '../../utils/assert.js'
 import { catchInfiniteLoop } from '../../utils/catchInfiniteLoop.js'
 import { genPromise } from '../../utils/genPromise.js'
 import { getGlobalObject } from '../../utils/getGlobalObject.js'
@@ -418,7 +418,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       if (res.skip) {
         // throw redirect('/some-url') / throw render('/some-url')
         return
-      } else if (res.pageContextAbort) {
+      } else {
         // throw render(statusCode)
         pageContextAbort = res.pageContextAbort
         assert(pageContextAbort.abortStatusCode)
@@ -505,31 +505,17 @@ async function renderPageClient(renderArgs: RenderArgs) {
   async function handleAbort(
     err: ErrorAbort,
     pageContext: PageContextBegin,
-  ): Promise<
-    | { skip: true; pageContextAbort?: undefined }
-    | { pageContextAbort: PageContextAbort; skip?: undefined }
-    | { skip?: undefined; pageContextAbort?: undefined }
-  > {
+  ): Promise<{ skip: true; pageContextAbort?: undefined } | { pageContextAbort: PageContextAbort; skip?: undefined }> {
     const errAbort = err
     logAbort(err, !import.meta.env.DEV, pageContext)
     const pageContextAbort = errAbort._pageContextAbort
 
     addNewPageContextAborted(pageContextsAborted, pageContext, pageContextAbort, getPageContextPublicClientMinimal)
 
-    // throw abort() — thrown by a hook other than onBeforeRoute() and Route Functions => we render the error page
-    if (pageContextAbort._navAbort) {
-      if (
-        // save client-side KBs
-        globalThis.__VIKE__IS_DEV
-      ) {
-        assertWarning(
-          false,
-          '`throw abort()` can only be used in onBeforeRoute() and Route Functions — see https://vike.dev/onBeforeRoute#throw-abort',
-          { onlyOnce: false },
-        )
-      }
-      return {}
-    }
+    assertUsage(
+      !pageContextAbort._navAbort,
+      '`throw abort()` can only be used in onBeforeRoute() and Route Functions — see https://vike.dev/onBeforeRoute#throw-abort',
+    )
 
     // throw render('/some-url')
     if (pageContextAbort._urlRewrite) {

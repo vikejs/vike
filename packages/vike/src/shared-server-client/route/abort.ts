@@ -88,11 +88,7 @@ function abort(): Error {
     !globalThis.__VIKE__IS_CLIENT
   ) {
     assert(!isBrowser())
-    assertWarning(
-      false,
-      `${pc.cyan(abortCaller)} can only be used on the client-side, see https://vike.dev/onBeforeRoute#throw-abort`,
-      { onlyOnce: false, showStackTrace: true },
-    )
+    assertUsage(false, `${pc.cyan(abortCaller)} can only be used on the client-side`)
   }
   const pageContextAbort = {}
   objectAssign(pageContextAbort, {
