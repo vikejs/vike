@@ -95,7 +95,7 @@ const globalObject = getGlobalObject<{
   (() => {
     const { promise: hydrationAwaitPromise, resolve: hydrationAwaitPromiseResolve } = genPromise()
     return {
-      renderCounter: 1,
+      renderCounter: 0,
       hydrationAwaitPromise,
       hydrationAwaitPromiseResolve,
     }
@@ -780,7 +780,7 @@ function getIsRenderOutdated(abortController: AbortController, isFirstRender: bo
   const renderNumber = isFirstRender
     ? // We always treat the hydrating render as the first render: any other render (e.g. navigation) must always be newer than the hydrating render
       0
-    : globalObject.renderCounter++
+    : ++globalObject.renderCounter
 
   let hydrationCanBeAborted = false
   const setHydrationCanBeAborted = () => {
@@ -800,7 +800,7 @@ function getIsRenderOutdated(abortController: AbortController, isFirstRender: bo
     if (isFirstRender && !hydrationCanBeAborted) return false
 
     // If there is a newer rendering, we should abort all previous renderings
-    const isOutdated = renderNumber !== globalObject.renderCounter - 1
+    const isOutdated = renderNumber !== globalObject.renderCounter
     // Nothing renders this navigation anymore => we fire `pageContext.abortSignal`
     // - Only until +onRenderClient was called:
     //   - Before +onRenderClient, this navigation is aborted (via `if (abortIfOutdated()) return`) and didn't render the new page (the old page is still fully rendered) => always fire `pageContext.abortSignal`
