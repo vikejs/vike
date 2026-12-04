@@ -773,6 +773,7 @@ function getIsRenderOutdated(abortController: AbortController, isFirstRender: bo
     onRenderClientCalled = true
   }
 
+  // TODO/after-merge: say "render(s)" instead of "rendering(s)" (also in other places?)
   /** Whether the current rendering should be aborted because of newer rendering. It should be called after each `await`. */
   const abortIfOutdated = () => {
     // Never abort first render if `hydrationCanBeAborted` isn't `true`
