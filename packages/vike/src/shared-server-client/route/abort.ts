@@ -82,17 +82,19 @@ function redirect(url: string, statusCode?: 301 | 302): AbortRedirect {
  * https://vike.dev/onBeforeRoute#throw-abort
  */
 function abort(): Error {
-  const abortCaller = 'throw abort()' as const
   if (
     // Tree-shaking to save client-side KBs
     !globalThis.__VIKE__IS_CLIENT
   ) {
     assert(!isBrowser())
-    assertUsage(false, `${pc.cyan(abortCaller)} can only be used on the client-side`)
+    assertUsage(
+      false,
+      `${pc.cyan('throw abort()')} can only be used on the client-side — see https://vike.dev/onBeforeRoute#throw-abort`,
+    )
   }
   const pageContextAbort = {}
   objectAssign(pageContextAbort, {
-    _abortCaller: abortCaller,
+    _abortCaller: 'throw abort()' as const,
     _abortCall: `abort()` as const,
     _navAbort: true as const,
   })
