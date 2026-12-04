@@ -209,7 +209,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
       try {
         pageContextFromRoute = route(pageContext)
       } catch (err) {
-        // throw abort() — thrown by onBeforeRoute() or a Route Function
+        // throw abort()
+        // - https://vike.dev/onBeforeRoute#throw-abort
         if (isAbortError(err) && err._pageContextAbort._navAbort) {
           if (!isFirstRender) {
             // Undo the URL change upon back/forward navigation (the URL is changed by the browser)
