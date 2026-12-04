@@ -227,9 +227,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // - We "commit" the rendering (i.e. it can no longer be cancelled) after routing, because until then it can be cancelled by:
   //   - `throw abort()` during routing — https://vike.dev/onBeforeRoute#throw-abort
   //   - `doNotReRenderIfSamePage` navigation to the shown page (it leaves the shown page untouched)
-  // - The rendering is committed synchronously:
-  //   - In production, it's committed synchronously after renderPageClient() is called (e.g. a user click) since the routing is synchronous, see NOT-REALLY-ASYNC comments
-  //     - Except while awaiting the hydration, see `hydrationAwaitPromise`
+  // - The rendering is committed synchronously after routing:
   //   - It keeps the abortIfOutdated() logic simple (we can use `abortIfOutdated()` only after committing, or it becomes more complex as `renderNumber` wouldn't be enough anymore to handle concurrency)
   //   - Good for UI performance: commitRendering() calls abortPreviousNavigation() which should be called ASAP
   await commitRendering(abortController, abortIfOutdated)
