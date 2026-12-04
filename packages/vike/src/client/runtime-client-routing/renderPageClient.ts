@@ -222,38 +222,38 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // The first page may have rendered while this navigation awaited the hydration
   pageContext.previousPageContext = previousPageContext ? getPageContextPublicClient(previousPageContext) : null
 
-  // doNotReRenderIfSamePage
-  const isSamePage =
-    pageContextFromRoute?.pageId &&
-    previousPageContext?.pageId &&
-    pageContextFromRoute.pageId === previousPageContext.pageId
-  if (doNotReRenderIfSamePage && isSamePage) {
-    // Skip's Vike's rendering; let the user handle the navigation
-    return
-  }
+  return await renderPageNominal()
 
-  // Fire `pageContext.abortSignal` of the previous page
-  // - ORDER: Should be ASAP (good for performance)
-  abortPreviousNavigation(abortController)
-
-  // Ensure no concurrent +onRenderClient calls
-  // - We could `await globalObject.onRenderClientPreviousPromise` later just before execHookOnRenderClient() but we prefer doing it early so that `getPageContext()` returns the pageContext of the next page and not the pageContext of the currently shown page
-  //   - Awaiting early might also prevent other potential issues (I don't know)
-  await globalObject.onRenderClientPreviousPromise
-  if (abortIfOutdated()) return
-
-  if (errRouting) {
-    await onErrorHandler({ err: errRouting, isLogged: true })
-    return
-  }
-  assert(pageContextFromRoute)
-
-  return await renderPageNominal(pageContextFromRoute)
-
-  async function renderPageNominal(pageContextFromRoute: ReturnType<typeof route>) {
+  async function renderPageNominal() {
     const onError = async (err: unknown) => {
       await onErrorHandler({ err })
     }
+
+    // doNotReRenderIfSamePage
+    const isSamePage =
+      pageContextFromRoute?.pageId &&
+      previousPageContext?.pageId &&
+      pageContextFromRoute.pageId === previousPageContext.pageId
+    if (doNotReRenderIfSamePage && isSamePage) {
+      // Skip's Vike's rendering; let the user handle the navigation
+      return
+    }
+
+    // Fire `pageContext.abortSignal` of the previous page
+    // - ORDER: Should be ASAP (good for performance)
+    abortPreviousNavigation(abortController)
+
+    // Ensure no concurrent +onRenderClient calls
+    // - We could `await globalObject.onRenderClientPreviousPromise` later just before execHookOnRenderClient() but we prefer doing it early so that `getPageContext()` returns the pageContext of the next page and not the pageContext of the currently shown page
+    //   - Awaiting early might also prevent other potential issues (I don't know)
+    await globalObject.onRenderClientPreviousPromise
+    if (abortIfOutdated()) return
+
+    if (errRouting) {
+      await onErrorHandler({ err: errRouting, isLogged: true })
+      return
+    }
+    assert(pageContextFromRoute)
 
     // TO-DO/eventually: create helper assertPageContextFromHook()
     assert(!('urlOriginal' in pageContextFromRoute))
