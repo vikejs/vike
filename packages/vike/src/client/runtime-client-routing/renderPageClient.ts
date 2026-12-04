@@ -185,10 +185,10 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
   // Route
   // - We must also run it upon hydration to call the onBeforeRoute() hook, which is needed for i18n URL locale extraction.
-  let routeResult: ReturnType<typeof route> | undefined
+  let pageContextFromRoute: ReturnType<typeof route> | undefined
   let errRouting: unknown
   try {
-    routeResult = route(pageContext)
+    pageContextFromRoute = route(pageContext)
   } catch (err) {
     // throw abort()
     if (isAbortError(err) && err._pageContextAbort._navAbort && !isFirstRender) {
@@ -218,13 +218,13 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (!abortIfOutdated()) await commitRendering(abortController, abortIfOutdated)
     await onErrorHandler({ err })
   }
-  if (!routeResult) {
+  if (!pageContextFromRoute) {
     await onErrorRouting(errRouting)
     return
   }
   if (abortIfOutdated()) return
 
-  return await renderPageNominal(routeResult)
+  return await renderPageNominal(pageContextFromRoute)
 
   async function renderPageNominal(pageContextFromRoute: ReturnType<typeof route>) {
     const onError = async (err: unknown) => {
