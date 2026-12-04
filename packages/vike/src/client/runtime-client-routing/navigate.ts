@@ -38,6 +38,7 @@ async function navigate(url: string, options?: Options): Promise<void> {
   const { keepScrollPosition, overwriteLastHistoryEntry, pageContext } = options ?? {}
   const scrollTarget: ScrollTarget = { preserveScroll: keepScrollPosition ?? false }
   await renderPageClient({
+    isFirstRender: false,
     isClientSideNavigation: true,
     isTriggeredByUserAction: true, // We assume navigate() is called upon a user action (e.g. a button click)
     scrollTarget,
