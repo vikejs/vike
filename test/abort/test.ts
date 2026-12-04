@@ -462,7 +462,7 @@ function testRun(
       await expectErrThrown()
     })
 
-    test('handleErrorExternal() - a value handed over during hydration is logged when a navigation supersedes it and `throw abort()` cancels that navigation', async () => {
+    test('handleErrorExternal() - the error page shows when `throw abort()` cancels the navigation that superseded it during hydration', async () => {
       const hydration = await holdHydration()
       await page.goto(url + '?hand-over-during-hydration')
       await hydration.held
@@ -471,14 +471,14 @@ function testRun(
         ;(window as any).handOver()
         ;(window as any).hasUnsavedChanges = true
       })
-      await page.click('a[href="/"]')
       const dialog = answerConfirm(false)
-      hydration.release()
+      await page.click('a[href="/"]')
       await dialog
+      hydration.release()
+      await expectErrorPage()
       await page.evaluate(() => ((window as any).hasUnsavedChanges = false))
       await expectUrl('/throw-after-render?hand-over-during-hydration')
       await expectErrThrown()
-      expect(await page.textContent('h1')).toBe('Throw after render')
     })
 
     test('handleErrorExternal() - a navigation supersedes a `throw redirect()` handed over before it during hydration', async () => {
@@ -496,7 +496,7 @@ function testRun(
     })
 
     if (isMakingPageContextJsonRequest) {
-      test('handleErrorExternal() - the error page shows after a navigation fails once `throw abort()` cancelled the navigation that superseded it', async () => {
+      test('handleErrorExternal() - the error page of a failed navigation shows when `throw abort()` cancelled the navigation after it', async () => {
         await page.goto(url)
         await hydrationDone()
         let setHeld!: () => void
@@ -521,10 +521,9 @@ function testRun(
         await page.evaluate(() => ((window as any).hasUnsavedChanges = false))
         fail() // The navigation to /about fails
         await autoRetry(() => expectBrowserError('Failed to fetch'))
-        await page.click('#throw') // React unmounts the page
+        // The cancelled navigation didn't supersede the navigation to /about
         await expectErrorPage()
-        await expectUrl('/throw-after-render')
-        await expectErrThrown()
+        await expectUrl('/about')
         expectBrowserError('Failed to load resource: net::ERR_FAILED')
       })
     }
