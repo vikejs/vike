@@ -79,9 +79,21 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await click('/page/2')
     await release('onCreatePageContext /page/1')
     await rendered('/page/2')
-    // The first page is neither loaded nor hydrated
+    // The navigation counts once it has routed, which is after the hydration wait => the first page can load, but it isn't hydrated
     const events: string[] = await page.evaluate(() => (window as any).test.events)
-    expect(events.filter((event) => event === 'data /page/1' || event === 'onRenderClient /page/1').length).toBe(0)
+    expect(events.includes('onRenderClient /page/1')).toBe(false)
+  })
+
+  test('navigation started before the first rendering routes', async () => {
+    await load('/')
+    // The first rendering of /page/1 stays before its routing, see /renderer/+onCreateGlobalContext.client.ts
+    await page.evaluate(() => sessionStorage.setItem('holdGlobalContext', '1'))
+    await page.goto(getServerUrl() + '/page/1')
+    await page.waitForFunction(() => typeof (window as any).releaseGlobalContext === 'function')
+    await click('/page/2')
+    await page.evaluate(() => (window as any).releaseGlobalContext())
+    // The user's click supersedes the first rendering
+    await rendered('/page/2')
   })
 
   test('back navigation while a navigation is pending', async () => {
@@ -172,15 +184,8 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await click('/page/3')
     await reached('onBeforeRoute /page/3')
     await release('data /page/2')
-    // /page/2 isn't the error page of the first rendering => the cancelled navigation also cancels it, as before the first rendering failed
-    await page.waitForFunction(
-      () =>
-        (window as any).test.renderings.find((rendering: { url: string }) => rendering.url === '/page/2').abortSignal
-          .aborted,
-    )
-    expect(await page.evaluate(() => window.location.pathname)).toBe('/')
-    expect(await page.textContent('h1')).toBe('/')
-    expect(await page.textContent('#data')).toBe('null')
+    // The cancelled navigation is as if it never happened => /page/2 renders
+    await rendered('/page/2')
     expectLog('Error thrown by data /page/1', { filter: (log) => log.logSource === 'Browser Error' })
   })
 
@@ -202,19 +207,39 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     }
   })
 
-  test('navigation started by the onBeforeRoute() hook of another navigation', async () => {
+  test('throw redirect() from onBeforeRoute()', async () => {
     await load('/')
     await page.evaluate(() => {
       const { test } = window as any
       test.onHookCall = (id: string) => {
-        if (id === 'onBeforeRoute /page/1') document.querySelector<HTMLElement>('a[href="/page/2"]')!.click()
+        if (id === 'onBeforeRoute /page/1') return 'redirect /page/2'
       }
     })
     await click('/page/1')
     await rendered('/page/2')
-    // The first navigation stops before it's committed
+    // The first navigation stops at its routing
     const events: string[] = await page.evaluate(() => (window as any).test.events)
     expect(events.includes('onPageTransitionStart /page/1')).toBe(false)
+  })
+
+  test('throw redirect() from onBeforeRoute(), then the redirect target cancelled by throw abort()', async () => {
+    await load('/')
+    await page.evaluate(() => {
+      const { test } = window as any
+      test.onHookCall = (id: string) => {
+        if (id === 'onBeforeRoute /page/1') return 'redirect /page/2'
+        if (id === 'onBeforeRoute /page/2') return 'abort'
+      }
+    })
+    await click('/page/1')
+    await reached('onBeforeRoute /page/2')
+    await page.waitForTimeout(500)
+    // The redirect target is cancelled => the page stays as it was
+    expect(await page.evaluate(() => window.location.pathname)).toBe('/')
+    expect(await page.textContent('h1')).toBe('/')
+    // The next navigation renders
+    await click('/page/3')
+    await rendered('/page/3')
   })
 
   test('navigation started by the onBeforeRoute() hook of another navigation, then cancelled by throw abort()', async () => {
@@ -228,8 +253,8 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     })
     await click('/page/1')
     await reached('onBeforeRoute /page/2')
-    // The page is left untouched: its abortSignal isn't aborted, and no page transition starts
-    await rendered('/')
+    // The navigation that onBeforeRoute() started is cancelled => the first navigation renders
+    await rendered('/page/1')
     // The next navigation renders
     await click('/page/3')
     await rendered('/page/3')
@@ -243,16 +268,37 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
         if (id === 'onBeforeRoute /does-not-exist') document.querySelector<HTMLElement>('a[href="/page/1"]')!.click()
       }
     })
+    let onDocumentRequest!: (url: string) => void
+    const documentRequest = new Promise<string>((resolve) => (onDocumentRequest = resolve))
+    const onRequest = (request: { resourceType(): string; url(): string }) => {
+      if (request.resourceType() === 'document') onDocumentRequest(request.url())
+    }
+    page.on('request', onRequest)
+    await click('/does-not-exist')
+    // The navigation that onBeforeRoute() started hasn't routed yet => /does-not-exist isn't superseded, and it does a full page load
+    expect(await documentRequest).toBe(getServerUrl() + '/does-not-exist')
+    page.off('request', onRequest)
+    expectLog('the server responded with a status of 404', { filter: (log) => log.logSource === 'Browser Error' })
+  })
+
+  test('throw redirect() from onBeforeRoute() of a URL without page', async () => {
+    await load('/')
+    await page.evaluate(() => {
+      const { test } = window as any
+      test.onHookCall = (id: string) => {
+        if (id === 'onBeforeRoute /does-not-exist') return 'redirect /page/1'
+      }
+    })
     const documentRequests: string[] = []
     const onRequest = (request: { resourceType(): string; url(): string }) => {
       if (request.resourceType() === 'document') documentRequests.push(request.url())
     }
     page.on('request', onRequest)
     await click('/does-not-exist')
+    // The redirect target renders, without a full page load
     await rendered('/page/1')
     await page.waitForTimeout(500)
     page.off('request', onRequest)
-    // The superseded navigation doesn't do a full page load of /does-not-exist
     expect(documentRequests.length).toBe(0)
   })
 
@@ -305,6 +351,40 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     expect(await page.textContent('#data')).toBe('error page')
     expectLog('Error thrown by onBeforeRoute /page/2', { filter: (log) => log.logSource === 'Browser Error' })
   })
+
+  for (const order of [
+    ['/page/3', '/page/4'],
+    ['/page/4', '/page/3'],
+  ]) {
+    test(`two overlapping navigations cancelled by throw abort() while a navigation loads - ${order.join(' then ')}`, async () => {
+      await load('/')
+      await page.evaluate(() => {
+        const { test } = window as any
+        test.onHookCall = (id: string) => {
+          if (id === 'onBeforeRoute /page/3' || id === 'onBeforeRoute /page/4') return 'abort'
+        }
+      })
+      await hold('data /page/2')
+      await click('/page/2')
+      await reached('data /page/2')
+      // Both navigations start before either one reaches its onBeforeRoute() hook
+      await page.evaluate((order) => {
+        for (const url of order) {
+          const link = document.createElement('a')
+          link.href = url
+          document.body.append(link)
+          link.click()
+          link.remove()
+        }
+      }, order)
+      // Both navigations reach their onBeforeRoute() hook
+      await reached(`onBeforeRoute ${order[0]}`)
+      await reached(`onBeforeRoute ${order[1]}`)
+      await release('data /page/2')
+      // The cancelled navigations are as if they never happened => /page/2 renders
+      await rendered('/page/2')
+    })
+  }
 
   for (const seed of [1, 2, 3, 4, 5]) {
     test(`random navigations - seed ${seed}`, async () => {
@@ -374,8 +454,8 @@ function installTestHook() {
     held: [] as { id: string; release: () => void; fail: () => void }[],
     // Upon abort, +data throws `abortSignal.reason` like `fetch(url, { signal })` does, or an error of its own
     throwOwnErrorUponAbort: false,
-    // Called upon each hook call, e.g. to start a navigation; +onBeforeRoute cancels its navigation if 'abort' is returned
-    onHookCall: (_id: string): void | 'abort' => {},
+    // Called upon each hook call, e.g. to start a navigation; +onBeforeRoute cancels its navigation if 'abort' is returned, and redirects it if 'redirect <url>' is returned
+    onHookCall: (_id: string): void | 'abort' | `redirect ${string}` => {},
   }
   {
     const id = sessionStorage.getItem('hold')
