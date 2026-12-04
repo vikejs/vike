@@ -822,7 +822,6 @@ function getIsRenderOutdated(abortController: AbortController, isFirstRender: bo
 // - Also aborts streamed pageContext values — https://vike.dev/passToClient#streaming
 // - Also aborts the fetch() call that retrieves pageContext from the server
 function abortPreviousNavigation(abortControllerNew: AbortController) {
-  // A rendering is committed only once
   assert(globalObject.abortController !== abortControllerNew)
   // Old abortController
   globalObject.abortController?.abort()
