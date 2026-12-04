@@ -215,7 +215,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
   const onErrorRouting = async (err: unknown) => {
     // The error is thrown before the commitRendering() call below
-    // - If a newer rendering routed while this rendering awaited the hydration, then this rendering isn't committed, and onErrorHandler() only logs the error
     if (!abortIfOutdated()) await commitRendering(abortController, abortIfOutdated)
     await onErrorHandler({ err })
   }
