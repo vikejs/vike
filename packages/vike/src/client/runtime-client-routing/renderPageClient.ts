@@ -1,5 +1,4 @@
 export { renderPageClient }
-export { getRenderCount }
 export { reloadFrontendUponUserAction }
 export { getPageContextClient }
 export { createPageContextFromServer_experimentalRSC }
@@ -789,9 +788,6 @@ function getIsRenderOutdated(abortController: AbortController, isFirstRender: bo
     setHydrationCanBeAborted,
     setOnRenderClientCalled,
   }
-}
-function getRenderCount(): number {
-  return globalObject.renderCounter - 1
 }
 
 // After the routing phase, we treat a client-side rendering as "committed" because it can no longer be cancelled:
