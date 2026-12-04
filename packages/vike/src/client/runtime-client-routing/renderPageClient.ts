@@ -208,6 +208,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // Await hydration (unless +hydrationCanBeAborted)
   if (!isFirstRender) {
     await globalObject.hydrationAwaitPromise
+    if (abortIfOutdated()) return
   }
   const { previousPageContext } = globalObject
   // The first page may have rendered while this navigation awaited the hydration
@@ -215,7 +216,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
   const onErrorRouting = async (err: unknown) => {
     // The error is thrown before the commitRendering() call below
-    if (!abortIfOutdated()) await commitRendering(abortController, abortIfOutdated)
+    await commitRendering(abortController, abortIfOutdated)
     await onErrorHandler({ err })
   }
   if (errRouting) {
@@ -223,7 +224,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
     return
   }
   assert(pageContextFromRoute)
-  if (abortIfOutdated()) return
 
   return await renderPageNominal(pageContextFromRoute)
 
