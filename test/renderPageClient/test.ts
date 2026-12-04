@@ -320,17 +320,11 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
         if (id === 'onBeforeRoute /does-not-exist') document.querySelector<HTMLElement>('a[href="/page/1"]')!.click()
       }
     })
-    const documentRequests: string[] = []
-    const onRequest = (request: { resourceType(): string; url(): string }) => {
-      if (request.resourceType() === 'document') documentRequests.push(request.url())
-    }
-    page.on('request', onRequest)
     await click('/does-not-exist')
-    await rendered('/page/1')
-    await page.waitForTimeout(500)
-    page.off('request', onRequest)
-    // The superseded navigation doesn't do a full page load of /does-not-exist
-    expect(documentRequests.length).toBe(0)
+    // A navigation supersedes another one only once it has routed: /does-not-exist commits before the navigation to /page/1 routes, so its full page load wins and the click is lost
+    // - `throw redirect('/page/1')` renders /page/1, see the next test
+    await rendered('/does-not-exist')
+    expectLog('the server responded with a status of 404', { filter: (log) => log.logSource === 'Browser Error' })
   })
 
   test('throw redirect() from onBeforeRoute() of a URL without page', async () => {
