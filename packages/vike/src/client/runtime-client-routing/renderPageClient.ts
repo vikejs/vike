@@ -172,7 +172,9 @@ async function renderPageClient(renderArgs: RenderArgs) {
   const pageContext = await getPageContextBegin(false, pageContextBeginArgs)
 
   // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
+  // - Motivation: provide a maximum of information to Route Functions and +onBeforeRoute
   if (isFirstRender) {
+    // NOT-REALLY-ASYNC: it's only async once for `await import('./streamedValues.js')` (and only if needed)
     const pageContextSerialized = await getPageContextFromHooksServer_firstRender(pageContext.abortSignal)
     // TO-DO/eventually: create helper assertPageContextFromHook()
     assert(!('urlOriginal' in pageContextSerialized))
@@ -333,9 +335,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (abortIfOutdated()) return
 
     // Get pageContext from hooks (fetched from server, and/or directly called on the client-side)
-    // - Motivation: provide a maximum of information to Route Functions and +onBeforeRoute
     if (isFirstRender) {
-      // NOT-REALLY-ASYNC: it's only async once for `await import('./streamedValues.js')`
       assert(hasProp(pageContext, '_hasPageContextFromServer', 'true'))
       let pageContextAugmented: Awaited<ReturnType<typeof getPageContextFromHooksClient_firstRender>>
       try {
