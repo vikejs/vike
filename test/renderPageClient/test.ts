@@ -253,6 +253,15 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     expect(events.includes('onPageTransitionStart /page/1')).toBe(false)
   })
 
+  test('throw redirect() from onBeforeRoute() of the first rendering', async () => {
+    await load('/')
+    await page.evaluate(() => sessionStorage.setItem('redirect', '/page/2'))
+    await page.goto(getServerUrl() + '/page/1')
+    await rendered('/page/2')
+    // The redirect target renders with its own route, not the one the server sent for /page/1
+    expect(await page.textContent('#data')).toBe('{"client":"2"}')
+  })
+
   test('throw redirect() from onBeforeRoute(), then the redirect target cancelled by throw abort()', async () => {
     await load('/')
     await page.evaluate(() => {
@@ -494,6 +503,13 @@ function installTestHook() {
     const id = sessionStorage.getItem('hold')
     sessionStorage.removeItem('hold')
     if (id) test.hold = [id]
+  }
+  {
+    // The first rendering's onBeforeRoute() redirects to this URL
+    const url = sessionStorage.getItem('redirect')
+    sessionStorage.removeItem('redirect')
+    const id = `onBeforeRoute ${location.pathname}`
+    if (url) test.onHookCall = (hookId) => (hookId === id ? `redirect ${url}` : undefined)
   }
   const testHook = (hookName: string, url: string, abortSignal?: AbortSignal, previousUrl?: string) => {
     const id = `${hookName} ${url}`
