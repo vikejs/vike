@@ -332,7 +332,10 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (abortIfOutdated()) return
 
     // Get pageContext from hooks (fetched from server, and/or directly called on the client-side)
+    // - Motivation: provide a maximum of information to Route Functions and +onBeforeRoute
     if (isFirstRender) {
+      // NOT-REALLY-ASYNC: it's only async once for `await import('./streamedValues.js')`
+
       assert(hasProp(pageContext, '_hasPageContextFromServer', 'true'))
       let pageContextAugmented: Awaited<ReturnType<typeof getPageContextFromHooksClient_firstRender>>
       try {
