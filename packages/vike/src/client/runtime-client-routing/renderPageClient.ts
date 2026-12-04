@@ -210,10 +210,14 @@ async function renderPageClient(renderArgs: RenderArgs) {
         pageContextFromRoute = route(pageContext)
       } catch (err) {
         // throw abort()
-        if (isAbortError(err) && err._pageContextAbort._navAbort && !isFirstRender) {
-          // Undo the URL change — upon back/forward navigation, the browser changes the URL
-          if (isHistoryNavigation) undoHistoryNavigation(isBackwardNavigation)
-          return
+        if (isAbortError(err) && err._pageContextAbort._navAbort) {
+          if (!isFirstRender) {
+            // Undo the URL change upon back/forward navigation (the URL is changed by the browser)
+            if (isHistoryNavigation) undoHistoryNavigation(isBackwardNavigation)
+            return
+          } else {
+            assertInfo(false, '`throw abort()` has no effect during hydration', { onlyOnce: false })
+          }
         }
         await onErrorRouting(err)
         return
