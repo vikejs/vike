@@ -196,7 +196,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       if (isHistoryNavigation) undoHistoryNavigation(isBackwardNavigation)
       return
     }
-    errRouting = err
+    errRouting = wrapFalsyError(err)
   }
 
   // Called after routing: a rendering cancelled by `throw abort()` doesn't supersede any rendering
