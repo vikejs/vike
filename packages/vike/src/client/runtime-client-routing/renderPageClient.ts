@@ -96,7 +96,7 @@ const globalObject = getGlobalObject<{
   (() => {
     const { promise: hydrationAwaitPromise, resolve: hydrationAwaitPromiseResolve } = genPromise()
     return {
-      renderCounter: 0,
+      renderCounter: 1,
       hydrationAwaitPromise,
       hydrationAwaitPromiseResolve,
     }
@@ -762,7 +762,7 @@ function getIsRenderOutdated(abortController: AbortController, isFirstRender: bo
   const renderNumber = isFirstRender
     ? // We always treat the hydrating render as the first render: any other render (e.g. navigation) must always be newer than the hydrating render
       0
-    : ++globalObject.renderCounter
+    : globalObject.renderCounter++
 
   let hydrationCanBeAborted = false
   const setHydrationCanBeAborted = () => {
