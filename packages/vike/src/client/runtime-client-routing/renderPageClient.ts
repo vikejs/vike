@@ -216,8 +216,16 @@ async function renderPageClient(renderArgs: RenderArgs) {
             if (isHistoryNavigation) undoHistoryNavigation(isBackwardNavigation)
             return
           }
-          // Upon hydration, the page is already determined by the server-side: we ignore `throw abort()`
-          assertInfo(false, '`throw abort()` has no effect during hydration', { onlyOnce: false })
+          if (
+            // save client-side KBs
+            globalThis.__VIKE__IS_DEV
+          ) {
+            assertUsage(
+              false,
+              '`throw abort()` cannot be used during hydration — see https://vike.dev/onBeforeRoute#throw-abort',
+            )
+          }
+          // In production, we ignore `throw abort()` upon hydration: the page is already determined by the server-side
           pageContextFromRoute = { pageId: null, routeParams: {} } // Skipped below (we use pageId and routeParams of the server-side)
         } else {
           await onErrorRouting(err)
@@ -512,10 +520,15 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
     addNewPageContextAborted(pageContextsAborted, pageContext, pageContextAbort, getPageContextPublicClientMinimal)
 
-    assertUsage(
-      !pageContextAbort._navAbort,
-      '`throw abort()` can only be used in onBeforeRoute() and Route Functions — see https://vike.dev/onBeforeRoute#throw-abort',
-    )
+    if (
+      // save client-side KBs
+      globalThis.__VIKE__IS_DEV
+    ) {
+      assertUsage(
+        !pageContextAbort._navAbort,
+        '`throw abort()` can only be used in onBeforeRoute() and Route Functions — see https://vike.dev/onBeforeRoute#throw-abort',
+      )
+    }
 
     // throw render('/some-url')
     if (pageContextAbort._urlRewrite) {

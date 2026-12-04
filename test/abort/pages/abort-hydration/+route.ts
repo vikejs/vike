@@ -5,7 +5,7 @@ import { abort } from 'vike/abort'
 
 function route(pageContext: PageContextServer | PageContextClient) {
   if (pageContext.urlPathname !== '/abort-hydration') return false
-  // Has no effect: `throw abort()` is ignored during hydration
+  // Wrong usage: `throw abort()` cannot be used during hydration (it's ignored in production)
   if (pageContext.isClientSide && pageContext.isHydration) throw abort()
   return true
 }
