@@ -39,7 +39,6 @@ async function onLinkClick(ev: MouseEvent) {
     if (v !== null) scrollTarget = { preserveScroll: v === 'false' ? false : true }
   }
   await renderPageClient({
-    isFirstRender: false,
     isClientSideNavigation: true,
     isTriggeredByUserAction: true,
     scrollTarget,

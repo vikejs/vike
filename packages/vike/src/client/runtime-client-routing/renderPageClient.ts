@@ -111,7 +111,7 @@ type PageContextRouted = { pageId: string; routeParams: Record<string, string> }
 type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
 
 type RenderArgs = {
-  isFirstRender: boolean // TODO/after-merge: rename to isHydrating
+  isFirstRender?: true // TODO/after-merge: rename to isHydrating
   isClientSideNavigation: boolean
   isTriggeredByUserAction: boolean // Whether the rendering originates from a user action (e.g. click on a button)
   scrollTarget: ScrollTarget
@@ -132,7 +132,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isBackwardNavigation = false,
     isHistoryNavigation = false,
     doNotReRenderIfSamePage = false,
-    isFirstRender,
+    isFirstRender = false,
     isClientSideNavigation,
     isTriggeredByUserAction,
     pageContextInitClient,
@@ -531,7 +531,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (pageContextAbort._urlRewrite) {
       await renderPageClient({
         ...renderArgs,
-        isFirstRender: false,
+        isFirstRender: undefined,
         scrollTarget: undefined,
         pageContextsAborted,
       })
@@ -548,7 +548,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       } else {
         await renderPageClient({
           ...renderArgs,
-          isFirstRender: false,
+          isFirstRender: undefined,
           scrollTarget: undefined,
           urlOriginal: urlRedirect,
           overwriteLastHistoryEntry: false,
@@ -1061,7 +1061,6 @@ if (import.meta.env.DEV && import.meta.hot)
     const pageContext = globalObject.renderedPageContext
     if (pageContext?.pageId && isErrorPage(pageContext.pageId, pageContext._globalContext._pageConfigs)) {
       renderPageClient({
-        isFirstRender: false,
         isClientSideNavigation: true,
         isTriggeredByUserAction: true, // The user modified a file
         scrollTarget: { preserveScroll: false },

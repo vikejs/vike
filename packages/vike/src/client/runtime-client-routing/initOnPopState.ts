@@ -60,7 +60,6 @@ async function handleHistoryNavigation(previous: HistoryInfo, current: HistoryIn
       : current.state.vike.timestamp < previous.state.vike.timestamp
 
   await renderPageClient({
-    isFirstRender: false,
     isClientSideNavigation: true,
     isTriggeredByUserAction: true,
     scrollTarget,
