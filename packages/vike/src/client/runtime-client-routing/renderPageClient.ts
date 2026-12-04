@@ -227,7 +227,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
   return await renderPageNominal(routeResult)
 
-  // TODO/after-merge: remove renderPageNominal()
   async function renderPageNominal(pageContextFromRoute: ReturnType<typeof route>) {
     const onError = async (err: unknown) => {
       await onErrorHandler({ err })
