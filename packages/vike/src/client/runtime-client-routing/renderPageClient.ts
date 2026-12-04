@@ -197,7 +197,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
       return
     }
     errRouting = wrapFalsyError(err)
-    // Logged here: a newer navigation may supersede this one before it commits
     logError(errRouting)
   }
 
