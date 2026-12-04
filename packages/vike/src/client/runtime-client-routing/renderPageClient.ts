@@ -197,6 +197,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
       return
     }
     errRouting = wrapFalsyError(err)
+    // Logged here: a newer navigation may supersede this one before it commits
+    logError(errRouting)
   }
 
   // Called after routing: a rendering cancelled by `throw abort()` doesn't supersede any rendering
@@ -231,8 +233,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
   //     - Except while awaiting the hydration, see `hydrationAwaitPromise`
   //   - It keeps the abortIfOutdated() logic simple (we can use `abortIfOutdated()` only after committing, or it becomes more complex as `renderNumber` wouldn't be enough anymore to handle concurrency)
   //   - Good for UI performance: commitRendering() calls abortPreviousNavigation() which should be called ASAP
-  // Logged before committing: a newer navigation may supersede this one while it commits
-  if (errRouting) logError(errRouting)
   await commitRendering(abortController, abortIfOutdated)
   if (abortIfOutdated()) return
   if (errRouting) {
