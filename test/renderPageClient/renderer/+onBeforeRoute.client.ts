@@ -10,5 +10,6 @@ function onBeforeRoute(pageContext: PageContextClient) {
   const action = testHook('onBeforeRoute', pageContext)
   if (action === 'abort') throw abort()
   if (typeof action === 'string' && action.startsWith('redirect ')) throw redirect(action.slice('redirect '.length))
-  if (typeof action === 'string' && action.startsWith('render ')) throw render(action.slice('render '.length))
+  if (typeof action === 'string' && action.startsWith('render '))
+    throw render(action.slice('render '.length) as `/${string}`)
 }
