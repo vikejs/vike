@@ -111,7 +111,7 @@ type PageContextRouted = { pageId: string; routeParams: Record<string, string> }
 type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
 
 type RenderArgs = {
-  isFirstRender: boolean
+  isFirstRender: boolean // TODO/after-merge: rename to isHydrating
   isClientSideNavigation: boolean
   isTriggeredByUserAction: boolean // Whether the rendering originates from a user action (e.g. click on a button)
   scrollTarget: ScrollTarget
@@ -225,6 +225,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
   return await renderPageNominal(routeResult)
 
+  // TODO/after-merge: remove renderPageNominal()
   async function renderPageNominal(pageContextFromRoute: ReturnType<typeof route>) {
     const onError = async (err: unknown) => {
       await onErrorHandler({ err })
