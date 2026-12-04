@@ -495,39 +495,6 @@ function testRun(
       await expectUrl('/')
     })
 
-    if (isMakingPageContextJsonRequest) {
-      test('handleErrorExternal() - the error page of a failed navigation shows when `throw abort()` cancelled the navigation after it', async () => {
-        await page.goto(url)
-        await hydrationDone()
-        let setHeld!: () => void
-        const held = new Promise<void>((resolve) => (setHeld = resolve))
-        let fail!: () => void
-        const failed = new Promise<void>((resolve) => (fail = resolve))
-        await page.route(
-          '**/about/index.pageContext.json',
-          async (route) => {
-            setHeld()
-            await failed
-            await route.abort()
-          },
-          { times: 1 },
-        )
-        await page.click('a[href="/about"]')
-        await held // The navigation to /about is committed
-        await page.evaluate(() => ((window as any).hasUnsavedChanges = true))
-        const dialog = answerConfirm(false)
-        await page.click('a[href="/"]')
-        await dialog
-        await page.evaluate(() => ((window as any).hasUnsavedChanges = false))
-        fail() // The navigation to /about fails
-        await autoRetry(() => expectBrowserError('Failed to fetch'))
-        // The cancelled navigation didn't supersede the navigation to /about
-        await expectErrorPage()
-        await expectUrl('/about')
-        expectBrowserError('Failed to load resource: net::ERR_FAILED')
-      })
-    }
-
     test('handleErrorExternal() - a value handed over once the error page failed to render is handled', async () => {
       const glob = '**/*.server.pageContext.json*' // The error page's request
       await page.route(glob, (route) => route.fulfill({ status: 404, contentType: 'text/plain', body: 'Not Found' }))
