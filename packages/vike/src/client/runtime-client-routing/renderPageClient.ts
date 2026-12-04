@@ -231,9 +231,11 @@ async function renderPageClient(renderArgs: RenderArgs) {
   //     - Except while awaiting the hydration, see `hydrationAwaitPromise`
   //   - It keeps the abortIfOutdated() logic simple (we can use `abortIfOutdated()` only after committing, or it becomes more complex as `renderNumber` wouldn't be enough anymore to handle concurrency)
   //   - Good for UI performance: commitRendering() calls abortPreviousNavigation() which should be called ASAP
+  // Logged before committing: a newer navigation may supersede this one while it commits
+  if (errRouting) logError(errRouting)
   await commitRendering(abortController, abortIfOutdated)
   if (errRouting) {
-    await onErrorHandler({ err: errRouting })
+    await onErrorHandler({ err: errRouting, isLogged: true })
     return
   }
   assert(pageContextFromRoute)
@@ -381,18 +383,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     }
   }
 
-  // When the normal page threw an error:
-  // - Can be a URL rewrite upon `throw render('/some-url')`
-  // - Can be rendering the error page
-  // - Can be rendering Vike's generic error page (if no error page is defined, or if the error page throws an error)
-  async function onErrorHandler(args: { err: unknown }) {
-    const err = wrapFalsyError(args.err) // A user hook can `throw null`
-    assert(err)
-
-    // The first render failed, thus it doesn't hydrate the page anymore: a navigation can now supersede it
-    if (isFirstRender) setHydrationCanBeAborted()
-
-    // Logging
+  function logError(err: unknown) {
     if (!isAbortError(err)) {
       // We don't swallow 404 errors:
       //  - On the server-side, Vike swallows / doesn't show any 404 error log because it's expected that a user may go to some random non-existent URL. (We don't want to flood the app's error tracking with 404 logs.)
@@ -402,6 +393,21 @@ async function renderPageClient(renderArgs: RenderArgs) {
       // We swallow throw redirect()/render() called by client-side hooks onBeforeRender()/data()/guard()
       // We handle the abort error down below.
     }
+  }
+
+  // When the normal page threw an error:
+  // - Can be a URL rewrite upon `throw render('/some-url')`
+  // - Can be rendering the error page
+  // - Can be rendering Vike's generic error page (if no error page is defined, or if the error page throws an error)
+  async function onErrorHandler(args: { err: unknown; isLogged?: true }) {
+    const err = wrapFalsyError(args.err) // A user hook can `throw null`
+    assert(err)
+
+    // The first render failed, thus it doesn't hydrate the page anymore: a navigation can now supersede it
+    if (isFirstRender) setHydrationCanBeAborted()
+
+    // Logging
+    if (!args.isLogged) logError(err)
 
     // pageContext
     const pageContext = await getPageContextBegin(true, pageContextBeginArgs)
