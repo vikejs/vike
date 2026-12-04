@@ -772,7 +772,7 @@ function getIsRenderOutdated(abortController: AbortController, isFirstRender: bo
     onRenderClientCalled = true
   }
 
-  /** Whether the rendering should be aborted because a newer rendering has routed. We should call this after each `await`. */
+  /** Whether the current rendering should be aborted because of newer rendering. It should be called after each `await`. */
   const abortIfOutdated = () => {
     // Never abort first render if `hydrationCanBeAborted` isn't `true`
     if (isFirstRender && !hydrationCanBeAborted) return false
