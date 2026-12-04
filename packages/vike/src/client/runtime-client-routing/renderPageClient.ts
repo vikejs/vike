@@ -214,13 +214,26 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // The first page may have rendered while this navigation awaited the hydration
   pageContext.previousPageContext = previousPageContext ? getPageContextPublicClient(previousPageContext) : null
 
-  const onErrorRouting = async (err: unknown) => {
-    // The error is thrown before the commitRendering() call below
-    await commitRendering(abortController, abortIfOutdated)
-    await onErrorHandler({ err })
+  const isSamePage =
+    pageContextFromRoute?.pageId &&
+    previousPageContext?.pageId &&
+    pageContextFromRoute.pageId === previousPageContext.pageId
+  if (doNotReRenderIfSamePage && isSamePage) {
+    // Skip's Vike's rendering; let the user handle the navigation
+    return
   }
+
+  // - We "commit" the rendering (i.e. it can no longer be cancelled) after routing, because until then it can be cancelled by:
+  //   - `throw abort()` during routing — https://vike.dev/onBeforeRoute#throw-abort
+  //   - `doNotReRenderIfSamePage` navigation to the shown page (it leaves the shown page untouched)
+  // - The rendering is committed synchronously:
+  //   - In production, it's committed synchronously after renderPageClient() is called (e.g. a user click) since the routing is synchronous, see NOT-REALLY-ASYNC comments
+  //     - Except while awaiting the hydration, see `hydrationAwaitPromise`
+  //   - It keeps the abortIfOutdated() logic simple (we can use `abortIfOutdated()` only after committing, or it becomes more complex as `renderNumber` wouldn't be enough anymore to handle concurrency)
+  //   - Good for UI performance: commitRendering() calls abortPreviousNavigation() which should be called ASAP
+  await commitRendering(abortController, abortIfOutdated)
   if (errRouting) {
-    await onErrorRouting(errRouting)
+    await onErrorHandler({ err: errRouting })
     return
   }
   assert(pageContextFromRoute)
@@ -251,36 +264,18 @@ async function renderPageClient(renderArgs: RenderArgs) {
         // - So that the +redirects setting (https://vike.dev/redirects) can be applied
         await renderErrorPage({ is404: true })
         */
-        await fullPageLoadOrRenderErrorPage(pageContext, onErrorRouting)
+        await fullPageLoadOrRenderErrorPage(pageContext, onError)
         return
       }
 
       const isClientRoutable = isClientSideRoutable(pageContextFromRoute.pageId, pageContext)
       if (!isClientRoutable) {
-        await fullPageLoadOrRenderErrorPage(pageContext, onErrorRouting)
-        return
-      }
-
-      const isSamePage =
-        pageContextFromRoute.pageId &&
-        previousPageContext?.pageId &&
-        pageContextFromRoute.pageId === previousPageContext.pageId
-      if (doNotReRenderIfSamePage && isSamePage) {
-        // Skip's Vike's rendering; let the user handle the navigation
+        await fullPageLoadOrRenderErrorPage(pageContext, onError)
         return
       }
     }
     assert(hasProp(pageContext, 'pageId', 'string')) // Help TS
 
-    // - We "commit" the rendering (i.e. it can no longer be cancelled) after routing, because until then it can be cancelled by:
-    //   - `throw abort()` during routing — https://vike.dev/onBeforeRoute#throw-abort
-    //   - `doNotReRenderIfSamePage` navigation to the shown page (it leaves the shown page untouched)
-    // - The rendering is committed synchronously:
-    //   - In production, it's committed synchronously after renderPageClient() is called (e.g. a user click) since the routing is synchronous, see NOT-REALLY-ASYNC comments
-    //     - Except while awaiting the hydration, see `hydrationAwaitPromise`
-    //   - It keeps the abortIfOutdated() logic simple (we can use `abortIfOutdated()` only after committing, or it becomes more complex as `renderNumber` wouldn't be enough anymore to handle concurrency)
-    //   - Good for UI performance: commitRendering() calls abortPreviousNavigation() which should be called ASAP
-    await commitRendering(abortController, abortIfOutdated)
     if (abortIfOutdated()) return
 
     globalObject.currentPageContext = pageContext
