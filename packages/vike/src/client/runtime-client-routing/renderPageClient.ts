@@ -218,10 +218,11 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (!abortIfOutdated()) await commitRendering(abortController, abortIfOutdated)
     await onErrorHandler({ err })
   }
-  if (!pageContextFromRoute) {
+  if (errRouting) {
     await onErrorRouting(errRouting)
     return
   }
+  assert(pageContextFromRoute)
   if (abortIfOutdated()) return
 
   return await renderPageNominal(pageContextFromRoute)
