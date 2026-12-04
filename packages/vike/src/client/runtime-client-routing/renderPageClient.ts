@@ -202,22 +202,27 @@ async function renderPageClient(renderArgs: RenderArgs) {
     logError(errRouting)
   }
 
-  // ORDER: We call it ASAP for precise concurrency handling
-  // - Because any `await` before calling it increases the opportunity for a race condition as to which render is considered the most recent one
+  // Handle concurrent renders
+  // - ORDER: We call it ASAP for precise concurrency handling
+  //   - Because any `await` before calling it increases the opportunity for a race condition as to which render is considered the most recent one
   const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled } = getIsRenderOutdated(
     abortController,
     isFirstRender,
   )
 
   // Await hydration (unless +hydrationCanBeAborted)
+  // - ORDER: the hydration should finish ASAP
   if (!isFirstRender) {
     await globalObject.hydrationAwaitPromise
     if (abortIfOutdated()) return
   }
+
+  // pageContext.previousPageContext
   const { previousPageContext } = globalObject
   // The first page may have rendered while this navigation awaited the hydration
   pageContext.previousPageContext = previousPageContext ? getPageContextPublicClient(previousPageContext) : null
 
+  // doNotReRenderIfSamePage
   const isSamePage =
     pageContextFromRoute?.pageId &&
     previousPageContext?.pageId &&
@@ -314,6 +319,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     setPageContextCurrent(pageContext)
 
     // Set global hydrationCanBeAborted
+    // - ORDER: should be ASAP but can only be done after loadPageConfigsLazyClientSideAndExecHook()
     if (pageContext.exports.hydrationCanBeAborted) {
       setHydrationCanBeAborted()
     } else {
