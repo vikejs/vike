@@ -169,7 +169,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   const pageContext = await getPageContextBegin(false, pageContextBeginArgs)
 
   // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
-  // - We do it before routing, to provide a maximum of information to Route Functions and +onBeforeRoute
+  // - ORDER: we do it before routing, to provide a maximum of information to Route Functions and +onBeforeRoute
   if (isFirstRender) {
     // NOT-REALLY-ASYNC: it's only async once for `await import('./streamedValues.js')` (and only if needed)
     const pageContextSerialized = await getPageContextFromHooksServer_firstRender(pageContext.abortSignal)
@@ -182,6 +182,11 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
   // Route
   // - We must also run it upon hydration to call the onBeforeRoute() hook, which is needed for i18n URL locale extraction.
+  // - ORDER: We *must* do the routing before we handle concurrency
+  //   - Because the routing can be cancelled via `throw abort()` — https://vike.dev/onBeforeRoute#throw-abort
+  //   - More precisely: we must do the routing before calling getIsRenderOutdated() which increments the globalObject.renderCounter concurrency counter
+  //     - Otherwise, incrementing globalObject.renderCounter means to abort the previous render, but we shouldn't abort it as long as the render can be cancelled
+  //   - doNotReRenderIfSamePage isn't like `throw abort()`: it *doesn't* cancel the render (it just says that the page shouldn't be rendered by Vike, but the page *is* rendered and isn't cancelled)
   let pageContextFromRoute: ReturnType<typeof route> | undefined
   let errRouting: unknown
   try {
@@ -197,7 +202,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
     logError(errRouting)
   }
 
-  // Called after routing: a rendering cancelled by `throw abort()` doesn't supersede any rendering
+  // ORDER: We call it ASAP for precise concurrency handling
+  // - Because any `await` before calling it increases the opportunity for a race condition as to which render is considered the most recent one
   const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled } = getIsRenderOutdated(
     abortController,
     isFirstRender,
@@ -224,9 +230,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // - We "commit" the rendering (i.e. it can no longer be cancelled) after routing, because until then it can be cancelled by:
   //   - `throw abort()` during routing — https://vike.dev/onBeforeRoute#throw-abort
   //   - `doNotReRenderIfSamePage` navigation to the shown page (it leaves the shown page untouched)
-  // - The rendering is committed synchronously after routing:
-  //   - It keeps the abortIfOutdated() logic simple (we can use `abortIfOutdated()` only after committing, or it becomes more complex as `renderNumber` wouldn't be enough anymore to handle concurrency)
-  //   - Good for UI performance: commitRendering() calls abortPreviousNavigation() which should be called ASAP
+  // - ORDER: we do it ASAP, so that abortPreviousNavigation() is called ASAP (good for performance)
   await commitRendering(abortController, abortIfOutdated)
   if (abortIfOutdated()) return
   if (errRouting) {
