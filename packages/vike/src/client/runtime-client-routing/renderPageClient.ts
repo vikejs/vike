@@ -119,7 +119,7 @@ type RenderArgs = {
   urlOriginal?: string
   overwriteLastHistoryEntry?: boolean
   pageContextsAborted?: PageContextAborted[]
-  doNotReRenderIfSamePage?: boolean
+  doNotReRenderIfSamePage?: boolean // Set upon back/forward navigation from/to a history entry created by the user's history.pushState() — see initOnPopState.ts
   pageContextInitClient?: Record<string, unknown>
 }
 async function renderPageClient(renderArgs: RenderArgs) {
