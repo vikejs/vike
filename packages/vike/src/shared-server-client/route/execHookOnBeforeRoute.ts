@@ -1,7 +1,7 @@
 export { execHookOnBeforeRoute }
 
 import { assertPageContextProvidedByUser } from '../assertPageContextProvidedByUser.js'
-import { assertUsage, assertWarning, assert } from '../../utils/assert.js'
+import { assertUsage, assertWarning, assertInfo, assert } from '../../utils/assert.js'
 import { assertUsageUrlAbsolute } from '../../utils/parseUrl.js'
 import { hasProp } from '../../utils/hasProp.js'
 import { isObjectWithKeys } from '../../utils/isObjectWithKeys.js'
@@ -13,6 +13,7 @@ import type { PageContextBeforeRoute, PageContextAfterRoute } from './index.js'
 import type { HookInternal } from '../hooks/getHook.js'
 import { execHookSingleSync, type PageContextExecHook } from '../hooks/execHook.js'
 import { getPageContextPublicShared } from '../getPageContextPublicShared.js'
+import { isAbortError } from './abort.js'
 import type { GlobalContextInternal } from '../createGlobalContextShared.js'
 
 function execHookOnBeforeRoute(
@@ -23,7 +24,23 @@ function execHookOnBeforeRoute(
   | { _routingProvidedByOnBeforeRouteHook: false } {
   const pageContextFromOnBeforeRouteHook = {}
   if (!pageContext._globalContext._onBeforeRouteHook) return null
-  const pageContextFromHook = getPageContextFromHook(pageContext._globalContext._onBeforeRouteHook, pageContext)
+  let pageContextFromHook: ReturnType<typeof getPageContextFromHook>
+  try {
+    pageContextFromHook = getPageContextFromHook(pageContext._globalContext._onBeforeRouteHook, pageContext)
+  } catch (err) {
+    // `throw abort()` has no effect upon SSR and hydration: we ignore it and route as if onBeforeRoute() didn't throw
+    if (isAbortError(err) && err._pageContextAbort._navAbort) {
+      if (!globalThis.__VIKE__IS_CLIENT) {
+        // abort() already shows a warning on the server-side
+        return null
+      }
+      if ('isHydration' in pageContext && pageContext.isHydration) {
+        assertInfo(false, '`throw abort()` has no effect during hydration', { onlyOnce: false })
+        return null
+      }
+    }
+    throw err
+  }
   if (pageContextFromHook) {
     objectAssign(pageContextFromOnBeforeRouteHook, pageContextFromHook)
     if (

@@ -208,6 +208,13 @@ function testRun(
     await ensureWasClientSideRouted('/pages/abort-navigation')
   })
 
+  test('throw abort() - ignored upon SSR and hydration', async () => {
+    await page.goto(getServerUrl() + '/abort-ignored')
+    expect(await page.textContent('h1')).toBe('Abort ignored')
+    await hydrationDone()
+    expectLog('has no effect on the server-side', { filter: (log) => log.logSource === 'stderr' })
+  })
+
   test('throw abort() - back navigation', async () => {
     await page.goto(getServerUrl() + '/')
     await hydrationDone()

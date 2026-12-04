@@ -4,7 +4,7 @@ import React, { useEffect } from 'react'
 import { Counter } from '../index/Counter'
 
 function Page() {
-  // Leaving this page asks for confirmation, see /renderer/+onBeforeRoute.client.ts
+  // Leaving this page asks for confirmation, see /renderer/+onBeforeRoute.ts
   useEffect(() => {
     ;(window as any).hasUnsavedChanges = true
     return () => {

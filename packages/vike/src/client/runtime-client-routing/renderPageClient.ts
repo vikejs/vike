@@ -6,7 +6,7 @@ export { createPageContextFromServer_experimentalRSC }
 export type { PageContextBegin }
 export type { PageContextInternalClientAfterRender }
 
-import { assert, assertInfo, assertUsage, assertWarning } from '../../utils/assert.js'
+import { assert, assertInfo, assertWarning } from '../../utils/assert.js'
 import { catchInfiniteLoop } from '../../utils/catchInfiniteLoop.js'
 import { genPromise } from '../../utils/genPromise.js'
 import { getGlobalObject } from '../../utils/getGlobalObject.js'
@@ -210,14 +210,10 @@ async function renderPageClient(renderArgs: RenderArgs) {
         pageContextFromRoute = route(pageContext)
       } catch (err) {
         // throw abort()
-        if (isAbortError(err) && err._pageContextAbort._navAbort) {
-          if (!isFirstRender) {
-            // Undo the URL change upon back/forward navigation (the URL is changed by the browser)
-            if (isHistoryNavigation) undoHistoryNavigation(isBackwardNavigation)
-            return
-          } else {
-            assertInfo(false, '`throw abort()` has no effect during hydration', { onlyOnce: false })
-          }
+        if (isAbortError(err) && err._pageContextAbort._navAbort && !isFirstRender) {
+          // Undo the URL change upon back/forward navigation (the URL is changed by the browser)
+          if (isHistoryNavigation) undoHistoryNavigation(isBackwardNavigation)
+          return
         }
         await onErrorRouting(err)
         return
@@ -416,7 +412,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       if (res.skip) {
         // throw redirect('/some-url') / throw render('/some-url')
         return
-      } else {
+      } else if (res.pageContextAbort) {
         // throw render(statusCode)
         pageContextAbort = res.pageContextAbort
         assert(pageContextAbort.abortStatusCode)
@@ -503,21 +499,30 @@ async function renderPageClient(renderArgs: RenderArgs) {
   async function handleAbort(
     err: ErrorAbort,
     pageContext: PageContextBegin,
-  ): Promise<{ skip: true; pageContextAbort?: undefined } | { pageContextAbort: PageContextAbort; skip?: undefined }> {
+  ): Promise<
+    | { skip: true; pageContextAbort?: undefined }
+    | { pageContextAbort: PageContextAbort; skip?: undefined }
+    | { skip?: undefined; pageContextAbort?: undefined }
+  > {
     const errAbort = err
     logAbort(err, !import.meta.env.DEV, pageContext)
     const pageContextAbort = errAbort._pageContextAbort
 
     addNewPageContextAborted(pageContextsAborted, pageContext, pageContextAbort, getPageContextPublicClientMinimal)
 
-    if (
-      // save client-side KBs
-      globalThis.__VIKE__IS_DEV
-    ) {
-      assertUsage(
-        !pageContextAbort._navAbort,
-        '`throw abort()` can only be used in onBeforeRoute() upon client-side navigation (not upon hydration) — see https://vike.dev/onBeforeRoute#throw-abort',
-      )
+    // throw abort() — thrown by a hook other than onBeforeRoute() => we render the error page
+    if (pageContextAbort._navAbort) {
+      if (
+        // save client-side KBs
+        globalThis.__VIKE__IS_DEV
+      ) {
+        assertWarning(
+          false,
+          '`throw abort()` can only be used in onBeforeRoute() — see https://vike.dev/onBeforeRoute#throw-abort',
+          { onlyOnce: false },
+        )
+      }
+      return {}
     }
 
     // throw render('/some-url')

@@ -301,7 +301,8 @@ async function renderPageServerEntryRecursive_onError(
   })
 
   // Handle `throw redirect()` and `throw render()` while rendering nominal page
-  if (isAbortError(err)) {
+  // - `throw abort()` is client-side only: abort() shows a warning on the server-side and, unless it's thrown by onBeforeRoute() (which ignores it), we render the error page
+  if (isAbortError(err) && !err._pageContextAbort._navAbort) {
     const handled = await handleAbort(
       err,
       pageContextBegin,
