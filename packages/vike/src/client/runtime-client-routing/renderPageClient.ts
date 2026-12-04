@@ -84,7 +84,7 @@ const globalObject = getGlobalObject<{
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
   isFirstRenderStarted?: true
-  // A rendering committed and replaces the page on screen, until the latest rendering settles
+  // A rendering committed and replaces the page on screen, until the latest committed rendering settles
   isReplacingPage?: true
   isFirstRenderDone?: true
   isTransitioning?: true
@@ -269,8 +269,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
     return await renderPageNominal(routeResult)
   } finally {
-    // Let the page on screen hand over errors again once the latest rendering settles
-    if (!abortIfOutdated()) globalObject.isReplacingPage = undefined
+    // Let the page on screen hand over errors again once the latest committed rendering settles
+    if (globalObject.abortController === abortController) globalObject.isReplacingPage = undefined
   }
 
   async function renderPageNominal(pageContextFromRoute: ReturnType<typeof route>) {

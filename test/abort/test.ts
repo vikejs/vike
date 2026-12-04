@@ -317,6 +317,21 @@ function testRun(
       await releaseNavigationToAbout()
     })
 
+    test("handleErrorExternal() - a navigation clicked during a hydration that can't be aborted goes on when the page hands over an error", async () => {
+      const hydration = await holdHydration('pages_throw-after-render_hydration-cannot-be-aborted')
+      const releaseNavigationToAbout = await holdNavigationToAbout()
+      await page.goto(getServerUrl() + '/throw-after-render/hydration-cannot-be-aborted?hand-over-during-hydration')
+      await hydration.held
+      await page.click('a[href="/about"]')
+      hydration.release()
+      await expectRenderingFinished('/throw-after-render/hydration-cannot-be-aborted?hand-over-during-hydration')
+      await page.evaluate(() => {
+        ;(window as any).handOver()
+      })
+      await expectErrThrown()
+      await releaseNavigationToAbout()
+    })
+
     test('handleErrorExternal() - a navigation goes on when the page it replaces hands over an error once aborted', async () => {
       await page.goto(url + '?hand-over-on-leave')
       await hydrationDone()
@@ -667,10 +682,10 @@ async function holdRequest(match: (url: URL) => boolean) {
 }
 
 // Holds the hydration, by holding the code of /throw-after-render that it loads (its +client.ts is already loaded)
-function holdHydration() {
+function holdHydration(pageEntry = 'pages_throw-after-render') {
   return holdRequest(
     (url) =>
-      /\/pages_throw-after-render\.[^/]+\.js$/.test(url.pathname) || // Production
+      new RegExp(`/${pageEntry}\\.[^/]+\\.js$`).test(url.pathname) || // Production
       url.pathname === '/pages/throw-after-render/+Page.tsx', // Development
   )
 }
