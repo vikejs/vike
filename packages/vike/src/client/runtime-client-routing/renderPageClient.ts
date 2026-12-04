@@ -139,9 +139,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
     pageContextsAborted = [],
   } = renderArgs
   let { scrollTarget } = renderArgs
-
-  const abortController = new AbortController()
-
   if (
     // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration
     pageContextsAborted.length === 0
@@ -150,6 +147,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     assert(isFirstRender === !isTriggeredByUserAction) // Might change in the future
   }
 
+  const abortController = new AbortController()
   const pageContextBeginArgs = {
     urlOriginal,
     isBackwardNavigation,
