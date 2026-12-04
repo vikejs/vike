@@ -50,7 +50,7 @@ async function handleHistoryNavigation(previous: HistoryInfo, current: HistoryIn
     return
   }
 
-  // The user can change the URL with history.pushState() and handle it themselves (shallow routing) — https://vike.dev/navigate#history-pushstate
+  // The user can change the URL with history.pushState() and handle it themselves — https://vike.dev/navigate#history-pushstate
   // - Upon back/forward navigation from/to such history entry, Vike lets the user handle it — unless the URL belongs to another page.
   const isUserPushStateNavigation =
     current.state.vike.triggeredBy === 'user' || previous.state.vike.triggeredBy === 'user'
