@@ -210,7 +210,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // Await hydration (unless +hydrationCanBeAborted)
   if (!isFirstRender) {
     await globalObject.hydrationAwaitPromise
-    if (abortIfOutdated()) return
+    if (abortIfOutdated()) return // Can be called before commitRendering() since `throw abort()` can only be called during routing
   }
   const { previousPageContext } = globalObject
   // The first page may have rendered while this navigation awaited the hydration
