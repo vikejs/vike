@@ -256,7 +256,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     abortPreviousNavigation(abortController)
 
     // Ensure no concurrent +onRenderClient calls
-    // - We could `await globalObject.onRenderClientPreviousPromise` later just before execHookOnRenderClient() but we prefer doing it early so that `getPageContext()` returns the pageContext of the next page and not the pageContext of the currently shown page
+    // - ORDER: we could `await globalObject.onRenderClientPreviousPromise` later just before execHookOnRenderClient() but we prefer doing it early so that `getPageContext()` returns the pageContext of the next page (not the pageContext of the currently shown page)
     //   - Awaiting early might also prevent other potential issues (I don't know)
     await globalObject.onRenderClientPreviousPromise
     if (abortIfOutdated()) return
