@@ -119,7 +119,7 @@ type RenderArgs = {
   urlOriginal?: string
   overwriteLastHistoryEntry?: boolean
   pageContextsAborted?: PageContextAborted[]
-  doNotReRenderIfSamePage?: boolean // Vike shouldn't render the page — let the user render it, see initOnPopState.ts
+  doNotReRenderIfSamePage?: boolean // Vike shouldn't re-render the page — let the user handle it, see initOnPopState.ts
   pageContextInitClient?: Record<string, unknown>
 }
 async function renderPageClient(renderArgs: RenderArgs) {
