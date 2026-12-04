@@ -232,11 +232,14 @@ async function renderPageClient(renderArgs: RenderArgs) {
     return
   }
 
-  // - We "commit" the rendering (i.e. it can no longer be cancelled) after routing, because until then it can be cancelled by:
-  //   - `throw abort()` during routing — https://vike.dev/onBeforeRoute#throw-abort
-  //   - `doNotReRenderIfSamePage` navigation to the shown page (it leaves the shown page untouched)
-  // - ORDER: we do it ASAP, so that abortPreviousNavigation() is called ASAP (good for performance)
-  await commitRendering(abortController, abortIfOutdated)
+  // Fire `pageContext.abortSignal` of the previous page
+  // - ORDER: Should be ASAP (good for performance)
+  abortPreviousNavigation(abortController)
+
+  // Ensure no concurrent +onRenderClient calls
+  // - We could `await globalObject.onRenderClientPreviousPromise` later just before execHookOnRenderClient() but we prefer doing it early so that `getPageContext()` returns the pageContext of the next page and not the pageContext of the currently shown page
+  //   - Awaiting early might also prevent other potential issues (I don't know)
+  await globalObject.onRenderClientPreviousPromise
   if (abortIfOutdated()) return
 
   if (errRouting) {
@@ -801,21 +804,6 @@ function getIsRenderOutdated(abortController: AbortController, isFirstRender: bo
   }
 }
 
-// After the routing phase, we treat a client-side rendering as "committed" because it can no longer be cancelled:
-// - The user cannot `throw abort()` anymore — see https://vike.dev/onBeforeRoute#throw-abort
-// - Both `throw abort()` and `doNotReRenderIfSamePage` apply at the routing phase
-// - However, the current rendering can be superseded by a new rendering (i.e. `if (abortIfOutdated()) return`) even after the routing phase
-async function commitRendering(abortController: AbortController, abortIfOutdated: () => boolean) {
-  assert(!abortIfOutdated())
-
-  // Fire `pageContext.abortSignal` of the previous page
-  abortPreviousNavigation(abortController)
-
-  // Ensure no concurrent +onRenderClient calls
-  // - We could `await globalObject.onRenderClientPreviousPromise` later just before execHookOnRenderClient() but we prefer doing it early so that `getPageContext()` returns the pageContext of the next page and not the pageContext of the currently shown page (i.e. `getPageContext() === usePageContext()`)
-  //   - Awaiting early might also prevent other potential issues (I don't know)
-  await globalObject.onRenderClientPreviousPromise
-}
 // Fire `pageContext.abortSignal` of the previous page
 // - User hooks, e.g. +data, can use pageContext.abortSignal to stop — https://vike.dev/pageContext#abortSignal
 //   - Also extensions, e.g. vike-react's +onRenderClient — https://vike.dev/onRenderClient#abort
