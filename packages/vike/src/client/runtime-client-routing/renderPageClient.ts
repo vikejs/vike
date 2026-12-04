@@ -233,6 +233,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // - ORDER: we do it ASAP, so that abortPreviousNavigation() is called ASAP (good for performance)
   await commitRendering(abortController, abortIfOutdated)
   if (abortIfOutdated()) return
+
   if (errRouting) {
     await onErrorHandler({ err: errRouting, isLogged: true })
     return
