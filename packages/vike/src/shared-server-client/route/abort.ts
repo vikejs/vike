@@ -90,7 +90,7 @@ function abort(): Error {
     assert(!isBrowser())
     assertWarning(
       false,
-      `${pc.cyan(abortCaller)} has no effect on the server-side, see https://vike.dev/onBeforeRoute#throw-abort`,
+      `${pc.cyan(abortCaller)} can only be used on the client-side, see https://vike.dev/onBeforeRoute#throw-abort`,
       { onlyOnce: false, showStackTrace: true },
     )
   }

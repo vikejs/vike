@@ -209,14 +209,20 @@ async function renderPageClient(renderArgs: RenderArgs) {
       try {
         pageContextFromRoute = route(pageContext)
       } catch (err) {
-        // throw abort()
-        if (isAbortError(err) && err._pageContextAbort._navAbort && !isFirstRender) {
-          // Undo the URL change upon back/forward navigation (the URL is changed by the browser)
-          if (isHistoryNavigation) undoHistoryNavigation(isBackwardNavigation)
+        // throw abort() — thrown by onBeforeRoute() or a Route Function
+        if (isAbortError(err) && err._pageContextAbort._navAbort) {
+          if (!isFirstRender) {
+            // Undo the URL change upon back/forward navigation (the URL is changed by the browser)
+            if (isHistoryNavigation) undoHistoryNavigation(isBackwardNavigation)
+            return
+          }
+          // Upon hydration, the page is already determined by the server-side: we ignore `throw abort()`
+          assertInfo(false, '`throw abort()` has no effect during hydration', { onlyOnce: false })
+          pageContextFromRoute = { pageId: null, routeParams: {} } // Skipped below (we use pageId and routeParams of the server-side)
+        } else {
+          await onErrorRouting(err)
           return
         }
-        await onErrorRouting(err)
-        return
       }
       // A routing hook can start another rendering (e.g. onBeforeRoute() calling navigate()): this rendering is then outdated and isn't committed
       if (abortIfOutdated()) return
@@ -510,7 +516,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
     addNewPageContextAborted(pageContextsAborted, pageContext, pageContextAbort, getPageContextPublicClientMinimal)
 
-    // throw abort() — thrown by a hook other than onBeforeRoute() => we render the error page
+    // throw abort() — thrown by a hook other than onBeforeRoute() and Route Functions => we render the error page
     if (pageContextAbort._navAbort) {
       if (
         // save client-side KBs
@@ -518,7 +524,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       ) {
         assertWarning(
           false,
-          '`throw abort()` can only be used in onBeforeRoute() — see https://vike.dev/onBeforeRoute#throw-abort',
+          '`throw abort()` can only be used in onBeforeRoute() and Route Functions — see https://vike.dev/onBeforeRoute#throw-abort',
           { onlyOnce: false },
         )
       }

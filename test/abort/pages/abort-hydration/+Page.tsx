@@ -3,11 +3,11 @@ export default Page
 import React from 'react'
 import { Counter } from '../index/Counter'
 
-// `throw abort()` is ignored upon SSR and hydration, see /renderer/+onBeforeRoute.ts
+// Its Route Function calls `throw abort()` during hydration, see ./+route.ts
 function Page() {
   return (
     <>
-      <h1>Abort ignored</h1>
+      <h1>Abort hydration</h1>
       <Counter />
     </>
   )
