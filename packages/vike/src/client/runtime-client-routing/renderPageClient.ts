@@ -777,7 +777,7 @@ function getIsRenderOutdated(abortController: AbortController, isFirstRender: bo
     if (isFirstRender && !hydrationCanBeAborted) return false
 
     // If there is a newer rendering, we should abort all previous renderings
-    const isOutdated = renderNumber !== globalObject.renderCounter
+    const isOutdated = renderNumber !== globalObject.renderCounter - 1
     // Nothing renders this navigation anymore => we fire `pageContext.abortSignal`
     // - Only until +onRenderClient was called:
     //   - Before +onRenderClient, this navigation is aborted (via `if (abortIfOutdated()) return`) and didn't render the new page (the old page is still fully rendered) => always fire `pageContext.abortSignal`
@@ -793,7 +793,7 @@ function getIsRenderOutdated(abortController: AbortController, isFirstRender: bo
   }
 }
 function getRenderCount(): number {
-  return globalObject.renderCounter
+  return globalObject.renderCounter - 1
 }
 
 // After the routing phase, we treat a client-side rendering as "committed" because it can no longer be cancelled:
