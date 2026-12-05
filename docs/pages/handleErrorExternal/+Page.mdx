@@ -59,12 +59,10 @@ If no error page is defined, `handleErrorExternal()` rejects for an error or `re
 
 > Vike doesn't render the error page if the error page itself threw, or if a navigation is replacing or has replaced the page whose `pageContext` you passed.
 
-> Vike can reload the page if a `redirect()` to the current URL can't be handled by Client Routing, or if JavaScript fails to load (e.g. after a new deployment).
-
 
 ## Options
 
- - `handleErrorExternal(err, { pageContext })`: Pass the <Link href="/pageContext">`pageContext`</Link> of the page that threw, e.g. from that page's event handler. From a root error callback, such as React's `onUncaughtError` in the example above, pass the `pageContext` you last gave to your UI framework instead: React 19 removes the whole page upon an uncaught error, including the next page. Without it, Vike uses its latest `pageContext`, which belongs to the next page as soon as Vike calls its `+onRenderClient` hook: if the previous page throws while `+onRenderClient` awaits before rendering the next page, Vike can show the error page instead of the next page.
+ - `handleErrorExternal(err, { pageContext })`: Pass the <Link href="/pageContext">`pageContext`</Link> of the page that threw, e.g. from that page's event handler. From a root error callback, such as React's `onUncaughtError` in the example above, pass the `pageContext` you last gave to your UI framework instead. Without it, Vike uses its latest `pageContext`.
 
 
 ## See also
