@@ -110,7 +110,7 @@ type PageContextRouted = { pageId: string; routeParams: Record<string, string> }
 type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
 
 type RenderArgs = {
-  isFirstRender?: boolean // TODO/after-merge: rename to isHydrating
+  isFirstRender?: boolean // TODO/after-merge: rename to isHydration
   isClientSideNavigation: boolean
   isTriggeredByUserAction: boolean // Whether the rendering originates from a user action (e.g. click on a button)
   scrollTarget: ScrollTarget
@@ -137,6 +137,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     pageContextInitClient,
     pageContextsAborted = [],
   } = renderArgs
+  // TODO/after-merge: assert that `isFirstRender: true` is passed only once (never twice)
   let { scrollTarget } = renderArgs
   if (
     // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration
@@ -230,7 +231,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
   // pageContext.previousPageContext
   const { previousPageContext } = globalObject
-  // The first page may have rendered while this navigation awaited the hydration
   pageContext.previousPageContext = previousPageContext ? getPageContextPublicClient(previousPageContext) : null
 
   return await renderPageNominal()
@@ -726,6 +726,7 @@ async function getPageContextBegin(
     isHistoryNavigation,
     isClientSideNavigation,
     _isTriggeredByUserAction,
+    // TODO/after-merge: assert(!isForErrorPage)
     isHydration: isFirstRender && !isForErrorPage,
     isErrorPage: isForErrorPage,
     previousPageContext,
@@ -782,6 +783,7 @@ function getIsRenderOutdated(abortController: AbortController, isFirstRender: bo
     ? // We always treat the hydrating render as the first render: any other render (e.g. navigation) must always be newer than the hydrating render
       0
     : ++globalObject.renderCounter
+  // TODO/after-merge: assert that `renderNumber = 0` is assigned only once (never twice)
 
   let hydrationCanBeAborted = false
   const setHydrationCanBeAborted = () => {
