@@ -174,8 +174,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   if (isFirstRender) {
     // NOT-REALLY-ASYNC: it's only async once for `await import('./streamedValues.js')` (and only if needed)
     const pageContextSerialized = await getPageContextFromHooksServer_firstRender(pageContext.abortSignal)
-    // TO-DO/eventually: create helper assertPageContextFromHook()
-    assert(!('urlOriginal' in pageContextSerialized))
+    assert(!('urlOriginal' in pageContextSerialized)) // TO-DO/eventually: create helper assertPageContextFromHook()
     objectAssign(pageContext, pageContextSerialized)
     // TO-DO/pageContext-prefetch: remove or change, because this only makes sense for a pre-rendered page
     populatePageContextPrefetchCache(pageContext, { pageContextFromHooksServer: pageContextSerialized })
@@ -260,16 +259,14 @@ async function renderPageClient(renderArgs: RenderArgs) {
     await globalObject.onRenderClientPreviousPromise
     if (abortIfOutdated()) return
 
-    // Handle routing error
+    // Handle routing result
     // - ORDER: cannot be done earlier, because rendering the error page must be done after awaiting the previous +onRenderClient (just like any other render)
     if (errRouting) {
       await onErrorHandler({ err: errRouting, isLogged: true })
       return
     }
     assert(pageContextFromRoute)
-
-    // TO-DO/eventually: create helper assertPageContextFromHook()
-    assert(!('urlOriginal' in pageContextFromRoute))
+    assert(!('urlOriginal' in pageContextFromRoute)) // TO-DO/eventually: create helper assertPageContextFromHook()
     if (isFirstRender) {
       // Set pageContext properties set by onBeforeRoute()
       // - But we skip pageId and routeParams because routing may have been aborted by a server-side `throw render()`
@@ -278,9 +275,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
       assert(hasProp(pageContext, 'routeParams', 'string{}')) // Help TS
     } else {
       objectAssign(pageContext, pageContextFromRoute)
-    }
-
-    if (!isFirstRender) {
       // 404 page
       if (!pageContextFromRoute.pageId) {
         /*
@@ -291,7 +285,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
         await fullPageLoadOrRenderErrorPage(pageContext, onError)
         return
       }
-
       // Navigate to HTML-only and Server Routing pages
       const isClientRoutable = isClientSideRoutable(pageContextFromRoute.pageId, pageContext)
       if (!isClientRoutable) {
@@ -386,8 +379,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
         }
       }
       if (abortIfOutdated()) return
-      // TO-DO/eventually: create helper assertPageContextFromHook()
-      assert(!('urlOriginal' in pageContextFromHooksServer))
+      assert(!('urlOriginal' in pageContextFromHooksServer)) // TO-DO/eventually: create helper assertPageContextFromHook()
       objectAssign(pageContext, pageContextFromHooksServer)
 
       // Get pageContext from client-side hooks
@@ -510,8 +502,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       return
     }
     if (abortIfOutdated()) return
-    // TO-DO/eventually: create helper assertPageContextFromHook()
-    assert(!('urlOriginal' in pageContextFromHooksServer))
+    assert(!('urlOriginal' in pageContextFromHooksServer)) // TO-DO/eventually: create helper assertPageContextFromHook()
     objectAssign(pageContext, pageContextFromHooksServer)
 
     let pageContextFromHooksClient: Awaited<ReturnType<typeof getPageContextFromHooksClient>>
