@@ -256,13 +256,12 @@ async function renderPageClient(renderArgs: RenderArgs) {
     //   - After the doNotReRenderIfSamePage check: the shown page stays, thus its `pageContext.abortSignal` mustn't fire
     abortPreviousNavigation(abortController)
 
-    // Ensure no concurrent +onRenderClient calls
+    // Await previous +onRenderClient (to ensure no concurrent +onRenderClient calls)
     await globalObject.onRenderClientPreviousPromise
     if (abortIfOutdated()) return
 
     // Handle routing error
-    // - ORDER: after the concurrency handling above
-    //   - Because a routing error isn't like `throw abort()`: it *doesn't* cancel the render (e.g. the error page is rendered) => it must first wait for the hydration, fire the `pageContext.abortSignal` of the previous page, and await the previous +onRenderClient call (like any other render)
+    // - ORDER: cannot be done earlier, because rendering the error page must be done after awaiting the previous +onRenderClient (just like any other render)
     if (errRouting) {
       await onErrorHandler({ err: errRouting, isLogged: true })
       return
