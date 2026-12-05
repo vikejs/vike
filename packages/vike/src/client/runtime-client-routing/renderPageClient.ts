@@ -114,7 +114,7 @@ type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
 type RenderArgs = {
   isHydration?: boolean
   isClientSideNavigation: boolean
-  isTriggeredByUserAction: boolean // Whether the rendering originates from a user action (e.g. click on a button)
+  isTriggeredByUserAction: boolean // Whether the render originates from a user action (e.g. click on a button)
   scrollTarget: ScrollTarget
   isBackwardNavigation?: boolean | null // `null` when window.history.state.timestamp is missing
   isHistoryNavigation?: true
@@ -800,13 +800,12 @@ function getIsRenderOutdated(abortController: AbortController, isHydration: bool
     onRenderClientCalled = true
   }
 
-  // TODO/after-merge: say "render(s)" instead of "rendering(s)" (also in other places?)
-  /** Whether the current rendering should be aborted because of newer rendering. It should be called after each `await`. */
+  /** Whether the current render should be aborted because of a newer render. It should be called after each `await`. */
   const abortIfOutdated = () => {
     // Never abort first render if `hydrationCanBeAborted` isn't `true`
     if (isHydration && !hydrationCanBeAborted) return false
 
-    // If there is a newer rendering, we should abort all previous renderings
+    // If there is a newer render, we should abort all previous renders
     const isOutdated = renderNumber !== globalObject.renderCounter
     // Nothing renders this navigation anymore => we fire `pageContext.abortSignal`
     // - Only until +onRenderClient was called:
