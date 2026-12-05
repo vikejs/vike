@@ -269,6 +269,14 @@ function testRun(
       expect(await page.evaluate(() => window.history.length)).toBe(historyLength)
     })
 
+    test('handleErrorExternal() - `throw render(404)` shows the error page with `pageContext.is404`', async () => {
+      await page.goto(url + '?render-404') // The page throws on its own after every load
+      await autoRetry(async () => {
+        expect(await page.textContent('p')).toBe('Page not found.')
+      })
+      await expectUrl('/throw-after-render?render-404')
+    })
+
     test("handleErrorExternal() - no hard reload when `throw render('/some-url')` can't be rendered on the client-side", async () => {
       const stopCounting = countDocumentRequests()
       await page.goto(url + '?render-url') // The page throws on its own after every load
@@ -315,15 +323,17 @@ function testRun(
       await releaseNavigationToAbout()
     })
 
-    test('handleErrorExternal() - a navigation goes on when the page it replaces hands over an error once aborted', async () => {
+    test('handleErrorExternal() - a navigation goes on when the page it replaces hands over an error and a redirect() once aborted', async () => {
       await page.goto(url + '?hand-over-on-leave')
       await hydrationDone()
       await page.click('a[href="/about"]')
       await autoRetry(async () => {
         expect(await page.textContent('h1')).toBe('About')
       })
+      await sleep(500) // Long enough for the redirect()
       await expectUrl('/about')
       await expectErrThrown()
+      expectBrowserError('AbortRender')
     })
 
     test('handleErrorExternal() - `throw redirect()` navigates', async () => {

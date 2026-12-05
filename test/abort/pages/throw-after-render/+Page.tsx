@@ -15,8 +15,11 @@ function Page() {
       // The page throws once a navigation aborts it
       pageContext.abortSignal.addEventListener('abort', () => setShouldThrow(true))
     } else if (location.search === '?hand-over-on-leave') {
-      // The page hands over an error, without its pageContext, once a navigation aborts it
-      pageContext.abortSignal.addEventListener('abort', () => handleErrorExternal(new Error('Thrown after render')))
+      // The page hands over an error, without its pageContext, and a redirect() once a navigation aborts it
+      pageContext.abortSignal.addEventListener('abort', () => {
+        handleErrorExternal(new Error('Thrown after render'))
+        handleErrorExternal(redirect('/'))
+      })
     } else if (location.search) {
       setTimeout(() => setShouldThrow(true), 100)
     }
@@ -51,5 +54,6 @@ function Page() {
 function getThrown() {
   if (location.search === '?render-url') return render('/does-not-exist')
   if (location.search === '?render-about') return render('/about')
+  if (location.search === '?render-404') return render(404)
   return new Error('Thrown after render')
 }
