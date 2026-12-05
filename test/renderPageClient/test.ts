@@ -110,6 +110,24 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await expectEvent('data /page/2 aborted')
   })
 
+  test('clicking the current fragment preserves additional # characters', async () => {
+    await load('/')
+    await page.evaluate(() => {
+      const link = document.createElement('a')
+      link.href = '#part#2'
+      link.textContent = 'Part two'
+      const target = document.createElement('h2')
+      target.id = 'part#2'
+      target.textContent = 'Part two section'
+      target.tabIndex = -1
+      document.body.prepend(link)
+      document.body.append(target)
+      history.replaceState(history.state, '', '#part#2')
+    })
+    await page.click('a[href="#part#2"]')
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('part#2')
+  })
+
   test('error thrown by a superseded navigation', async () => {
     await load('/')
     await hold('data /page/1')
