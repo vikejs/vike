@@ -112,7 +112,7 @@ type PageContextRouted = { pageId: string; routeParams: Record<string, string> }
 type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
 
 type RenderArgs = {
-  isHydration?: boolean
+  isHydration?: boolean // Is a misnomer for SPA pages (but the logic remains the same)
   isClientSideNavigation: boolean
   isTriggeredByUserAction: boolean // Whether the render originates from a user action (e.g. click on a button)
   scrollTarget: ScrollTarget
