@@ -416,7 +416,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (!args.isLogged) logError(err)
 
     // pageContext
-    const pageContext = await getPageContextBegin(true, pageContextBeginArgs)
+    const pageContext = await getPageContextBegin(true, { ...pageContextBeginArgs, isHydration: false })
     if (abortIfOutdated()) return
     objectAssign(pageContext, {
       errorWhileRendering: err,
@@ -714,6 +714,7 @@ async function getPageContextBegin(
     abortSignal: AbortSignal
   },
 ) {
+  if (isHydration) assert(!isForErrorPage)
   const previousPageContext = globalObject.previousPageContext
     ? getPageContextPublicClient(globalObject.previousPageContext)
     : null
@@ -723,8 +724,7 @@ async function getPageContextBegin(
     isHistoryNavigation,
     isClientSideNavigation,
     _isTriggeredByUserAction,
-    // TODO/after-merge: assert(!isForErrorPage)
-    isHydration: isHydration && !isForErrorPage,
+    isHydration,
     isErrorPage: isForErrorPage,
     previousPageContext,
     pageContextsAborted,
