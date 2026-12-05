@@ -714,7 +714,6 @@ async function getPageContextBegin(
   isHydration: boolean,
   isForErrorPage: boolean,
 ) {
-  if (isHydration) assert(!isForErrorPage)
   const previousPageContext = globalObject.previousPageContext
     ? getPageContextPublicClient(globalObject.previousPageContext)
     : null
