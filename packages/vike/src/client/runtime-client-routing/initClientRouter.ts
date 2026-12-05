@@ -39,7 +39,7 @@ function initClientRouter() {
 function renderFirstPage() {
   renderPageClient({
     scrollTarget: { preserveScroll: true },
-    isFirstRender: true,
+    isHydration: true,
     isClientSideNavigation: false,
     isTriggeredByUserAction: false, // Loading the page isn't always triggered by the user, e.g. Vike reloads the page upon a new deployment
   })

@@ -110,7 +110,7 @@ type PageContextRouted = { pageId: string; routeParams: Record<string, string> }
 type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
 
 type RenderArgs = {
-  isFirstRender?: boolean // TODO/after-merge: rename to isHydration
+  isHydration?: boolean
   isClientSideNavigation: boolean
   isTriggeredByUserAction: boolean // Whether the rendering originates from a user action (e.g. click on a button)
   scrollTarget: ScrollTarget
@@ -131,20 +131,20 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isBackwardNavigation = false,
     isHistoryNavigation = false,
     doNotReRenderIfSamePage = false,
-    isFirstRender = false,
+    isHydration = false,
     isClientSideNavigation,
     isTriggeredByUserAction,
     pageContextInitClient,
     pageContextsAborted = [],
   } = renderArgs
-  // TODO/after-merge: assert that `isFirstRender: true` is passed only once (never twice)
+  // TODO/after-merge: assert that `isHydration: true` is passed only once (never twice)
   let { scrollTarget } = renderArgs
   if (
     // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration
     pageContextsAborted.length === 0
   ) {
-    assert(isFirstRender === !isClientSideNavigation) // Might change in the future
-    assert(isFirstRender === !isTriggeredByUserAction) // Might change in the future
+    assert(isHydration === !isClientSideNavigation) // Might change in the future
+    assert(isHydration === !isTriggeredByUserAction) // Might change in the future
   }
 
   const abortController = new AbortController()
@@ -156,7 +156,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isClientSideNavigation,
     _isTriggeredByUserAction: isTriggeredByUserAction,
     pageContextInitClient,
-    isFirstRender,
+    isHydration,
     // https://vike.dev/pageContext#abortSignal
     abortSignal: abortController.signal,
   }
@@ -171,7 +171,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
   // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
   // - ORDER: we do it before routing, to provide a maximum of information to Route Functions and +onBeforeRoute
-  if (isFirstRender) {
+  if (isHydration) {
     // NOT-REALLY-ASYNC: it's only async once for `await import('./streamedValues.js')` (and only if needed)
     const pageContextSerialized = await getPageContextFromHooksServer_firstRender(pageContext.abortSignal)
     assert(!('urlOriginal' in pageContextSerialized)) // TO-DO/eventually: create helper assertPageContextFromHook()
@@ -195,7 +195,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // throw abort()
     // - https://vike.dev/onBeforeRoute#throw-abort
     if (isAbortError(err) && err._pageContextAbort._navAbort) {
-      if (!isFirstRender) {
+      if (!isHydration) {
         // Undo the URL change upon back/forward navigation (the URL is changed by the browser)
         if (isHistoryNavigation) undoHistoryNavigation(isBackwardNavigation)
         return
@@ -219,11 +219,11 @@ async function renderPageClient(renderArgs: RenderArgs) {
   //   - Because any `await` before it increases the opportunity for a race condition as to which render is considered the most recent one
   const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled } = getIsRenderOutdated(
     abortController,
-    isFirstRender,
+    isHydration,
   )
 
   // Await hydration (unless +hydrationCanBeAborted)
-  if (!isFirstRender) {
+  if (!isHydration) {
     await globalObject.hydrationAwaitPromise
     if (abortIfOutdated()) return
   }
@@ -267,7 +267,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     }
     assert(pageContextFromRoute)
     assert(!('urlOriginal' in pageContextFromRoute)) // TO-DO/eventually: create helper assertPageContextFromHook()
-    if (isFirstRender) {
+    if (isHydration) {
       // Set pageContext properties set by onBeforeRoute()
       // - But we skip pageId and routeParams because routing may have been aborted by a server-side `throw render()`
       const { pageId: _, routeParams: __, ...rest } = pageContextFromRoute
@@ -346,7 +346,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (abortIfOutdated()) return
 
     // Get pageContext from hooks (fetched from server, and/or directly called on the client-side)
-    if (isFirstRender) {
+    if (isHydration) {
       assert(hasProp(pageContext, '_hasPageContextFromServer', 'true'))
       let pageContextAugmented: Awaited<ReturnType<typeof getPageContextFromHooksClient_firstRender>>
       try {
@@ -406,7 +406,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     assert(err)
 
     // The first render failed, thus it doesn't hydrate the page anymore: a navigation can now supersede it
-    if (isFirstRender) setHydrationCanBeAborted()
+    if (isHydration) setHydrationCanBeAborted()
 
     // Logging
     if (!args.isLogged) logError(err)
@@ -542,7 +542,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (pageContextAbort._urlRewrite) {
       await renderPageClient({
         ...renderArgs,
-        isFirstRender: false,
+        isHydration: false,
         scrollTarget: undefined,
         pageContextsAborted,
       })
@@ -559,7 +559,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       } else {
         await renderPageClient({
           ...renderArgs,
-          isFirstRender: false,
+          isHydration: false,
           scrollTarget: undefined,
           urlOriginal: urlRedirect,
           overwriteLastHistoryEntry: false,
@@ -623,7 +623,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     */
 
     // onHydrationEnd()
-    if (isFirstRender && !onRenderClientError) {
+    if (isHydration && !onRenderClientError) {
       try {
         await execHook('onHydrationEnd', pageContext, getPageContextPublicClient)
       } catch (err) {
@@ -696,7 +696,7 @@ async function getPageContextBegin(
     isClientSideNavigation,
     _isTriggeredByUserAction,
     pageContextInitClient,
-    isFirstRender,
+    isHydration,
     abortSignal,
   }: {
     urlOriginal: string
@@ -706,7 +706,7 @@ async function getPageContextBegin(
     isClientSideNavigation: boolean
     _isTriggeredByUserAction: boolean
     pageContextInitClient: Record<string, unknown> | undefined
-    isFirstRender: boolean
+    isHydration: boolean
     abortSignal: AbortSignal
   },
 ) {
@@ -720,7 +720,7 @@ async function getPageContextBegin(
     isClientSideNavigation,
     _isTriggeredByUserAction,
     // TODO/after-merge: assert(!isForErrorPage)
-    isHydration: isFirstRender && !isForErrorPage,
+    isHydration: isHydration && !isForErrorPage,
     isErrorPage: isForErrorPage,
     previousPageContext,
     pageContextsAborted,
@@ -771,8 +771,8 @@ function reloadFrontendUponUserAction(err: unknown, logError: boolean) {
   )
 }
 
-function getIsRenderOutdated(abortController: AbortController, isFirstRender: boolean) {
-  const renderNumber = isFirstRender
+function getIsRenderOutdated(abortController: AbortController, isHydration: boolean) {
+  const renderNumber = isHydration
     ? // We always treat the hydrating render as the first render: any other render (e.g. navigation) must always be considered newer than the hydrating render
       0
     : ++globalObject.renderCounter
@@ -793,7 +793,7 @@ function getIsRenderOutdated(abortController: AbortController, isFirstRender: bo
   /** Whether the current rendering should be aborted because of newer rendering. It should be called after each `await`. */
   const abortIfOutdated = () => {
     // Never abort first render if `hydrationCanBeAborted` isn't `true`
-    if (isFirstRender && !hydrationCanBeAborted) return false
+    if (isHydration && !hydrationCanBeAborted) return false
 
     // If there is a newer rendering, we should abort all previous renderings
     const isOutdated = renderNumber !== globalObject.renderCounter
