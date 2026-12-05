@@ -57,7 +57,7 @@ A component can also throw <Link href="/render">`render()`</Link> or <Link href=
 
 If no error page is defined, `handleErrorExternal()` rejects for an error or `render(404)`.
 
-> Vike doesn't render the error page if the error page itself threw, or if a navigation is replacing or has replaced the page whose `pageContext` you passed.
+> Vike logs the thrown value instead of acting on it if the error page itself threw, or once a navigation started replacing the page whose `pageContext` you passed (even if that navigation then failed).
 
 
 ## Options

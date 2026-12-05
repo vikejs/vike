@@ -145,10 +145,10 @@ async function renderPageClient(renderArgs: RenderArgs) {
   if (errExternalInfo) {
     const { previousPageContext } = globalObject
     const { abortSignal } = errExternalInfo // The abortSignal of the pageContext passed to handleErrorExternal(), or of Vike's latest pageContext
-    // A newer rendering is replacing, or has replaced, that page
+    // A navigation fired that page's abortSignal: it's replacing or has replaced that page, or it failed and left that page on screen
     if (abortSignal?.aborted) {
-      // We swallow `throw redirect()` and `throw render()`, since that page is gone
-      if (!isAbortError(errExternalInfo.err)) logErrorClient(errExternalInfo.err, abortSignal)
+      // We also only log `throw redirect()` and `throw render()`: acting on them could navigate away from the page that replaced that page
+      logErrorClient(errExternalInfo.err, abortSignal)
       return
     }
     // The error page itself threw => rendering the error page again can lead to infinite loop
