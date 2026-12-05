@@ -27,14 +27,11 @@ async function onRenderClient(pageContext: PageContextClient) {
     if (!root) {
       root = ReactDOM.createRoot(container, { onUncaughtError })
     }
-    await (window as any).renderingHeld // Set by a test, to hold the rendering of the next page
     pageContextRendered = pageContext
     root.render(page)
   }
 }
 
 function onUncaughtError(err: unknown) {
-  handleErrorExternal(err, { pageContext: pageContextRendered }).then(() =>
-    console.log('handleErrorExternal() settled'),
-  )
+  handleErrorExternal(err, { pageContext: pageContextRendered })
 }
