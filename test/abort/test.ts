@@ -272,6 +272,16 @@ function testRun(
       expectBrowserError('Failed to load resource: the server responded with a status of 404')
     })
 
+    test("handleErrorExternal() - `throw render('/some-url')` shows that page at the current URL", async () => {
+      await page.goto(url + '?render-about') // The page throws on its own after every load
+      const historyLength = await page.evaluate(() => window.history.length)
+      await autoRetry(async () => {
+        expect(await page.textContent('h1')).toBe('About')
+      })
+      await expectUrl('/throw-after-render?render-about')
+      expect(await page.evaluate(() => window.history.length)).toBe(historyLength)
+    })
+
     test("handleErrorExternal() - no hard reload when `throw render('/some-url')` can't be rendered on the client-side", async () => {
       const stopCounting = countDocumentRequests()
       await page.goto(url + '?render-url') // The page throws on its own after every load
