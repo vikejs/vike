@@ -223,6 +223,9 @@ async function renderPageClient(renderArgs: RenderArgs) {
   )
 
   // Await hydration (unless +hydrationCanBeAborted)
+  // - ORDER: before the rest of this navigation, which requires the hydration to be finished (or abortable), e.g.:
+  //   - globalObject.previousPageContext is set only once the hydration calls +onRenderClient
+  //   - abortPreviousNavigation() mustn't fire the `pageContext.abortSignal` of an ongoing hydration that cannot be aborted
   if (!isFirstRender) {
     await globalObject.hydrationAwaitPromise
     if (abortIfOutdated()) return
