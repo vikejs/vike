@@ -712,7 +712,7 @@ async function getPageContextBegin(
     abortSignal: AbortSignal
   },
   isHydration: boolean,
-  isForErrorPage: boolean,
+  isErrorPage: boolean,
 ) {
   const previousPageContext = globalObject.previousPageContext
     ? getPageContextPublicClient(globalObject.previousPageContext)
@@ -724,7 +724,7 @@ async function getPageContextBegin(
     isClientSideNavigation,
     _isTriggeredByUserAction,
     isHydration,
-    isErrorPage: isForErrorPage,
+    isErrorPage,
     previousPageContext,
     pageContextsAborted,
     abortSignal,
