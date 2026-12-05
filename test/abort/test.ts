@@ -259,6 +259,33 @@ function testRun(
       await ensureWasClientSideRouted('/pages/throw-after-render')
     })
 
+    test('handleErrorExternal() - the error page shows at the URL a hash link sets while it loads', async () => {
+      const isErrorPageCode = (u: URL) => u.pathname.includes('pages_error') || u.pathname.includes('/pages/_error/')
+      let releaseErrorPage!: () => void
+      const errorPageReleased = new Promise<void>((resolve) => (releaseErrorPage = resolve))
+      let errorPageRequested!: () => void
+      const errorPageLoading = new Promise<void>((resolve) => (errorPageRequested = resolve))
+      await page.route(isErrorPageCode, async (route) => {
+        errorPageRequested()
+        await errorPageReleased
+        await route.continue()
+      })
+      await page.goto(url)
+      await hydrationDone()
+      const historyLength = await page.evaluate(() => window.history.length)
+      await page.click('#throw')
+      await errorPageLoading
+      await page.evaluate(() => (location.hash = 'section')) // Like a click on <a href="#section">
+      releaseErrorPage()
+      await autoRetry(async () => {
+        expect(await page.textContent('p')).toBe('Something went wrong.')
+      })
+      await page.unroute(isErrorPageCode)
+      await expectErrThrown()
+      await expectUrl('/throw-after-render#section')
+      expect(await page.evaluate(() => window.history.length)).toBe(historyLength + 1) // Only the hash link's entry
+    })
+
     test("handleErrorExternal() - `throw render('/some-url')` shows that page at the current URL", async () => {
       await page.goto(url + '?render-about') // The page throws on its own after every load
       const historyLength = await page.evaluate(() => window.history.length)
