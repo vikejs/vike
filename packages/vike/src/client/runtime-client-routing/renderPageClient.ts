@@ -141,7 +141,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   } = renderArgs
   let { scrollTarget } = renderArgs
   if (
-    // save client-side KBs
+    // Save client-side KBs
     globalThis.__VIKE__IS_DEV
   ) {
     if (
@@ -211,7 +211,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
         return
       }
       if (
-        // save client-side KBs
+        // Save client-side KBs
         globalThis.__VIKE__IS_DEV
       ) {
         assertUsage(
@@ -539,7 +539,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     addNewPageContextAborted(pageContextsAborted, pageContext, pageContextAbort, getPageContextPublicClientMinimal)
 
     if (
-      // save client-side KBs
+      // Save client-side KBs
       globalThis.__VIKE__IS_DEV
     ) {
       assertUsage(
@@ -785,7 +785,7 @@ function getIsRenderOutdated(abortController: AbortController, isHydration: bool
       0
     : ++globalObject.renderCounter
   if (
-    // save client-side KBs
+    // Save client-side KBs
     globalThis.__VIKE__IS_DEV
   ) {
     // Ensure only one render has the render number 0
