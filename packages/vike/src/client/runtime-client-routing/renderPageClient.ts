@@ -82,8 +82,6 @@ const globalObject = getGlobalObject<{
   renderCounter: number
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
-  // A rendering called abortPreviousNavigation() and replaces the page on screen, until the latest such rendering settles
-  isReplacingPage?: true
   isFirstRenderDone?: true
   isTransitioning?: true
   //https://vike.dev/pageContext#previousPageContext
@@ -148,7 +146,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     const { previousPageContext } = globalObject
     const { abortSignal } = errExternalInfo // The abortSignal of the pageContext passed to handleErrorExternal(), or of Vike's latest pageContext
     // A newer rendering is replacing, or has replaced, that page
-    if (abortSignal?.aborted && (globalObject.isReplacingPage || abortSignal !== previousPageContext?.abortSignal)) {
+    if (abortSignal?.aborted) {
       // We swallow `throw redirect()` and `throw render()`, since that page is gone
       if (!isAbortError(errExternalInfo.err)) logErrorClient(errExternalInfo.err, abortSignal)
       return
@@ -261,12 +259,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // The first page may have rendered while this navigation awaited the hydration
   pageContext.previousPageContext = previousPageContext ? getPageContextPublicClient(previousPageContext) : null
 
-  try {
-    return await renderPageNominal()
-  } finally {
-    // Let the page on screen hand over errors again once the latest rendering that called abortPreviousNavigation() settles
-    if (globalObject.abortController === abortController) globalObject.isReplacingPage = undefined
-  }
+  return await renderPageNominal()
 
   async function renderPageNominal() {
     const onError = async (err: unknown) => {
@@ -883,8 +876,6 @@ function getPreviousPageContextAbortSignal(): AbortSignal | undefined {
 // - Also aborts the fetch() call that retrieves pageContext from the server
 function abortPreviousNavigation(abortControllerNew: AbortController) {
   assert(globalObject.abortController !== abortControllerNew)
-  // Before firing `pageContext.abortSignal`: an `abort` listener can call handleErrorExternal() synchronously
-  globalObject.isReplacingPage = true
   // Old abortController
   globalObject.abortController?.abort()
   // New abortController
