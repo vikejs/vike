@@ -81,7 +81,9 @@ const globalObject = getGlobalObject<{
   renderCounter: number
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
-  isFirstRenderDone?: true
+  isHydrationRenderCalled?: true
+  isRenderNumberZeroTaken?: true
+  isFirstRenderDone?: true // Isn't necessarily hydrating (when +hydrationCanBeAborted)
   isTransitioning?: true
   //https://vike.dev/pageContext#previousPageContext
   previousPageContext?: PreviousPageContext
@@ -110,7 +112,7 @@ type PageContextRouted = { pageId: string; routeParams: Record<string, string> }
 type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
 
 type RenderArgs = {
-  isHydration?: boolean
+  isHydration?: boolean // Is a misnomer for SPA pages (but the logic remains the same)
   isClientSideNavigation: boolean
   isTriggeredByUserAction: boolean // Whether the render originates from a user action (e.g. click on a button)
   scrollTarget: ScrollTarget
@@ -137,18 +139,27 @@ async function renderPageClient(renderArgs: RenderArgs) {
     pageContextInitClient,
     pageContextsAborted = [],
   } = renderArgs
-  // TODO/after-merge: assert that `isHydration: true` is passed only once (never twice)
   let { scrollTarget } = renderArgs
   if (
-    // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration
-    pageContextsAborted.length === 0
+    // Save client-side KBs
+    globalThis.__VIKE__IS_DEV
   ) {
-    assert(isHydration === !isClientSideNavigation) // Might change in the future
-    assert(isHydration === !isTriggeredByUserAction) // Might change in the future
+    if (
+      // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration
+      pageContextsAborted.length === 0
+    ) {
+      assert(isHydration === !isClientSideNavigation) // Might change in the future
+      assert(isHydration === !isTriggeredByUserAction) // Might change in the future
+    }
+    // Ensure `isHydration: true` is set only once
+    if (isHydration) {
+      assert(!globalObject.isHydrationRenderCalled)
+      globalObject.isHydrationRenderCalled = true
+    }
   }
 
   const abortController = new AbortController()
-  const pageContextBeginArgs = {
+  const pageContextBeginCommon = {
     urlOriginal,
     isBackwardNavigation,
     isHistoryNavigation,
@@ -156,18 +167,17 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isClientSideNavigation,
     _isTriggeredByUserAction: isTriggeredByUserAction,
     pageContextInitClient,
-    isHydration,
     // https://vike.dev/pageContext#abortSignal
     abortSignal: abortController.signal,
   }
 
-  if (globalObject.reloadFrontend && isInfiniteReloadLoopSafe(pageContextBeginArgs)) {
+  if (globalObject.reloadFrontend && isInfiniteReloadLoopSafe(pageContextBeginCommon)) {
     fullPageLoad(urlOriginal) // No risk of infinite reload, thanks to isInfiniteReloadLoopSafe()
     return
   }
 
   // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
-  const pageContext = await getPageContextBegin(false, pageContextBeginArgs)
+  const pageContext = await getPageContextBegin(pageContextBeginCommon, isHydration, false)
 
   // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
   // - ORDER: we do it before routing, to provide a maximum of information to Route Functions and +onBeforeRoute
@@ -201,7 +211,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
         return
       }
       if (
-        // save client-side KBs
+        // Save client-side KBs
         globalThis.__VIKE__IS_DEV
       ) {
         assertUsage(
@@ -412,7 +422,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (!args.isLogged) logError(err)
 
     // pageContext
-    const pageContext = await getPageContextBegin(true, pageContextBeginArgs)
+    const pageContext = await getPageContextBegin(pageContextBeginCommon, false, true)
     if (abortIfOutdated()) return
     objectAssign(pageContext, {
       errorWhileRendering: err,
@@ -529,7 +539,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     addNewPageContextAborted(pageContextsAborted, pageContext, pageContextAbort, getPageContextPublicClientMinimal)
 
     if (
-      // save client-side KBs
+      // Save client-side KBs
       globalThis.__VIKE__IS_DEV
     ) {
       assertUsage(
@@ -687,7 +697,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
 }
 
 async function getPageContextBegin(
-  isForErrorPage: boolean,
   {
     urlOriginal,
     isBackwardNavigation,
@@ -696,7 +705,6 @@ async function getPageContextBegin(
     isClientSideNavigation,
     _isTriggeredByUserAction,
     pageContextInitClient,
-    isHydration,
     abortSignal,
   }: {
     urlOriginal: string
@@ -706,9 +714,10 @@ async function getPageContextBegin(
     isClientSideNavigation: boolean
     _isTriggeredByUserAction: boolean
     pageContextInitClient: Record<string, unknown> | undefined
-    isHydration: boolean
     abortSignal: AbortSignal
   },
+  isHydration: boolean,
+  isErrorPage: boolean,
 ) {
   const previousPageContext = globalObject.previousPageContext
     ? getPageContextPublicClient(globalObject.previousPageContext)
@@ -719,9 +728,8 @@ async function getPageContextBegin(
     isHistoryNavigation,
     isClientSideNavigation,
     _isTriggeredByUserAction,
-    // TODO/after-merge: assert(!isForErrorPage)
-    isHydration: isHydration && !isForErrorPage,
-    isErrorPage: isForErrorPage,
+    isHydration,
+    isErrorPage,
     previousPageContext,
     pageContextsAborted,
     abortSignal,
@@ -776,7 +784,16 @@ function getIsRenderOutdated(abortController: AbortController, isHydration: bool
     ? // We always treat the hydrating render as the first render: any other render (e.g. navigation) must always be considered newer than the hydrating render
       0
     : ++globalObject.renderCounter
-  // TODO/after-merge: assert that `renderNumber = 0` is assigned only once (never twice)
+  if (
+    // Save client-side KBs
+    globalThis.__VIKE__IS_DEV
+  ) {
+    // Ensure only one render has the render number 0
+    if (renderNumber === 0) {
+      assert(!globalObject.isRenderNumberZeroTaken)
+      globalObject.isRenderNumberZeroTaken = true
+    }
+  }
 
   let hydrationCanBeAborted = false
   const setHydrationCanBeAborted = () => {
