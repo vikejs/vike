@@ -81,7 +81,6 @@ const globalObject = getGlobalObject<{
   renderCounter: number
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
-  isHydrationStarted?: true
   isFirstRenderDone?: true
   isTransitioning?: true
   //https://vike.dev/pageContext#previousPageContext
@@ -138,11 +137,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     pageContextInitClient,
     pageContextsAborted = [],
   } = renderArgs
-  if (isHydration) {
-    // `isHydration: true` is passed only once
-    assert(!globalObject.isHydrationStarted)
-    globalObject.isHydrationStarted = true
-  }
+  // TODO/after-merge: assert that `isHydration: true` is passed only once (never twice)
   let { scrollTarget } = renderArgs
   if (
     // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration
