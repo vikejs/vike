@@ -223,9 +223,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
   )
 
   // Await hydration (unless +hydrationCanBeAborted)
-  // - ORDER: before the rest of this navigation, which requires the hydration to be finished (or abortable), e.g.:
-  //   - globalObject.previousPageContext is set only once the hydration calls +onRenderClient
-  //   - abortPreviousNavigation() mustn't fire the `pageContext.abortSignal` of an ongoing hydration that cannot be aborted
   if (!isFirstRender) {
     await globalObject.hydrationAwaitPromise
     if (abortIfOutdated()) return
@@ -254,18 +251,17 @@ async function renderPageClient(renderArgs: RenderArgs) {
     }
 
     // Fire `pageContext.abortSignal` of the previous page
-    // - ORDER: Should be ASAP (good for performance)
-    //   - Before awaiting the previous +onRenderClient call: it can then stop early instead of delaying this navigation — https://vike.dev/onRenderClient#abort
-    //   - After awaiting the hydration: the `pageContext.abortSignal` of an ongoing hydration that cannot be aborted mustn't fire
+    // - ORDER:
+    //   - ASAP (good to save unused work like network calls => good for performance)
     //   - After the doNotReRenderIfSamePage check: the shown page stays, thus its `pageContext.abortSignal` mustn't fire
     abortPreviousNavigation(abortController)
 
     // Ensure no concurrent +onRenderClient calls
-    // - ORDER: we could `await globalObject.onRenderClientPreviousPromise` later just before execHookOnRenderClient() but we prefer doing it early, before setting `globalObject.currentPageContext`: while the previous +onRenderClient call runs, `getPageContext()` then returns the pageContext of the page it renders (i.e. `getPageContext() === usePageContext()`) and not the pageContext of this navigation
-    //   - Awaiting early might also prevent other potential issues (I don't know)
     await globalObject.onRenderClientPreviousPromise
     if (abortIfOutdated()) return
 
+    // Handle routing error
+    // - ORDER: TODO/ai
     if (errRouting) {
       await onErrorHandler({ err: errRouting, isLogged: true })
       return
@@ -339,7 +335,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     setPageContextCurrent(pageContext)
 
     // Set global hydrationCanBeAborted
-    // - ORDER: should be ASAP but can only be done after loadPageConfigsLazyClientSideAndExecHook()
+    // - ORDER: ASAP but can only be done after loadPageConfigsLazyClientSideAndExecHook()
     if (pageContext.exports.hydrationCanBeAborted) {
       setHydrationCanBeAborted()
     } else {
