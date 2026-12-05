@@ -1,7 +1,6 @@
 export { renderPageClient }
 export { reloadFrontendUponUserAction }
 export { getPageContextClient }
-export { getPreviousPageContextAbortSignal }
 export { createPageContextFromServer_experimentalRSC }
 export type { PageContextBegin }
 export type { PageContextInternalClientAfterRender }
@@ -107,7 +106,7 @@ const globalObject = getGlobalObject<{
 type PreviousPageContext = { pageId: string } & PageContextConfig &
   PageContextRouted &
   PageContextCreatedClient &
-  PageContextPublicClient
+  PageContextPublicClient & { _renderNumber: number }
 type PageContextRouted = { pageId: string; routeParams: Record<string, string> }
 
 type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
@@ -124,7 +123,7 @@ type RenderArgs = {
   pageContextsAborted?: PageContextAborted[]
   doNotReRenderIfSamePage?: boolean // Vike shouldn't re-render the page — let the user handle it, see initOnPopState.ts
   pageContextInitClient?: Record<string, unknown>
-  errExternalInfo?: { err: unknown; abortSignal: AbortSignal | undefined } // An error thrown outside of Vike's hooks, passed to handleErrorExternal()
+  errExternalInfo?: { err: unknown; pageContext: PageContextClient | undefined } // An error thrown outside of Vike's hooks, passed to handleErrorExternal()
 }
 async function renderPageClient(renderArgs: RenderArgs) {
   catchInfiniteLoop('renderPageClient()')
@@ -146,9 +145,12 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
   if (errExternalInfo) {
     const { previousPageContext } = globalObject
-    const { abortSignal } = errExternalInfo // The abortSignal of the pageContext passed to handleErrorExternal(), or of Vike's latest pageContext
-    // A navigation fired that page's abortSignal: it's replacing or has replaced that page, or it failed and left that page on screen
-    if (abortSignal?.aborted) {
+    // The pageContext passed to handleErrorExternal(), or else the one of the shown page
+    const pageContextOfErr: { abortSignal: AbortSignal; _renderNumber?: number } | undefined =
+      errExternalInfo.pageContext ?? previousPageContext
+    const abortSignal = pageContextOfErr?.abortSignal
+    // That page isn't the latest rendering: a newer rendering is replacing or has replaced it
+    if (pageContextOfErr && pageContextOfErr._renderNumber !== globalObject.renderCounter) {
       // Even `throw redirect()` and `throw render()` are only logged: acting on them could navigate away from the page that replaced that page
       logErrorClient(errExternalInfo.err, abortSignal)
       return
@@ -254,7 +256,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // Handle concurrent renders
   // - ORDER: We call it ASAP for precise concurrency handling
   //   - Because any `await` before it increases the opportunity for a race condition as to which render is considered the most recent one
-  const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled } = getIsRenderOutdated(
+  const { renderNumber, abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled } = getIsRenderOutdated(
     abortController,
     isHydration,
   )
@@ -282,6 +284,9 @@ async function renderPageClient(renderArgs: RenderArgs) {
       previousPageContext?.pageId &&
       pageContextFromRoute.pageId === previousPageContext.pageId
     if (doNotReRenderIfSamePage && isSamePage) {
+      assert(previousPageContext)
+      // The shown page stays shown, thus it's the latest rendering
+      previousPageContext._renderNumber = renderNumber
       // Skip's Vike's rendering; let the user handle the navigation
       return
     }
@@ -639,6 +644,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       // Remove previousPageContext of past pages (otherwise all the past pageContext are kept in memory)
       if (previousPageContextBefore) previousPageContextBefore.previousPageContext = null
     }
+    objectAssign(pageContext, { _renderNumber: renderNumber })
     globalObject.previousPageContext = pageContext
     // There should never be concurrent onRenderClient() calls
     assert(globalObject.onRenderClientPreviousPromise === undefined)
@@ -856,14 +862,11 @@ function getIsRenderOutdated(abortController: AbortController, isHydration: bool
   }
 
   return {
+    renderNumber,
     abortIfOutdated,
     setHydrationCanBeAborted,
     setOnRenderClientCalled,
   }
-}
-
-function getPreviousPageContextAbortSignal(): AbortSignal | undefined {
-  return globalObject.previousPageContext?.abortSignal
 }
 
 // Fire `pageContext.abortSignal` of the previous page

@@ -322,9 +322,32 @@ function testRun(
       expectBrowserError('Second value')
     })
 
+    // Back from an entry the app added with history.pushState(): Vike doesn't re-render the page, as it stays the same
+    const backToSamePage = () =>
+      page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            window.addEventListener('popstate', () => setTimeout(resolve, 0), { once: true }) // After Vike's listener
+            window.history.back()
+          }),
+      )
+
+    test('handleErrorExternal() - the error page shows after a Back that stays on the same page', async () => {
+      await page.goto(url)
+      await hydrationDone()
+      await page.evaluate(() => window.history.pushState(null, '', '?tab=2'))
+      await backToSamePage()
+      await page.click('#throw')
+      await autoRetry(async () => {
+        expect(await page.textContent('p')).toBe('Something went wrong.')
+      })
+      await expectErrThrown()
+      await expectUrl('/throw-after-render')
+    })
+
+    const isAboutCode = (u: URL) => u.pathname.includes('pages_about') || u.pathname.includes('/pages/about/')
     // Holds the navigation to /about until it loads the code of /about
     const holdNavigationToAbout = async () => {
-      const isAboutCode = (u: URL) => u.pathname.includes('pages_about') || u.pathname.includes('/pages/about/')
       let releaseAbout!: () => void
       const aboutReleased = new Promise<void>((resolve) => (releaseAbout = resolve))
       await page.route(isAboutCode, async (route) => {
@@ -361,6 +384,25 @@ function testRun(
       await expectUrl('/about')
       await expectErrThrown()
       expectBrowserError('AbortRender')
+    })
+
+    test('a Back that stays on the same page cancels a navigation that loads', async () => {
+      let releaseAbout!: () => void
+      const aboutReleased = new Promise<void>((resolve) => (releaseAbout = resolve))
+      await page.route(isAboutCode, async (route) => {
+        await aboutReleased
+        await route.continue()
+      })
+      await page.goto(url)
+      await hydrationDone()
+      await page.evaluate(() => window.history.pushState(null, '', '?tab=2'))
+      await page.click('a[href="/about"]')
+      await backToSamePage()
+      releaseAbout()
+      await sleep(500) // Long enough for /about to render
+      await page.unroute(isAboutCode)
+      expect(await page.textContent('h1')).toBe('Throw after render')
+      await expectUrl('/throw-after-render')
     })
 
     test('handleErrorExternal() - `throw redirect()` navigates', async () => {

@@ -1,6 +1,6 @@
 export { handleErrorExternal }
 
-import { getPreviousPageContextAbortSignal, renderPageClient } from './renderPageClient.js'
+import { renderPageClient } from './renderPageClient.js'
 import { assertClientRouting } from '../../utils/assertRoutingType.js'
 import { initClientRouter } from './initClientRouter.js'
 import type { PageContextClient } from '../../types/PageContext.js'
@@ -17,11 +17,9 @@ assertClientRouting()
  */
 async function handleErrorExternal(errExternal: unknown, options?: { pageContext?: PageContextClient }): Promise<void> {
   initClientRouter()
-  const pageContext = options?.pageContext
-  const abortSignal = pageContext ? pageContext.abortSignal : getPreviousPageContextAbortSignal()
   await renderPageClient({
     scrollTarget: { preserveScroll: false },
-    errExternalInfo: { err: errExternal, abortSignal },
+    errExternalInfo: { err: errExternal, pageContext: options?.pageContext },
     isClientSideNavigation: false,
     isTriggeredByUserAction: false, // The error may not originate from a user action (e.g. a component that throws upon hydration)
   })
