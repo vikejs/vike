@@ -147,7 +147,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     const { abortSignal } = errExternalInfo // The abortSignal of the pageContext passed to handleErrorExternal(), or of Vike's latest pageContext
     // A navigation fired that page's abortSignal: it's replacing or has replaced that page, or it failed and left that page on screen
     if (abortSignal?.aborted) {
-      // We also only log `throw redirect()` and `throw render()`: acting on them could navigate away from the page that replaced that page
+      // Even `throw redirect()` and `throw render()` are only logged: acting on them could navigate away from the page that replaced that page
       logErrorClient(errExternalInfo.err, abortSignal)
       return
     }
