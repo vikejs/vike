@@ -281,6 +281,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     }
 
     if (!isFirstRender) {
+      // 404 page
       if (!pageContextFromRoute.pageId) {
         /*
         // We avoid rendering the 404 page on the client-side, because we prefer rendering it on the server-side:
