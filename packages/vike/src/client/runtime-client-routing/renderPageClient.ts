@@ -186,7 +186,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   //   - Because the render can be cancelled during routing via `throw abort()` — https://vike.dev/onBeforeRoute#throw-abort
   //   - More precisely: we must do the routing before calling getIsRenderOutdated() which increments the globalObject.renderCounter concurrency counter
   //     - Otherwise, incrementing globalObject.renderCounter means to abort the previous render, but we shouldn't abort it as long as this render can be cancelled
-  //   - doNotReRenderIfSamePage isn't like `throw abort()`: it *doesn't* cancel the render (it just says that the page shouldn't be rendered by Vike, but the page *is* rendered and isn't cancelled) => we handle it after calling getIsRenderOutdated()
+  //   - doNotReRenderIfSamePage isn't like `throw abort()`: it *doesn't* cancel the render (it just says that the page shouldn't be rendered by Vike, but the page *is* rendered and isn't cancelled) => we can handle it after getIsRenderOutdated()
   let pageContextFromRoute: ReturnType<typeof route> | undefined
   let errRouting: unknown
   try {
