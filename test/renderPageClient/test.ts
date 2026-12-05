@@ -221,7 +221,7 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
   })
 
   test('navigations started a few microtasks apart', async () => {
-    // The second navigation starts while the first one is at each of its steps before commitRendering()
+    // The second navigation starts while the first one is at each of its steps up to abortPreviousNavigation()
     for (let microtasks = 0; microtasks <= 40; microtasks++) {
       // Stay below the number of renderPageClient() calls that triggers its "infinite loop?" warning
       if (microtasks % 20 === 0) await load('/')
