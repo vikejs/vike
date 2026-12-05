@@ -171,7 +171,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   }
 
   // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
-  const pageContext = await getPageContextBegin(false, isHydration, pageContextBeginCommon)
+  const pageContext = await getPageContextBegin(pageContextBeginCommon, isHydration, false)
 
   // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
   // - ORDER: we do it before routing, to provide a maximum of information to Route Functions and +onBeforeRoute
@@ -416,7 +416,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (!args.isLogged) logError(err)
 
     // pageContext
-    const pageContext = await getPageContextBegin(true, false, pageContextBeginCommon)
+    const pageContext = await getPageContextBegin(pageContextBeginCommon, false, true)
     if (abortIfOutdated()) return
     objectAssign(pageContext, {
       errorWhileRendering: err,
@@ -691,8 +691,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
 }
 
 async function getPageContextBegin(
-  isForErrorPage: boolean,
-  isHydration: boolean,
   {
     urlOriginal,
     isBackwardNavigation,
@@ -712,6 +710,8 @@ async function getPageContextBegin(
     pageContextInitClient: Record<string, unknown> | undefined
     abortSignal: AbortSignal
   },
+  isHydration: boolean,
+  isForErrorPage: boolean,
 ) {
   if (isHydration) assert(!isForErrorPage)
   const previousPageContext = globalObject.previousPageContext
