@@ -261,7 +261,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (abortIfOutdated()) return
 
     // Handle routing error
-    // - ORDER: TODO/ai
+    // - ORDER: after the concurrency handling above
+    //   - Because a routing error isn't like `throw abort()`: it *doesn't* cancel the render (e.g. the error page is rendered) => it must first wait for the hydration, fire the `pageContext.abortSignal` of the previous page, and await the previous +onRenderClient call (like any other render)
     if (errRouting) {
       await onErrorHandler({ err: errRouting, isLogged: true })
       return
