@@ -291,6 +291,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
         return
       }
 
+      // Navigate to HTML-only and Server Routing pages
       const isClientRoutable = isClientSideRoutable(pageContextFromRoute.pageId, pageContext)
       if (!isClientRoutable) {
         await fullPageLoadOrRenderErrorPage(pageContext, onError)
