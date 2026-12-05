@@ -223,7 +223,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
   )
 
   // Await hydration (unless +hydrationCanBeAborted)
-  // - ORDER: before the rest of this navigation (e.g. fetching the code and pageContext of the next page): the hydration should finish ASAP
   if (!isFirstRender) {
     await globalObject.hydrationAwaitPromise
     if (abortIfOutdated()) return
