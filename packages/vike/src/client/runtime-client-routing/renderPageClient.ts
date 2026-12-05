@@ -81,7 +81,7 @@ const globalObject = getGlobalObject<{
   renderCounter: number
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
-  isHydrationStarted?: true
+  isHydrationRenderCalled?: true
   isFirstRenderDone?: true // Isn't necessarily hydrating (when +hydrationCanBeAborted)
   isTransitioning?: true
   //https://vike.dev/pageContext#previousPageContext
@@ -147,8 +147,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
     assert(isHydration === !isTriggeredByUserAction) // Might change in the future
   }
   if (isHydration) {
-    assert(!globalObject.isHydrationStarted)
-    globalObject.isHydrationStarted = true
+    assert(!globalObject.isHydrationRenderCalled)
+    globalObject.isHydrationRenderCalled = true
   }
 
   const abortController = new AbortController()
