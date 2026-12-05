@@ -183,10 +183,10 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // Route
   // - We must also run it upon hydration to call the onBeforeRoute() hook, which is needed for i18n URL locale extraction.
   // - ORDER: We *must* do the routing before we handle concurrency
-  //   - Because the routing can be cancelled via `throw abort()` — https://vike.dev/onBeforeRoute#throw-abort
+  //   - Because the render can be cancelled during routing via `throw abort()` — https://vike.dev/onBeforeRoute#throw-abort
   //   - More precisely: we must do the routing before calling getIsRenderOutdated() which increments the globalObject.renderCounter concurrency counter
-  //     - Otherwise, incrementing globalObject.renderCounter means to abort the previous render, but we shouldn't abort it as long as the render can be cancelled
-  //   - doNotReRenderIfSamePage isn't like `throw abort()`: it *doesn't* cancel the render (it just says that the page shouldn't be rendered by Vike, but the page *is* rendered and isn't cancelled)
+  //     - Otherwise, incrementing globalObject.renderCounter means to abort the previous render, but we shouldn't abort it as long as this render can be cancelled
+  //   - doNotReRenderIfSamePage isn't like `throw abort()`: it *doesn't* cancel the render (it just says that the page shouldn't be rendered by Vike, but the page *is* rendered and isn't cancelled) => we handle it after calling getIsRenderOutdated()
   let pageContextFromRoute: ReturnType<typeof route> | undefined
   let errRouting: unknown
   try {
@@ -223,7 +223,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   )
 
   // Await hydration (unless +hydrationCanBeAborted)
-  // - ORDER: the hydration should finish ASAP
+  // - ORDER: before the rest of this navigation (e.g. fetching the code and pageContext of the next page): the hydration should finish ASAP
   if (!isFirstRender) {
     await globalObject.hydrationAwaitPromise
     if (abortIfOutdated()) return
@@ -253,10 +253,13 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
     // Fire `pageContext.abortSignal` of the previous page
     // - ORDER: Should be ASAP (good for performance)
+    //   - Before awaiting the previous +onRenderClient call: it can then stop early instead of delaying this navigation — https://vike.dev/onRenderClient#abort
+    //   - After awaiting the hydration: the `pageContext.abortSignal` of an ongoing hydration that cannot be aborted mustn't fire
+    //   - After the doNotReRenderIfSamePage check: the shown page stays, thus its `pageContext.abortSignal` mustn't fire
     abortPreviousNavigation(abortController)
 
     // Ensure no concurrent +onRenderClient calls
-    // - ORDER: we could `await globalObject.onRenderClientPreviousPromise` later just before execHookOnRenderClient() but we prefer doing it early so that `getPageContext()` returns the pageContext of the next page (not the pageContext of the currently shown page)
+    // - ORDER: we could `await globalObject.onRenderClientPreviousPromise` later just before execHookOnRenderClient() but we prefer doing it early, before setting `globalObject.currentPageContext`: while the previous +onRenderClient call runs, `getPageContext()` then returns the pageContext of the page it renders (i.e. `getPageContext() === usePageContext()`) and not the pageContext of this navigation
     //   - Awaiting early might also prevent other potential issues (I don't know)
     await globalObject.onRenderClientPreviousPromise
     if (abortIfOutdated()) return
