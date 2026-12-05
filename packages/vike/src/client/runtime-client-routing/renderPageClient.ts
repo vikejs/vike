@@ -146,6 +146,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     assert(isHydration === !isClientSideNavigation) // Might change in the future
     assert(isHydration === !isTriggeredByUserAction) // Might change in the future
   }
+  // Ensure `isHydration: true` is set only once
   if (isHydration) {
     assert(!globalObject.isHydrationRenderCalled)
     globalObject.isHydrationRenderCalled = true
