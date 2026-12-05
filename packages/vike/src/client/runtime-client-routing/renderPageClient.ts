@@ -418,8 +418,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (!args.isLogged) logError(err)
 
     // pageContext
-    // The error page doesn't hydrate: it replaces the server-side rendered page
-    const pageContext = await getPageContextBegin(true, { ...pageContextBeginArgs, isHydration: false })
+    const pageContext = await getPageContextBegin(true, pageContextBeginArgs)
     if (abortIfOutdated()) return
     objectAssign(pageContext, {
       errorWhileRendering: err,
@@ -717,7 +716,6 @@ async function getPageContextBegin(
     abortSignal: AbortSignal
   },
 ) {
-  if (isHydration) assert(!isForErrorPage)
   const previousPageContext = globalObject.previousPageContext
     ? getPageContextPublicClient(globalObject.previousPageContext)
     : null
@@ -727,7 +725,8 @@ async function getPageContextBegin(
     isHistoryNavigation,
     isClientSideNavigation,
     _isTriggeredByUserAction,
-    isHydration,
+    // TODO/after-merge: assert(!isForErrorPage)
+    isHydration: isHydration && !isForErrorPage,
     isErrorPage: isForErrorPage,
     previousPageContext,
     pageContextsAborted,
