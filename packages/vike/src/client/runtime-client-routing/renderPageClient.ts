@@ -82,7 +82,7 @@ const globalObject = getGlobalObject<{
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
   isHydrationStarted?: true
-  isFirstRenderDone?: true
+  isFirstRenderDone?: true // Isn't necessarily hydrating (when +hydrationCanBeAborted)
   isTransitioning?: true
   //https://vike.dev/pageContext#previousPageContext
   previousPageContext?: PreviousPageContext
@@ -138,10 +138,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
     pageContextInitClient,
     pageContextsAborted = [],
   } = renderArgs
-  if (isHydration) {
-    assert(!globalObject.isHydrationStarted)
-    globalObject.isHydrationStarted = true
-  }
   let { scrollTarget } = renderArgs
   if (
     // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration
@@ -149,6 +145,10 @@ async function renderPageClient(renderArgs: RenderArgs) {
   ) {
     assert(isHydration === !isClientSideNavigation) // Might change in the future
     assert(isHydration === !isTriggeredByUserAction) // Might change in the future
+  }
+  if (isHydration) {
+    assert(!globalObject.isHydrationStarted)
+    globalObject.isHydrationStarted = true
   }
 
   const abortController = new AbortController()
