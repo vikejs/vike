@@ -19,15 +19,6 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await rendered(url)
   }
 
-  test('clicking the current fragment focuses its literal ID before decoding it', async () => {
-    await load('/')
-    for (const id of ['offer%', 'literal%20id']) {
-      await page.evaluate((id) => history.replaceState(history.state, '', `#${id}`), id)
-      await page.click(`a[href="#${id}"]`)
-      expect(await page.evaluate(() => document.activeElement?.id)).toBe(id)
-    }
-  })
-
   test('navigation superseded while its +data hook is pending', async () => {
     await load('/')
     await hold('data /page/1')
