@@ -262,6 +262,18 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     expect(await page.textContent('#data')).toBe('{"client":"2"}')
   })
 
+  test('throw render() from onBeforeRoute() of the first rendering to a URL without page', async () => {
+    await load('/')
+    await page.evaluate(() => sessionStorage.setItem('render', '/does-not-exist'))
+    await page.goto(getServerUrl() + '/page/1')
+    // A full page load would re-run the first rendering => the error page is rendered instead
+    await page.waitForFunction(() => document.querySelector('#data')?.textContent === 'error page')
+    expectLog("Can't render /does-not-exist", { filter: (log) => log.logSource === 'Browser Error' })
+    // rendered() asserts that the navigation fires the error page's pageContext.abortSignal
+    await click('/page/2')
+    await rendered('/page/2')
+  })
+
   test('throw redirect() from onBeforeRoute(), then the redirect target cancelled by throw abort()', async () => {
     await load('/')
     await page.evaluate(() => {
@@ -308,16 +320,10 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
         if (id === 'onBeforeRoute /does-not-exist') document.querySelector<HTMLElement>('a[href="/page/1"]')!.click()
       }
     })
-    let onDocumentRequest!: (url: string) => void
-    const documentRequest = new Promise<string>((resolve) => (onDocumentRequest = resolve))
-    const onRequest = (request: { resourceType(): string; url(): string }) => {
-      if (request.resourceType() === 'document') onDocumentRequest(request.url())
-    }
-    page.on('request', onRequest)
     await click('/does-not-exist')
-    // The navigation that onBeforeRoute() started hasn't routed yet => /does-not-exist isn't superseded, and it does a full page load
-    expect(await documentRequest).toBe(getServerUrl() + '/does-not-exist')
-    page.off('request', onRequest)
+    // A navigation supersedes another one only once it has routed: /does-not-exist commits before the navigation to /page/1 routes, so its full page load wins and the click is lost
+    // - `throw redirect('/page/1')` renders /page/1, see the next test
+    await rendered('/does-not-exist')
     expectLog('the server responded with a status of 404', { filter: (log) => log.logSource === 'Browser Error' })
   })
 
@@ -496,8 +502,8 @@ function installTestHook() {
     held: [] as { id: string; release: () => void; fail: () => void }[],
     // Upon abort, +data throws `abortSignal.reason` like `fetch(url, { signal })` does, or an error of its own
     throwOwnErrorUponAbort: false,
-    // Called upon each hook call, e.g. to start a navigation; +onBeforeRoute cancels its navigation if 'abort' is returned, and redirects it if 'redirect <url>' is returned
-    onHookCall: (_id: string): void | 'abort' | `redirect ${string}` => {},
+    // Called upon each hook call, e.g. to start a navigation; +onBeforeRoute cancels its navigation if 'abort' is returned, redirects it if 'redirect <url>' is returned, and rewrites its URL if 'render <url>' is returned
+    onHookCall: (_id: string): void | 'abort' | `redirect ${string}` | `render ${string}` => {},
   }
   {
     const id = sessionStorage.getItem('hold')
@@ -505,11 +511,14 @@ function installTestHook() {
     if (id) test.hold = [id]
   }
   {
-    // The first rendering's onBeforeRoute() redirects to this URL
+    // The first rendering's onBeforeRoute() redirects to the 'redirect' URL, or rewrites its URL to the 'render' URL
     const url = sessionStorage.getItem('redirect')
+    const urlRewrite = sessionStorage.getItem('render')
     sessionStorage.removeItem('redirect')
+    sessionStorage.removeItem('render')
     const id = `onBeforeRoute ${location.pathname}`
     if (url) test.onHookCall = (hookId) => (hookId === id ? `redirect ${url}` : undefined)
+    if (urlRewrite) test.onHookCall = (hookId) => (hookId === id ? `render ${urlRewrite}` : undefined)
   }
   const testHook = (hookName: string, url: string, abortSignal?: AbortSignal, previousUrl?: string) => {
     const id = `${hookName} ${url}`

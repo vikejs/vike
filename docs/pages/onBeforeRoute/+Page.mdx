@@ -49,22 +49,32 @@ import type { PageContextClient } from 'vike/types'
 import { abort } from 'vike/abort'
 
 export function onBeforeRoute(pageContext: PageContextClient) {
-  // +onBeforeRoute is also called when Vike prefetches links
-  if (pageContext.isPrefetch) return
   if (
-    // E.g. a global value set by your UI components
-    globalThis.hasUnsavedChanges &&
-    // Warn user
-    !window.confirm('Leave this page? Your changes will be lost.')
+    // `throw abort()` can only be used on the client-side
+    pageContext.isClientSide &&
+    // `throw abort()` has no effect on hydration
+    !pageContext.isHydration &&
+    // Don't abort prefetches (that's usually what you want), since
+    // +onBeforeRoute is also called when Vike prefetches links
+    !pageContext.isPrefetch &&
+    // For example, use a global value set by your UI components:
+    globalThis.userHasUnsavedChanges // [!code highlight]
   ) {
-    throw abort()
+    // Warn user
+    if (!window.confirm('Leave this page? Your changes will be lost.')) { // [!code highlight]
+      throw abort() // [!code highlight]
+    } // [!code highlight]
   }
 }
 ```
 
-> This technique is useful because the browser's [`beforeunload` event](https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event) isn't fired upon <Link href="/client-routing">client-side navigation</Link>.
+> This technique is useful since the browser's [`beforeunload` event](https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event) isn't fired upon <Link href="/client-routing">client-side navigation</Link>.
 
-> You can use `throw abort()` only with `+onBeforeRoute`, only on the client-side, and only upon client-side navigation (not hydration).
+> You can use `throw abort()`:
+> - Only in `+onBeforeRoute` hooks or Route Functions
+> - Only on the client-side
+> - Not during hydration
+
 
 
 ## Async
