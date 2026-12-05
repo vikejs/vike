@@ -152,7 +152,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   }
 
   const abortController = new AbortController()
-  const pageContextBase = {
+  const pageContextBeginCommon = {
     urlOriginal,
     isBackwardNavigation,
     isHistoryNavigation,
@@ -164,13 +164,13 @@ async function renderPageClient(renderArgs: RenderArgs) {
     abortSignal: abortController.signal,
   }
 
-  if (globalObject.reloadFrontend && isInfiniteReloadLoopSafe(pageContextBase)) {
+  if (globalObject.reloadFrontend && isInfiniteReloadLoopSafe(pageContextBeginCommon)) {
     fullPageLoad(urlOriginal) // No risk of infinite reload, thanks to isInfiniteReloadLoopSafe()
     return
   }
 
   // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
-  const pageContext = await getPageContextBegin(false, isHydration, pageContextBase)
+  const pageContext = await getPageContextBegin(false, isHydration, pageContextBeginCommon)
 
   // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
   // - ORDER: we do it before routing, to provide a maximum of information to Route Functions and +onBeforeRoute
@@ -415,7 +415,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (!args.isLogged) logError(err)
 
     // pageContext
-    const pageContext = await getPageContextBegin(true, false, pageContextBase)
+    const pageContext = await getPageContextBegin(true, false, pageContextBeginCommon)
     if (abortIfOutdated()) return
     objectAssign(pageContext, {
       errorWhileRendering: err,
