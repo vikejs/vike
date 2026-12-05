@@ -141,16 +141,21 @@ async function renderPageClient(renderArgs: RenderArgs) {
   } = renderArgs
   let { scrollTarget } = renderArgs
   if (
-    // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration
-    pageContextsAborted.length === 0
+    // save client-side KBs
+    globalThis.__VIKE__IS_DEV
   ) {
-    assert(isHydration === !isClientSideNavigation) // Might change in the future
-    assert(isHydration === !isTriggeredByUserAction) // Might change in the future
-  }
-  // Ensure `isHydration: true` is set only once
-  if (isHydration) {
-    assert(!globalObject.isHydrationRenderCalled)
-    globalObject.isHydrationRenderCalled = true
+    if (
+      // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration
+      pageContextsAborted.length === 0
+    ) {
+      assert(isHydration === !isClientSideNavigation) // Might change in the future
+      assert(isHydration === !isTriggeredByUserAction) // Might change in the future
+    }
+    // Ensure `isHydration: true` is set only once
+    if (isHydration) {
+      assert(!globalObject.isHydrationRenderCalled)
+      globalObject.isHydrationRenderCalled = true
+    }
   }
 
   const abortController = new AbortController()
@@ -779,10 +784,15 @@ function getIsRenderOutdated(abortController: AbortController, isHydration: bool
     ? // We always treat the hydrating render as the first render: any other render (e.g. navigation) must always be considered newer than the hydrating render
       0
     : ++globalObject.renderCounter
-  // Ensure only one render has the render number 0
-  if (renderNumber === 0) {
-    assert(!globalObject.isRenderNumberZeroTaken)
-    globalObject.isRenderNumberZeroTaken = true
+  if (
+    // save client-side KBs
+    globalThis.__VIKE__IS_DEV
+  ) {
+    // Ensure only one render has the render number 0
+    if (renderNumber === 0) {
+      assert(!globalObject.isRenderNumberZeroTaken)
+      globalObject.isRenderNumberZeroTaken = true
+    }
   }
 
   let hydrationCanBeAborted = false
