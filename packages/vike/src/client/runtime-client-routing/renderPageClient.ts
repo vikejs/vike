@@ -82,7 +82,7 @@ const globalObject = getGlobalObject<{
   renderCounter: number
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
-  // A rendering committed and replaces the page on screen, until the latest committed rendering settles
+  // A rendering called abortPreviousNavigation() and replaces the page on screen, until the latest such rendering settles
   isReplacingPage?: true
   isFirstRenderDone?: true
   isTransitioning?: true
@@ -240,7 +240,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     errRouting = wrapFalsyError(err)
     logError(errRouting)
   }
-  // Logged here, like errRouting: a newer rendering may supersede this one before it commits
+  // Logged here, like errRouting: this rendering may be superseded before it calls abortPreviousNavigation()
   if (errExternalInfo) logError(wrapFalsyError(errExternalInfo.err))
 
   // Handle concurrent renders
@@ -264,7 +264,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   try {
     return await renderPageNominal()
   } finally {
-    // Let the page on screen hand over errors again once the latest committed rendering settles
+    // Let the page on screen hand over errors again once the latest rendering that called abortPreviousNavigation() settles
     if (globalObject.abortController === abortController) globalObject.isReplacingPage = undefined
   }
 
@@ -286,7 +286,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // Fire `pageContext.abortSignal` of the previous page
     // - ORDER: Should be ASAP (good for performance)
     abortPreviousNavigation(abortController)
-    // A newer rendering that doesn't commit (e.g. a same-page navigation with `doNotReRenderIfSamePage`) leaves the page that threw on screen
+    // A newer rendering that doesn't call abortPreviousNavigation() (e.g. a same-page navigation with `doNotReRenderIfSamePage`) leaves the page that threw on screen
     // - ORDER: before the abortIfOutdated() call below
     if (
       errExternalInfo &&
@@ -852,7 +852,7 @@ function getIsRenderOutdated(abortController: AbortController, isFirstRender: bo
     if (isFirstRender && !hydrationCanBeAborted) return false
 
     const isOutdated = isRenderingErrorPage
-      ? // The error page of a value handed to handleErrorExternal() is still needed until a newer rendering commits
+      ? // The error page of a value handed to handleErrorExternal() is still needed until a newer rendering calls abortPreviousNavigation()
         globalObject.abortController !== abortController
       : // If there is a newer rendering, we should abort all previous renderings
         renderNumber !== globalObject.renderCounter
