@@ -160,7 +160,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isClientSideNavigation,
     _isTriggeredByUserAction: isTriggeredByUserAction,
     pageContextInitClient,
-    isHydration,
     // https://vike.dev/pageContext#abortSignal
     abortSignal: abortController.signal,
   }
@@ -171,7 +170,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   }
 
   // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
-  const pageContext = await getPageContextBegin(false, pageContextBeginArgs)
+  const pageContext = await getPageContextBegin(false, isHydration, pageContextBeginArgs)
 
   // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
   // - ORDER: we do it before routing, to provide a maximum of information to Route Functions and +onBeforeRoute
@@ -416,7 +415,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (!args.isLogged) logError(err)
 
     // pageContext
-    const pageContext = await getPageContextBegin(true, { ...pageContextBeginArgs, isHydration: false })
+    const pageContext = await getPageContextBegin(true, false, pageContextBeginArgs)
     if (abortIfOutdated()) return
     objectAssign(pageContext, {
       errorWhileRendering: err,
@@ -692,6 +691,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
 async function getPageContextBegin(
   isForErrorPage: boolean,
+  isHydration: boolean,
   {
     urlOriginal,
     isBackwardNavigation,
@@ -700,7 +700,6 @@ async function getPageContextBegin(
     isClientSideNavigation,
     _isTriggeredByUserAction,
     pageContextInitClient,
-    isHydration,
     abortSignal,
   }: {
     urlOriginal: string
@@ -710,7 +709,6 @@ async function getPageContextBegin(
     isClientSideNavigation: boolean
     _isTriggeredByUserAction: boolean
     pageContextInitClient: Record<string, unknown> | undefined
-    isHydration: boolean
     abortSignal: AbortSignal
   },
 ) {
