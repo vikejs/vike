@@ -22,11 +22,12 @@ async function onLinkClick(ev: MouseEvent) {
   // Workaround for Firefox bug: clicking on a hash link that doesn't change the current URL causes Firefox to erroneously set `window.history.state = null` without firing any signal that we can detect.
   // - https://github.com/vikejs/vike/issues/1962
   // - https://github.com/sveltejs/kit/issues/8725
-  if (href.includes('#') && isHrefCurrentUrl(href)) {
+  const hashIndex = href.indexOf('#')
+  if (hashIndex !== -1 && isHrefCurrentUrl(href)) {
     // Prevent Firefox from setting `window.history.state` to `null`
     ev.preventDefault()
     // Replicate the browser's native behavior
-    scrollToHashOrTop(href.split('#')[1]!)
+    scrollToHashOrTop(href.slice(hashIndex + 1))
     return
   }
 
