@@ -184,9 +184,9 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // - We must also run it upon hydration to call the onBeforeRoute() hook, which is needed for i18n URL locale extraction.
   // - ORDER: We *must* do the routing before we handle concurrency
   //   - Because the render can be cancelled during routing via `throw abort()` — https://vike.dev/onBeforeRoute#throw-abort
-  //   - More precisely: we must do the routing before calling getIsRenderOutdated() which increments the globalObject.renderCounter concurrency counter
-  //     - Otherwise, incrementing globalObject.renderCounter means to abort the previous render, but we shouldn't abort it as long as this render can be cancelled
-  //   - doNotReRenderIfSamePage isn't like `throw abort()`: it *doesn't* cancel the render (it just says that the page shouldn't be rendered by Vike, but the page *is* rendered and isn't cancelled) => we can handle it after getIsRenderOutdated()
+  //   - More precisely: we must do the routing before calling getIsRenderOutdated() which increments globalObject.renderCounter
+  //     - Otherwise, incrementing globalObject.renderCounter means aborting the previous render, but we shouldn't abort it as long as this render can be cancelled
+  //   - doNotReRenderIfSamePage isn't like `throw abort()`: it *doesn't* cancel the render (it just says that the page shouldn't be rendered by Vike, but the page *is* shown and isn't cancelled)
   let pageContextFromRoute: ReturnType<typeof route> | undefined
   let errRouting: unknown
   try {
@@ -216,7 +216,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
   // Handle concurrent renders
   // - ORDER: We call it ASAP for precise concurrency handling
-  //   - Because any `await` before calling it increases the opportunity for a race condition as to which render is considered the most recent one
+  //   - Because any `await` before it increases the opportunity for a race condition as to which render is considered the most recent one
   const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled } = getIsRenderOutdated(
     abortController,
     isFirstRender,
