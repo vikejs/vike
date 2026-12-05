@@ -1,8 +1,7 @@
 export { initClientRouter }
 
-import { assert } from '../../utils/assert.js'
 import { getGlobalObject } from '../../utils/getGlobalObject.js'
-import { getRenderCount, renderPageClient } from './renderPageClient.js'
+import { renderPageClient } from './renderPageClient.js'
 import { initOnPopState } from './initOnPopState.js'
 import { initOnLinkClick } from './initOnLinkClick.js'
 import { scrollRestoration_init } from './scrollRestoration.js'
@@ -38,9 +37,9 @@ function initClientRouter() {
 }
 
 function renderFirstPage() {
-  assert(getRenderCount() === 0)
   renderPageClient({
     scrollTarget: { preserveScroll: true },
+    isFirstRender: true,
     isClientSideNavigation: false,
     isTriggeredByUserAction: false, // Loading the page isn't always triggered by the user, e.g. Vike reloads the page upon a new deployment
   })
