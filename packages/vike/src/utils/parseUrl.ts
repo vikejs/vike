@@ -16,6 +16,7 @@ export { isUrlExternal }
 export { isBaseServer }
 export { assertUrlComponents }
 export { createUrlFromComponents }
+export { decodeSafe }
 export type { UrlPublic }
 
 import { slice } from './slice.js'
