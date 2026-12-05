@@ -51,12 +51,13 @@ function scrollToHashOrTop(hash: null | string) {
   if (!hash) {
     scrollToTop()
   } else {
-    const hashTarget = findHashTarget(hash) ?? findHashTarget(decodeSafe(hash))
+    const decodedHash = decodeSafe(hash)
+    const hashTarget = findHashTarget(hash) ?? findHashTarget(decodedHash)
     if (hashTarget) {
       hashTarget.scrollIntoView()
       // Is this standard? We just copied SvelteKit: https://github.com/sveltejs/kit/blob/94c45b9372a9ed2b80e21cdca3f235c45edaa5b0/packages/kit/src/runtime/client/client.js#L2132
       hashTarget.focus()
-    } else if (hash === 'top') {
+    } else if (decodedHash.toLowerCase() === 'top') {
       scrollToTop()
     }
   }
