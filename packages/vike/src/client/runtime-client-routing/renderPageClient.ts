@@ -628,7 +628,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
       }
     }
 
-    changeUrl(urlOriginal, overwriteLastHistoryEntry)
+    // The error page of a value handed to handleErrorExternal() shows at the current URL, which can change while it loads (e.g. a hash link)
+    if (!errExternalInfo) changeUrl(urlOriginal, overwriteLastHistoryEntry)
     {
       const previousPageContextBefore = globalObject.renderedPageContext?.previousPageContext
       // Remove previousPageContext of past pages (otherwise all the past pageContext are kept in memory)
