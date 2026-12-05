@@ -27,6 +27,7 @@ async function onLinkClick(ev: MouseEvent) {
     // Prevent Firefox from setting `window.history.state` to `null`
     ev.preventDefault()
     // Replicate the browser's native behavior
+    // - The fragment is everything after the first `#`, including any further `#` characters (e.g. `#part#2` targets `id="part#2"`, not `id="part"`)
     scrollToHashOrTop(href.slice(hashIndex + 1))
     return
   }
