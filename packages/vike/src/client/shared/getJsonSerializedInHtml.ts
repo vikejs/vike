@@ -19,7 +19,8 @@ async function getPageContextSerializedInHtml(
   // A pageContext always serializes as `{…}`, so an array means streamed values https://vike.dev/passToClient#streaming
   const pageContextSerializedInHtml =
     pageContextJson[0] === '['
-      ? (await import('./streamedValues.js')).parsePageContextHtml(pageContextJson, abortSignal)
+      ? // TO-DO/eventually: find a way to remove the dynamic import as it significantly slows down hydration (it delays hydration by one network round-trip)
+        (await import('./streamedValues.js')).parsePageContextHtml(pageContextJson, abortSignal)
       : parse(pageContextJson)
   assert(hasProp(pageContextSerializedInHtml, 'pageId', 'string'))
   assert(hasProp(pageContextSerializedInHtml, 'routeParams', 'string{}'))
