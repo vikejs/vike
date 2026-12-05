@@ -244,8 +244,10 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // Handle concurrent renders
   // - ORDER: We call it ASAP for precise concurrency handling
   //   - Because any `await` before calling it increases the opportunity for a race condition as to which render is considered the most recent one
-  const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled, setIsRenderingErrorPage } =
-    getIsRenderOutdated(abortController, isFirstRender)
+  const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled } = getIsRenderOutdated(
+    abortController,
+    isFirstRender,
+  )
 
   // Await hydration (unless +hydrationCanBeAborted)
   // - ORDER: the hydration should finish ASAP
@@ -279,14 +281,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // Fire `pageContext.abortSignal` of the previous page
     // - ORDER: Should be ASAP (good for performance)
     abortPreviousNavigation(abortController)
-    // A newer rendering that doesn't call abortPreviousNavigation() (e.g. a same-page navigation with `doNotReRenderIfSamePage`) leaves the page that threw on screen
-    // - ORDER: before the abortIfOutdated() call below
-    if (
-      errExternalInfo &&
-      // `throw redirect()` and `throw render('/some-url')` don't render the error page
-      (!isAbortError(errExternalInfo.err) || errExternalInfo.err._pageContextAbort.abortStatusCode)
-    )
-      setIsRenderingErrorPage()
 
     // Ensure no concurrent +onRenderClient calls
     // - ORDER: we could `await globalObject.onRenderClientPreviousPromise` later just before execHookOnRenderClient() but we prefer doing it early so that `getPageContext()` returns the pageContext of the next page (not the pageContext of the currently shown page)
@@ -634,8 +628,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       }
     }
 
-    // The error page of a value handed to handleErrorExternal() shows at the current URL, which can differ from urlOriginal (e.g. the user went Back to the same page meanwhile)
-    if (!errExternalInfo) changeUrl(urlOriginal, overwriteLastHistoryEntry)
+    changeUrl(urlOriginal, overwriteLastHistoryEntry)
     {
       const previousPageContextBefore = globalObject.renderedPageContext?.previousPageContext
       // Remove previousPageContext of past pages (otherwise all the past pageContext are kept in memory)
@@ -833,22 +826,14 @@ function getIsRenderOutdated(abortController: AbortController, isFirstRender: bo
     onRenderClientCalled = true
   }
 
-  let isRenderingErrorPage = false
-  const setIsRenderingErrorPage = () => {
-    isRenderingErrorPage = true
-  }
-
   // TODO/after-merge: say "render(s)" instead of "rendering(s)" (also in other places?)
   /** Whether the current rendering should be aborted because of newer rendering. It should be called after each `await`. */
   const abortIfOutdated = () => {
     // Never abort first render if `hydrationCanBeAborted` isn't `true`
     if (isFirstRender && !hydrationCanBeAborted) return false
 
-    const isOutdated = isRenderingErrorPage
-      ? // The error page of a value handed to handleErrorExternal() is still needed until a newer rendering calls abortPreviousNavigation()
-        globalObject.abortController !== abortController
-      : // If there is a newer rendering, we should abort all previous renderings
-        renderNumber !== globalObject.renderCounter
+    // If there is a newer rendering, we should abort all previous renderings
+    const isOutdated = renderNumber !== globalObject.renderCounter
     // Nothing renders this navigation anymore => we fire `pageContext.abortSignal`
     // - Only until +onRenderClient was called:
     //   - Before +onRenderClient, this navigation is aborted (via `if (abortIfOutdated()) return`) and didn't render the new page (the old page is still fully rendered) => always fire `pageContext.abortSignal`
@@ -861,7 +846,6 @@ function getIsRenderOutdated(abortController: AbortController, isFirstRender: bo
     abortIfOutdated,
     setHydrationCanBeAborted,
     setOnRenderClientCalled,
-    setIsRenderingErrorPage,
   }
 }
 
