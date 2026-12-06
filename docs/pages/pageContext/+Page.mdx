@@ -400,7 +400,7 @@ List of previous `pageContext` aborted by <Link href="/redirect">`throw redirect
 
 > The aborted `pageContext` objects are only available in the environment where they are created. For example, if you `throw render(403)` inside a UI component, the aborted `pageContext` is available on the client only upon client-side navigation — it isn't available upon <Link href="/hydration">hydration</Link>.
 
-<ExperimentalWarning what="`pageContext.pageContextsAborted`">Reach out to the Vike maintainers on GitHub before using it.</ExperimentalWarning>
+<ExperimentalWarning what={<code>pageContext.pageContextsAborted</code>}>Reach out to the Vike maintainers on GitHub before using it.</ExperimentalWarning>
 
 
 ## Custom

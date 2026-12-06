@@ -2,7 +2,7 @@ export { BetaWarning }
 export { ExperimentalWarning }
 
 import React from 'react'
-import { Warning, parseMarkdownMini } from '@brillout/docpress'
+import { Warning } from '@brillout/docpress'
 
 type Props = {
   what?: React.ReactNode
@@ -16,8 +16,7 @@ function BetaWarning({ what, plural, children }: Props) {
       <p>
         {what ? (
           <>
-            {typeof what === 'string' ? parseMarkdownMini(what) : what}{' '}
-            {plural ? 'are beta features' : 'is a beta feature'}
+            {what} {plural ? 'are beta features' : 'is a beta feature'}
           </>
         ) : plural ? (
           'These are beta features'
@@ -37,8 +36,7 @@ function ExperimentalWarning({ what, plural, children }: Props) {
       <p>
         {what ? (
           <>
-            {typeof what === 'string' ? parseMarkdownMini(what) : what}{' '}
-            {plural ? 'are experimental features' : 'is an experimental feature'}
+            {what} {plural ? 'are experimental features' : 'is an experimental feature'}
           </>
         ) : plural ? (
           'These are experimental features'

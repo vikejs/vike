@@ -17,7 +17,7 @@ function anywhere() {
 
 When setting `asyncHook: true`, Vike uses an [async hook](https://nodejs.org/api/async_hooks.html) to access the `pageContext` object on the server. This guarantees `pageContext` access anywhere, as long as `getPageContext()` is called from a stack trace originating from the SSR HTTP request.
 
-<ExperimentalWarning what="`getPageContext({ asyncHook: true })`">
+<ExperimentalWarning what={<code>{'getPageContext({ asyncHook: true })'}</code>}>
   We discourage using `getPageContext({ asyncHook: true })`, because some deployment platforms don't support [async hooks](https://nodejs.org/api/async_hooks.html) (e.g. [Cloudflare without `nodejs_compat`](https://developers.cloudflare.com/workers/runtime-apis/nodejs/asynclocalstorage/)).
 
   Instead, try <Link href="/usePageContext">`usePageContext()`</Link>, or the arguments of Vike hooks (e.g. <Link href="/data">`data(pageContext)`</Link>).
