@@ -76,16 +76,6 @@ import '../assertEnvClient.js'
 
 type PageContextInternalClientAfterRender = NonNullable<Awaited<ReturnType<typeof renderPageClient>>>
 
-/** For handling concurrent renders. (Which render is considered the last one superseding the other renders.) */
-type RenderOrder = {
-  /** The time when the render was initiated. (Ideally the time of the user action that triggered the render.) */
-  timestamp: number
-  /** Tie-breaker for renders with same `timestamp` */
-  inc: number
-  /** Is the hydration render (or a render from `throw redirect()`/`throw render()` during hydration) */
-  isHydration: boolean
-}
-
 const globalObject = getGlobalObject<{
   reloadFrontend?: true
   // Newest render that passed routing (older renders are outdated)
@@ -121,6 +111,16 @@ type PreviousPageContext = { pageId: string } & PageContextConfig &
 type PageContextRouted = { pageId: string; routeParams: Record<string, string> }
 
 type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
+
+/** For handling concurrent renders. (Which render is considered the last one superseding the other renders.) */
+type RenderOrder = {
+  /** The time when the render was initiated. (Ideally the time of the user action that triggered the render.) */
+  timestamp: number
+  /** Tie-breaker for renders with same `timestamp` */
+  inc: number
+  /** Is the hydration render (or a render from `throw redirect()`/`throw render()` during hydration) */
+  isHydration: boolean
+}
 
 type RenderArgs = {
   isHydration?: boolean // Is a misnomer for SPA pages (but the logic remains the same)
