@@ -1,7 +1,9 @@
 export { navigate }
 export { reload }
 export { prefetch }
+export { getPageContextClient }
 export { onPopState }
+export { PROJECT_VERSION as version } from '../../utils/PROJECT_VERSION.js'
 
 import { assertWarning } from '../../utils/assert.js'
 import '../assertEnvServer.js'
@@ -10,6 +12,7 @@ import '../assertEnvServer.js'
 const navigate: never = (() => warnNoEffect('navigate')) as never
 const reload: never = (() => warnNoEffect('reload')) as never
 const prefetch: never = (() => warnNoEffect('prefetch')) as never
+const getPageContextClient: never = (() => null) as never
 const onPopState: never = (() => {}) as never
 
 function warnNoEffect(caller: string) {
