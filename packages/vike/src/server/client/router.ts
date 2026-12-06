@@ -30,6 +30,7 @@ function warn(msg: string) {
   })
 }
 
+// Ensure server-side `vike/client/router` exports stay in sync with client-side exports
 type AssertNever<T extends never> = T
 // @ts-ignore unused type test
 type _test = [
