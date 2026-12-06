@@ -156,7 +156,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     renderArgs.renderOrder ??
     (errExternalInfo ? createRenderOrderErrExternal(errExternalInfo) : createRenderOrder(isHydration))
   let { scrollTarget } = renderArgs
-
+  const isUrlChange = urlOriginal !== getCurrentUrl()
   if (
     // Save client-side KBs
     globalThis.__VIKE__IS_DEV
@@ -298,9 +298,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
       previousPageContext?.pageId &&
       pageContextFromRoute.pageId === previousPageContext.pageId
     if (doNotReRenderIfSamePage && isSamePage) {
-      assert(previousPageContext)
-      // The shown page stays shown, thus it's the current render
-      previousPageContext._renderOrder = renderOrder
+      // The shown page stays shown: it becomes as new as this render
+      Object.assign(previousPageContext!._renderOrder, renderOrder)
       // Skip's Vike's rendering; let the user handle the navigation
       return
     }
@@ -653,8 +652,12 @@ async function renderPageClient(renderArgs: RenderArgs) {
       }
     }
 
-    // The error page of a value handed to handleErrorExternal() shows at the current URL, which can change while it loads (e.g. a hash link)
-    if (!errExternalInfo) changeUrl(urlOriginal, overwriteLastHistoryEntry)
+    if (
+      // We shouldn't undo a URL change made while the page loads (e.g. a hash link)
+      isUrlChange
+    ) {
+      changeUrl(urlOriginal, overwriteLastHistoryEntry)
+    }
     {
       const previousPageContextBefore = globalObject.renderedPageContext?.previousPageContext
       // Remove previousPageContext of past pages (otherwise all the past pageContext are kept in memory)
