@@ -110,7 +110,7 @@ type PageContextRouted = { pageId: string; routeParams: Record<string, string> }
 
 type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
 
-/** For handling concurrent renders. (Which render is the newest one superseding the other renders.) */
+/** For handling concurrent renders. (Which render is the newest one superseding the others.) */
 type RenderOrder = {
   /** The time when the render was initiated. (Ideally the time of the user action that triggered the render.) */
   timestamp: number
