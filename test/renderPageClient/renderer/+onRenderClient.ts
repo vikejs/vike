@@ -5,7 +5,7 @@ import { testHook } from './testHook'
 import { getData } from './getData'
 
 async function onRenderClient(pageContext: PageContextClient) {
-  Object.assign(window, { renderInitiatedAt: pageContext.dangerouslyUseInternals._renderInitiatedAt })
+  Object.assign(window, { renderOrder: pageContext.dangerouslyUseInternals._renderOrder })
   document.querySelector('h1')!.textContent = pageContext.urlPathname
   document.querySelector('#data')!.textContent = getData(pageContext)
   await testHook('onRenderClient', pageContext)

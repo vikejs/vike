@@ -168,9 +168,9 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
       return [beforeClick, performance.now()]
     })
     await rendered('/page/2')
-    const initiatedAt = await page.evaluate(() => (window as any).renderInitiatedAt)
-    expect(initiatedAt.timestamp).to.be.within(beforeClick, afterClick)
-    expect(initiatedAt.inc).toBe(0)
+    const renderOrder = await page.evaluate(() => (window as any).renderOrder)
+    expect(renderOrder.timestamp).to.be.within(beforeClick, afterClick)
+    expect(renderOrder.inc).toBe(0)
     // The first navigation stops at its routing
     const events: string[] = await page.evaluate(() => (window as any).test.events)
     expect(events.includes('onPageTransitionStart /page/1')).toBe(false)
@@ -187,7 +187,7 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     // The redirect target renders with its own route, not the one the server sent for /page/1
     expect(await page.textContent('#data')).toBe('{"client":"2"}')
     // The redirect continues the first render: it's older than any client-side navigation
-    expect(await page.evaluate(() => (window as any).renderInitiatedAt)).to.deep.equal({
+    expect(await page.evaluate(() => (window as any).renderOrder)).to.deep.equal({
       timestamp: 1000,
       inc: 0,
       isHydration: true,
@@ -273,7 +273,7 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await click('/page/2')
     await rendered('/page/2')
     await expectEvent('data /page/1 aborted')
-    expect(await page.evaluate(() => (window as any).renderInitiatedAt)).to.deep.equal({
+    expect(await page.evaluate(() => (window as any).renderOrder)).to.deep.equal({
       timestamp: frozenNow,
       inc: 2,
       isHydration: false,
@@ -282,7 +282,7 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await page.evaluate(() => ((window as any).frozenNow += 1))
     await click('/page/1')
     await rendered('/page/1')
-    expect(await page.evaluate(() => (window as any).renderInitiatedAt)).to.deep.equal({
+    expect(await page.evaluate(() => (window as any).renderOrder)).to.deep.equal({
       timestamp: frozenNow + 1,
       inc: 0,
       isHydration: false,
@@ -311,7 +311,7 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
         { url, microtasks },
       )
       await rendered(url)
-      expect(await page.evaluate(() => (window as any).renderInitiatedAt)).to.deep.equal({
+      expect(await page.evaluate(() => (window as any).renderOrder)).to.deep.equal({
         timestamp: frozenNow,
         inc: microtasks * 2 + 1,
         isHydration: false,
@@ -331,7 +331,7 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await page.evaluate(() => (window as any).releaseGlobalContext())
     await rendered('/page/2')
     // Same `timestamp` and `inc` as the first render: `isHydration` decides
-    expect(await page.evaluate(() => (window as any).renderInitiatedAt)).to.deep.equal({
+    expect(await page.evaluate(() => (window as any).renderOrder)).to.deep.equal({
       timestamp: 1000,
       inc: 0,
       isHydration: false,
@@ -352,7 +352,7 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await reached('onCreatePageContext /hydration/1')
     await click('/page/3')
     await rendered('/page/3')
-    expect(await page.evaluate(() => (window as any).renderInitiatedAt)).to.deep.equal({
+    expect(await page.evaluate(() => (window as any).renderOrder)).to.deep.equal({
       timestamp: 1000,
       inc: 0,
       isHydration: false,
