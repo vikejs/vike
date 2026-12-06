@@ -266,10 +266,9 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await hold('data /page/1')
     await click('/page/1')
     await reached('data /page/1')
-    // A cancelled navigation at the same timestamp must not supersede /page/1
+    // A navigation cancelled by `throw abort()` also takes an `inc`
     await click('/page/3')
     await reached('onBeforeRoute /page/3')
-    expect(await page.evaluate(() => (window as any).test.events.includes('data /page/1 aborted'))).toBe(false)
     await click('/page/2')
     await rendered('/page/2')
     await expectEvent('data /page/1 aborted')
