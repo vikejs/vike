@@ -150,7 +150,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     pageContextInitClient,
     pageContextsAborted = [],
   } = renderArgs
-  const renderOrder = renderArgs.renderOrder ?? getRenderOrder(isHydration)
+  const renderOrder = renderArgs.renderOrder ?? genRenderOrder(isHydration)
   let { scrollTarget } = renderArgs
   if (
     // Save client-side KBs
@@ -798,7 +798,7 @@ function reloadFrontendUponUserAction(err: unknown, logError: boolean) {
   )
 }
 
-function getRenderOrder(isHydration: boolean): RenderOrder {
+function genRenderOrder(isHydration: boolean): RenderOrder {
   const timestamp = performance.now()
   if (isHydration) return { timestamp, inc: 0, isHydration: true }
   const prev = globalObject.renderOrderLastAllocated
