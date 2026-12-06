@@ -245,6 +245,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isHydration,
     renderOrder,
   )
+  if (abortIfOutdated()) return
 
   // Await hydration (unless +hydrationCanBeAborted)
   if (!isHydration) {
