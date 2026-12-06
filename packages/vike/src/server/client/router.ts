@@ -31,8 +31,6 @@ function warn(msg: string) {
 type AssertNever<T extends never> = T
 // @ts-ignore unused type test
 type _test = [
-  // Every client-side export must exist on the server-side (otherwise importing it on the server throws SyntaxError)
   AssertNever<Exclude<keyof typeof exportsClientSide, keyof typeof exportsServerSide | 'version'>>,
-  // Every server-side export must exist on the client-side (otherwise it's a stale stub)
   AssertNever<Exclude<keyof typeof exportsServerSide, keyof typeof exportsClientSide>>,
 ]
