@@ -151,6 +151,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   } = renderArgs
   const renderOrder = renderArgs.renderOrder ?? createRenderOrder(isHydration)
   let { scrollTarget } = renderArgs
+  const isUrlChange = urlOriginal !== getCurrentUrl()
   if (
     // Save client-side KBs
     globalThis.__VIKE__IS_DEV
@@ -616,7 +617,12 @@ async function renderPageClient(renderArgs: RenderArgs) {
       }
     }
 
-    changeUrl(urlOriginal, overwriteLastHistoryEntry)
+    if (
+      // We shouldn't undo a URL change made while the page loads (e.g. a hash link)
+      isUrlChange
+    ) {
+      changeUrl(urlOriginal, overwriteLastHistoryEntry)
+    }
     {
       const previousPageContextBefore = globalObject.renderedPageContext?.previousPageContext
       // Remove previousPageContext of past pages (otherwise all the past pageContext are kept in memory)
