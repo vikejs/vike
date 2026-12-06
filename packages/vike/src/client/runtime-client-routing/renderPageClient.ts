@@ -116,7 +116,7 @@ type RenderOrder = {
   timestamp: number
   /** Tie-breaker for renders with same `timestamp` */
   inc: number
-  /** Is the hydration render (or a render from `throw redirect()`/`throw render()` during hydration) */
+  /** Is the hydration render, or a render that continues it (`throw redirect()`/`throw render()` during hydration, or a value that the hydrated page hands to handleErrorExternal()) */
   isHydration: boolean
 }
 
@@ -133,8 +133,9 @@ type RenderArgs = {
   pageContextsAborted?: PageContextAborted[]
   doNotReRenderIfSamePage?: boolean // Vike shouldn't re-render the page — let the user handle it, see initOnPopState.ts
   pageContextInitClient?: Record<string, unknown>
-  errExternalInfo?: { err: unknown; pageContext: PageContextClient | undefined } // An error thrown outside of Vike's hooks, passed to handleErrorExternal()
+  errExternalInfo?: ErrExternalInfo // An error thrown outside of Vike's hooks, passed to handleErrorExternal()
 }
+type ErrExternalInfo = { err: unknown; pageContext: PageContextClient | undefined; timestamp: number | undefined }
 async function renderPageClient(renderArgs: RenderArgs) {
   catchInfiniteLoop('renderPageClient()')
 
@@ -151,30 +152,10 @@ async function renderPageClient(renderArgs: RenderArgs) {
     pageContextsAborted = [],
     errExternalInfo,
   } = renderArgs
-  const renderOrder = renderArgs.renderOrder ?? createRenderOrder(isHydration)
+  const renderOrder =
+    renderArgs.renderOrder ??
+    (errExternalInfo ? createRenderOrderErrExternal(errExternalInfo) : createRenderOrder(isHydration))
   let { scrollTarget } = renderArgs
-
-  if (errExternalInfo) {
-    const { previousPageContext } = globalObject
-    // The pageContext passed to handleErrorExternal(), or else the one of the shown page
-    const pageContextErrExternal: { abortSignal: AbortSignal; _renderOrder?: RenderOrder } | undefined =
-      errExternalInfo.pageContext ?? previousPageContext
-    const abortSignal = pageContextErrExternal?.abortSignal
-    // That page isn't the current render: a newer render is replacing or has replaced it
-    if (pageContextErrExternal && pageContextErrExternal._renderOrder !== globalObject.renderOrderCurrent) {
-      // Even `throw redirect()` and `throw render()` are only logged: acting on them could navigate away from the page that replaced that page
-      logErrorClient(errExternalInfo.err, abortSignal)
-      return
-    }
-    // The error page itself threw => rendering the error page again can lead to infinite loop
-    if (
-      previousPageContext &&
-      isErrorPage(previousPageContext.pageId, previousPageContext._globalContext._pageConfigs)
-    ) {
-      logErrorClient(errExternalInfo.err, abortSignal)
-      return
-    }
-  }
 
   if (
     // Save client-side KBs
@@ -262,8 +243,28 @@ async function renderPageClient(renderArgs: RenderArgs) {
     errRouting = wrapFalsyError(err)
     logError(errRouting)
   }
-  // Logged here, like errRouting: this rendering may be superseded before it calls abortPreviousNavigation()
-  if (errExternalInfo) logError(wrapFalsyError(errExternalInfo.err))
+  if (errExternalInfo) {
+    const { previousPageContext } = globalObject
+    const abortSignal = (errExternalInfo.pageContext ?? previousPageContext)?.abortSignal
+    // A newer render replaces or has replaced the page that the value originates from, e.g. a navigation that started after that page or after the action that led to the value
+    // - ORDER: right before handleConcurrency(), so that it also catches a navigation that started right before handleErrorExternal() was called
+    const { renderOrderCurrent } = globalObject
+    if (renderOrderCurrent && isNewerRender(renderOrderCurrent, renderOrder)) {
+      // Even `throw redirect()` and `throw render()` are only logged: acting on them could navigate away from the page that replaced that page
+      logErrorClient(errExternalInfo.err, abortSignal)
+      return
+    }
+    // The error page itself threw => rendering the error page again can lead to infinite loop
+    if (
+      previousPageContext &&
+      isErrorPage(previousPageContext.pageId, previousPageContext._globalContext._pageConfigs)
+    ) {
+      logErrorClient(errExternalInfo.err, abortSignal)
+      return
+    }
+    // Logged here, like errRouting: this rendering may be superseded before it calls abortPreviousNavigation()
+    logError(wrapFalsyError(errExternalInfo.err))
+  }
 
   // Handle concurrent renders
   // - ORDER: We call it ASAP, so that older renders notice ASAP that they're outdated
@@ -888,6 +889,26 @@ function createRenderOrder(isHydration: boolean): RenderOrder {
   const { renderOrderLastCreated } = globalObject
   const inc = renderOrderLastCreated?.timestamp === timestamp ? renderOrderLastCreated.inc + 1 : 0
   const renderOrder = { timestamp, inc, isHydration: false }
+  globalObject.renderOrderLastCreated = renderOrder
+  return renderOrder
+}
+// A value handed to handleErrorExternal() continues the render (or the action) it originates from, like a redirect continues its navigation
+function createRenderOrderErrExternal(errExternalInfo: ErrExternalInfo): RenderOrder {
+  // The pageContext passed to handleErrorExternal(), or else the one of the shown page
+  const pageContext =
+    (errExternalInfo.pageContext as { _renderOrder?: RenderOrder } | undefined) ?? globalObject.previousPageContext
+  const renderOrderOrigin =
+    errExternalInfo.timestamp !== undefined
+      ? { timestamp: errExternalInfo.timestamp, inc: 0, isHydration: false }
+      : pageContext?._renderOrder
+  if (!renderOrderOrigin) return createRenderOrder(false)
+  // The next `inc`, so that the value supersedes its origin and the values handed over before it
+  const { renderOrderLastCreated } = globalObject
+  const inc =
+    (renderOrderLastCreated?.timestamp === renderOrderOrigin.timestamp
+      ? renderOrderLastCreated.inc
+      : renderOrderOrigin.inc) + 1
+  const renderOrder = { ...renderOrderOrigin, inc }
   globalObject.renderOrderLastCreated = renderOrder
   return renderOrder
 }
