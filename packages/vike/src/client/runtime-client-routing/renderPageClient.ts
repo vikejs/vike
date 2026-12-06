@@ -87,8 +87,8 @@ type RenderOrder = {
 
 const globalObject = getGlobalObject<{
   reloadFrontend?: true
-  // Latest render that passed routing (supersedes older renders)
-  renderOrderLatest?: RenderOrder
+  // Newest render that passed routing (older renders are outdated)
+  renderOrderCurrent?: RenderOrder
   // Last created value of a client-side navigation (for incrementing `inc` on same-timestamp renders, even before routing)
   renderOrderLastCreated?: RenderOrder
   onRenderClientPreviousPromise?: Promise<unknown>
@@ -207,8 +207,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // - We must also run it upon hydration to call the onBeforeRoute() hook, which is needed for i18n URL locale extraction.
   // - ORDER: We *must* do the routing before we handle concurrency
   //   - Because the render can be cancelled during routing via `throw abort()` — https://vike.dev/onBeforeRoute#throw-abort
-  //   - More precisely: we must do the routing before calling getIsRenderOutdated() which updates globalObject.renderOrderLatest
-  //     - Otherwise, updating globalObject.renderOrderLatest means aborting the previous render, but we shouldn't abort it as long as this render can be cancelled
+  //   - More precisely: we must do the routing before calling getIsRenderOutdated() which updates globalObject.renderOrderCurrent
+  //     - Otherwise, updating globalObject.renderOrderCurrent means aborting the previous render, but we shouldn't abort it as long as this render can be cancelled
   //   - doNotReRenderIfSamePage isn't like `throw abort()`: it *doesn't* cancel the render (it just says that the page shouldn't be rendered by Vike, but the page *is* shown and isn't cancelled)
   let pageContextFromRoute: ReturnType<typeof route> | undefined
   let errRouting: unknown
@@ -814,9 +814,9 @@ function compareRenderOrder(a: RenderOrder, b: RenderOrder): number {
 }
 
 function getIsRenderOutdated(abortController: AbortController, isHydration: boolean, renderOrder: RenderOrder) {
-  const { renderOrderLatest } = globalObject
-  if (!renderOrderLatest || compareRenderOrder(renderOrder, renderOrderLatest) > 0) {
-    globalObject.renderOrderLatest = renderOrder
+  const { renderOrderCurrent } = globalObject
+  if (!renderOrderCurrent || compareRenderOrder(renderOrder, renderOrderCurrent) > 0) {
+    globalObject.renderOrderCurrent = renderOrder
   }
 
   let hydrationCanBeAborted = false
@@ -836,9 +836,9 @@ function getIsRenderOutdated(abortController: AbortController, isHydration: bool
     if (isHydration && !hydrationCanBeAborted) return false
 
     // If there is a newer render, we should abort all previous renders
-    const { renderOrderLatest } = globalObject
-    assert(renderOrderLatest)
-    const isOutdated = compareRenderOrder(renderOrder, renderOrderLatest) < 0
+    const { renderOrderCurrent } = globalObject
+    assert(renderOrderCurrent)
+    const isOutdated = compareRenderOrder(renderOrder, renderOrderCurrent) < 0
     // Nothing renders this navigation anymore => we fire `pageContext.abortSignal`
     // - Only until +onRenderClient was called:
     //   - Before +onRenderClient, this navigation is aborted (via `if (abortIfOutdated()) return`) and didn't render the new page (the old page is still fully rendered) => always fire `pageContext.abortSignal`
