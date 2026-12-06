@@ -850,8 +850,8 @@ function isNewerRender(renderOrder: RenderOrder, renderOrderOther: RenderOrder):
 function createRenderOrder(isHydration: boolean): RenderOrder {
   const timestamp = performance.now()
   if (isHydration) return { timestamp, inc: 0, isHydration: true }
-  const prev = globalObject.renderOrderLastCreated
-  const inc = prev?.timestamp === timestamp ? prev.inc + 1 : 0
+  const { renderOrderLastCreated } = globalObject
+  const inc = renderOrderLastCreated?.timestamp === timestamp ? renderOrderLastCreated.inc + 1 : 0
   const renderOrder = { timestamp, inc, isHydration: false }
   globalObject.renderOrderLastCreated = renderOrder
   return renderOrder
