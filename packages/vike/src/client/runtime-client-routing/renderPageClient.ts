@@ -798,6 +798,10 @@ function reloadFrontendUponUserAction(err: unknown, logError: boolean) {
   )
 }
 
+function compareRenderOrder(a: RenderOrder, b: RenderOrder): number {
+  // We always treat the hydrating render as the first render: any other render (e.g. navigation) must always be considered newer than the hydrating render
+  return Number(b.isHydration) - Number(a.isHydration) || a.timestamp - b.timestamp || a.inc - b.inc
+}
 function createRenderOrder(isHydration: boolean): RenderOrder {
   const timestamp = performance.now()
   if (isHydration) return { timestamp, inc: 0, isHydration: true }
@@ -806,11 +810,6 @@ function createRenderOrder(isHydration: boolean): RenderOrder {
   const renderOrder = { timestamp, inc, isHydration: false }
   globalObject.renderOrderLastCreated = renderOrder
   return renderOrder
-}
-
-function compareRenderOrder(a: RenderOrder, b: RenderOrder): number {
-  // We always treat the hydrating render as the first render: any other render (e.g. navigation) must always be considered newer than the hydrating render
-  return Number(b.isHydration) - Number(a.isHydration) || a.timestamp - b.timestamp || a.inc - b.inc
 }
 
 function getIsRenderOutdated(abortController: AbortController, isHydration: boolean, renderOrder: RenderOrder) {
