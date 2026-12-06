@@ -616,7 +616,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     }
 
     if (
-      // Only upon navigating to another URL — rendering the current URL shouldn't undo a URL change made while the page loads (e.g. a hash link)
+      // We shouldn't undo a URL change made while the page loads (e.g. a hash link)
       isUrlChange
     ) {
       changeUrl(urlOriginal, overwriteLastHistoryEntry)
