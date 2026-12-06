@@ -17,10 +17,10 @@ function Page() {
       // The page throws once a navigation aborts it
       pageContext.abortSignal.addEventListener('abort', () => setShouldThrow(true))
     } else if (location.search === '?hand-over-on-leave') {
-      // The page hands over an error, without its pageContext, and a redirect() once a navigation aborts it
+      // The page hands over an error and a redirect() once a navigation aborts it
       pageContext.abortSignal.addEventListener('abort', () => {
-        handleErrorExternal(new Error('Thrown after render'))
-        handleErrorExternal(redirect('/'))
+        handleErrorExternal(new Error('Thrown after render'), { pageContext: pageContext as PageContextClient })
+        handleErrorExternal(redirect('/'), { pageContext: pageContext as PageContextClient })
       })
     } else if (location.search) {
       setTimeout(() => setShouldThrow(true), 100)
@@ -66,8 +66,8 @@ function Page() {
       <button
         id="two-values"
         onClick={() => {
-          handleErrorExternal(new Error('First value'))
-          handleErrorExternal(new Error('Second value'))
+          handleErrorExternal(new Error('First value'), { pageContext: pageContext as PageContextClient })
+          handleErrorExternal(new Error('Second value'), { pageContext: pageContext as PageContextClient })
         }}
       >
         Hand over two values

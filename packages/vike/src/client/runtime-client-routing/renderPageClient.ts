@@ -245,7 +245,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   }
   if (errExternalInfo) {
     const { previousPageContext } = globalObject
-    const abortSignal = (errExternalInfo.pageContext ?? previousPageContext)?.abortSignal
+    const abortSignal = errExternalInfo.pageContext?.abortSignal
     // A newer render replaces or has replaced the page that the value originates from, e.g. a navigation that started after that page or after the action that led to the value
     // - ORDER: right before handleConcurrency(), so that it also catches a navigation that started right before handleErrorExternal() was called
     const { renderOrderCurrent } = globalObject
@@ -894,14 +894,10 @@ function createRenderOrder(isHydration: boolean): RenderOrder {
 }
 // A value handed to handleErrorExternal() continues the render (or the action) it originates from, like a redirect continues its navigation
 function createRenderOrderErrExternal(errExternalInfo: ErrExternalInfo): RenderOrder {
-  // The pageContext passed to handleErrorExternal(), or else the one of the shown page
-  const pageContext =
-    (errExternalInfo.pageContext as { _renderOrder?: RenderOrder } | undefined) ?? globalObject.previousPageContext
   const renderOrderOrigin =
     errExternalInfo.timestamp !== undefined
       ? { timestamp: errExternalInfo.timestamp, inc: 0, isHydration: false }
-      : pageContext?._renderOrder
-  if (!renderOrderOrigin) return createRenderOrder(false)
+      : (errExternalInfo.pageContext as PageContextClient & { _renderOrder: RenderOrder })._renderOrder
   // The next `inc`, so that the value supersedes its origin and the values handed over before it
   const { renderOrderLastCreated } = globalObject
   const inc =
