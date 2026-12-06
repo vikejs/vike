@@ -81,7 +81,7 @@ type RenderOrder = {
   timestamp: number
   /** Tie-breaker for renders with same `timestamp` */
   inc: number
-  /** Is the hydration render (or a render caused by `throw redirect()`/`throw render()` during hydration) */
+  /** Is the hydration render (or a render from `throw redirect()`/`throw render()` during hydration) */
   isHydration: boolean
 }
 
