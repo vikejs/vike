@@ -76,8 +76,9 @@ import '../assertEnvClient.js'
 
 type PageContextInternalClientAfterRender = NonNullable<Awaited<ReturnType<typeof renderPageClient>>>
 
+/** For handling concurrent renders. (Which render is considered the last one superseding the other renders.) */
 type RenderOrder = {
-  /** The time (`performance.now()`) when the render was initiated (ideally the time of the user action) */
+  /** The time when the render was initiated. (Ideally the time of the user action that triggered the render.) */
   timestamp: number
   /** Tie-breaker for renders with same `timestamp` */
   inc: number
