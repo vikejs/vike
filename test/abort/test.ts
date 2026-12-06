@@ -415,6 +415,62 @@ function testRun(
       await expectUrl('/about')
     })
 
+    test('handleErrorExternal() - a navigation wins over a redirect() that its old page hands over right after', async () => {
+      await page.goto(url)
+      await hydrationDone()
+      await page.click('#navigate-and-redirect')
+      await autoRetry(async () => {
+        expect(await page.textContent('h1')).toBe('About')
+      })
+      await sleep(500) // Long enough for the redirect()
+      await expectUrl('/about')
+      expectBrowserError('AbortRender')
+    })
+
+    test('handleErrorExternal() - the last of two redirect() wins', async () => {
+      await page.goto(url)
+      await hydrationDone()
+      await page.click('#two-redirects')
+      await sleep(1000) // Long enough for both redirect()
+      expect(await page.textContent('h1')).toBe('Welcome')
+      await expectUrl('/')
+    })
+
+    // An action (e.g. a call to the server) hands over its `redirect()` with the timestamp of when it started: the latest of the action and the navigation wins
+    test('handleErrorExternal() - the redirect() of an action that starts after a navigation wins', async () => {
+      let releaseAbout!: () => void
+      const aboutReleased = new Promise<void>((resolve) => (releaseAbout = resolve))
+      await page.route(isAboutCode, async (route) => {
+        await aboutReleased
+        await route.continue()
+      })
+      await page.goto(url)
+      await hydrationDone()
+      await page.click('a[href="/about"]')
+      await page.click('#action-start')
+      await page.click('#action-redirect')
+      await autoRetry(async () => {
+        expect(await page.textContent('h1')).toBe('Welcome')
+      })
+      releaseAbout()
+      await sleep(500) // Long enough for /about to render
+      await page.unroute(isAboutCode)
+      expect(await page.textContent('h1')).toBe('Welcome')
+      await expectUrl('/')
+    })
+    test('handleErrorExternal() - a navigation that starts after an action wins over its redirect()', async () => {
+      const releaseNavigationToAbout = await holdNavigationToAbout()
+      await page.goto(url)
+      await hydrationDone()
+      await page.click('#action-start')
+      await page.click('a[href="/about"]')
+      await page.click('#action-redirect')
+      await autoRetry(() => expectBrowserError('AbortRender'))
+      await releaseNavigationToAbout()
+      await sleep(500) // Long enough for the redirect()
+      await expectUrl('/about')
+    })
+
     test('handleErrorExternal() - an error of the error page is logged once', async () => {
       let errorPageErrors = 0
       const onConsole = (msg: { type(): string; text(): string }) => {

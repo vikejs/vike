@@ -9,7 +9,7 @@ function initOnLinkClick() {
   document.addEventListener('click', onLinkClick)
 }
 async function onLinkClick(ev: MouseEvent) {
-  if (!isNormalLeftClick(ev)) return
+  if (ev.defaultPrevented || !isNormalLeftClick(ev)) return
 
   const linkTag = findLinkTag(ev.target as HTMLElement)
   if (!linkTag) return

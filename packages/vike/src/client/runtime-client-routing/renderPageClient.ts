@@ -118,7 +118,7 @@ type RenderOrder = {
   timestamp: number
   /** Tie-breaker for renders with same `timestamp` */
   inc: number
-  /** Is the hydration render (or a render from `throw redirect()`/`throw render()` during hydration) */
+  /** Is the hydration render, or a render that continues it (`throw redirect()`/`throw render()` during hydration, or a value that the hydrated page hands to handleErrorExternal()) */
   isHydration: boolean
 }
 
@@ -131,11 +131,12 @@ type RenderArgs = {
   isHistoryNavigation?: true
   urlOriginal?: string
   overwriteLastHistoryEntry?: boolean
-  renderOrder?: RenderOrder // A redirect or rewrite continues the original navigation
+  renderOrder?: RenderOrder // A redirect or rewrite continues the original navigation, see also createRenderOrderErrExternal()
   pageContextsAborted?: PageContextAborted[]
   doNotReRenderIfSamePage?: boolean // Vike shouldn't re-render the page — let the user handle it, see initOnPopState.ts
   pageContextInitClient?: Record<string, unknown>
 }
+type ErrExternalInfo = { err: unknown; pageContext: PageContextClient | undefined; timestamp: number | undefined } // An error thrown outside of Vike's hooks, passed to handleErrorExternal()
 
 // A rendering, before it takes its place in the render order
 type RenderBegin = ReturnType<typeof createRender>
@@ -149,14 +150,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   catchInfiniteLoop('renderPageClient()')
 
   const render = createRender(renderArgs)
-  const {
-    urlOriginal,
-    isBackwardNavigation,
-    isHistoryNavigation,
-    isHydration,
-    pageContextsAborted,
-    pageContextBeginCommon,
-  } = render
+  const { isBackwardNavigation, isHistoryNavigation, isHydration, pageContextsAborted } = render
 
   if (
     // Save client-side KBs
@@ -176,13 +170,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
     }
   }
 
-  if (globalObject.reloadFrontend && isInfiniteReloadLoopSafe(pageContextBeginCommon)) {
-    fullPageLoad(urlOriginal) // No risk of infinite reload, thanks to isInfiniteReloadLoopSafe()
-    return
-  }
-
-  // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
-  const pageContext = await getPageContextBegin(pageContextBeginCommon, isHydration, false)
+  const pageContext = await beginRender(render)
+  if (!pageContext) return
 
   // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
   // - ORDER: we do it before routing, to provide a maximum of information to Route Functions and +onBeforeRoute
@@ -231,38 +220,39 @@ async function renderPageClient(renderArgs: RenderArgs) {
 }
 
 // Renders the error page of a value handed to handleErrorExternal(), or follows its `throw render()` or `throw redirect()`
-async function renderErrorExternal(errExternal: unknown, pageContextPassed: PageContextClient | undefined) {
+async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
   catchInfiniteLoop('renderErrorExternal()')
 
-  const { previousPageContext } = globalObject
-  // The pageContext passed to handleErrorExternal(), or else the one of the shown page
-  const pageContextErrExternal: { abortSignal: AbortSignal; _renderOrder?: RenderOrder } | undefined =
-    pageContextPassed ?? previousPageContext
-  const abortSignal = pageContextErrExternal?.abortSignal
-  // That page isn't the current render: a newer render is replacing or has replaced it
-  if (pageContextErrExternal && pageContextErrExternal._renderOrder !== globalObject.renderOrderCurrent) {
+  const render = createRender({
+    isClientSideNavigation: false,
+    isTriggeredByUserAction: false, // The error may not originate from a user action (e.g. a component that throws upon hydration)
+    scrollTarget: { preserveScroll: false },
+    renderOrder: createRenderOrderErrExternal(errExternalInfo),
+  })
+
+  // Renderings leave beginRender() in the order they started
+  // - ORDER: before the check below, so that it sees a navigation that started right before handleErrorExternal() was called
+  if (!(await beginRender(render))) return
+
+  const { err } = errExternalInfo
+  const abortSignal = errExternalInfo.pageContext?.abortSignal
+  const { renderOrderCurrent, previousPageContext } = globalObject
+  // A newer render replaces or has replaced the page that the value originates from, e.g. a navigation that started after that page or after the action that led to the value
+  if (renderOrderCurrent && isNewerRender(renderOrderCurrent, render.renderOrder)) {
     // Even `throw redirect()` and `throw render()` are only logged: acting on them could navigate away from the page that replaced that page
-    logErrorClient(errExternal, abortSignal)
+    logErrorClient(err, abortSignal)
     return
   }
   // The error page itself threw => rendering the error page again can lead to infinite loop
   if (previousPageContext && isErrorPage(previousPageContext.pageId, previousPageContext._globalContext._pageConfigs)) {
-    logErrorClient(errExternal, abortSignal)
+    logErrorClient(err, abortSignal)
     return
   }
 
-  const render = createRender(
-    {
-      isClientSideNavigation: false,
-      isTriggeredByUserAction: false, // The error may not originate from a user action (e.g. a component that throws upon hydration)
-      scrollTarget: { preserveScroll: false },
-    },
-    { isErrorExternal: true },
-  )
-  await renderTarget(render, { err: wrapFalsyError(errExternal) })
+  await renderTarget(render, { err: wrapFalsyError(err) })
 }
 
-function createRender(renderArgs: RenderArgs, { isErrorExternal = false } = {}) {
+function createRender(renderArgs: RenderArgs) {
   const {
     urlOriginal = getCurrentUrl(),
     overwriteLastHistoryEntry = false,
@@ -277,6 +267,7 @@ function createRender(renderArgs: RenderArgs, { isErrorExternal = false } = {}) 
     scrollTarget,
   } = renderArgs
   const renderOrder = renderArgs.renderOrder ?? createRenderOrder(isHydration)
+  const isUrlChange = urlOriginal !== getCurrentUrl()
   const abortController = new AbortController()
   const pageContextBeginCommon = {
     urlOriginal,
@@ -301,10 +292,23 @@ function createRender(renderArgs: RenderArgs, { isErrorExternal = false } = {}) 
     pageContextsAborted,
     scrollTarget,
     renderOrder,
+    isUrlChange,
     abortController,
     pageContextBeginCommon,
-    isErrorExternal, // The error page of a value handed to handleErrorExternal() shows at the current URL
   }
+}
+
+// What all renderings do first
+async function beginRender(renderBegin: RenderBegin) {
+  const { urlOriginal, isHydration, pageContextBeginCommon } = renderBegin
+
+  if (globalObject.reloadFrontend && isInfiniteReloadLoopSafe(pageContextBeginCommon)) {
+    fullPageLoad(urlOriginal) // No risk of infinite reload, thanks to isInfiniteReloadLoopSafe()
+    return null
+  }
+
+  // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
+  return await getPageContextBegin(pageContextBeginCommon, isHydration, false)
 }
 
 // What all renderings share: concurrency handling, then rendering the page or the error page
@@ -341,9 +345,8 @@ async function renderTarget(renderBegin: RenderBegin, target: RenderTarget) {
       previousPageContext?.pageId &&
       pageContextFromRoute.pageId === previousPageContext.pageId
     if (doNotReRenderIfSamePage && isSamePage) {
-      assert(previousPageContext)
-      // The shown page stays shown, thus it's the current render
-      previousPageContext._renderOrder = renderOrder
+      // The shown page stays shown: it becomes as new as this render
+      Object.assign(previousPageContext!._renderOrder, renderOrder)
       // Skip's Vike's rendering; let the user handle the navigation
       return
     }
@@ -691,7 +694,7 @@ async function renderPageView(
 ) {
   const {
     abortController,
-    isErrorExternal,
+    isUrlChange,
     urlOriginal,
     overwriteLastHistoryEntry,
     setOnRenderClientCalled,
@@ -708,8 +711,12 @@ async function renderPageView(
     }
   }
 
-  // The error page of a value handed to handleErrorExternal() shows at the current URL, which can change while it loads (e.g. a hash link)
-  if (!isErrorExternal) changeUrl(urlOriginal, overwriteLastHistoryEntry)
+  if (
+    // We shouldn't undo a URL change made while the page loads (e.g. a hash link)
+    isUrlChange
+  ) {
+    changeUrl(urlOriginal, overwriteLastHistoryEntry)
+  }
   {
     const previousPageContextBefore = globalObject.renderedPageContext?.previousPageContext
     // Remove previousPageContext of past pages (otherwise all the past pageContext are kept in memory)
@@ -954,6 +961,22 @@ function createRenderOrder(isHydration: boolean): RenderOrder {
   const { renderOrderLastCreated } = globalObject
   const inc = renderOrderLastCreated?.timestamp === timestamp ? renderOrderLastCreated.inc + 1 : 0
   const renderOrder = { timestamp, inc, isHydration: false }
+  globalObject.renderOrderLastCreated = renderOrder
+  return renderOrder
+}
+// A value handed to handleErrorExternal() continues the render (or the action) it originates from, like a redirect continues its navigation
+function createRenderOrderErrExternal(errExternalInfo: ErrExternalInfo): RenderOrder {
+  const renderOrderOrigin =
+    errExternalInfo.timestamp !== undefined
+      ? { timestamp: errExternalInfo.timestamp, inc: 0, isHydration: false }
+      : (errExternalInfo.pageContext as PageContextClient & { _renderOrder: RenderOrder })._renderOrder
+  // The next `inc`, so that the value supersedes its origin and the values handed over before it
+  const { renderOrderLastCreated } = globalObject
+  const inc =
+    (renderOrderLastCreated?.timestamp === renderOrderOrigin.timestamp
+      ? renderOrderLastCreated.inc
+      : renderOrderOrigin.inc) + 1
+  const renderOrder = { ...renderOrderOrigin, inc }
   globalObject.renderOrderLastCreated = renderOrder
   return renderOrder
 }
