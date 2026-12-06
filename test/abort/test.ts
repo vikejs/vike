@@ -1,6 +1,17 @@
 export { testRun as test }
 
-import { run, page, test, expect, getServerUrl, fetchHtml, autoRetry, expectLog, partRegex } from '@brillout/test-e2e'
+import {
+  run,
+  page,
+  test,
+  expect,
+  getServerUrl,
+  fetchHtml,
+  autoRetry,
+  expectLog,
+  partRegex,
+  sleep,
+} from '@brillout/test-e2e'
 import { ensureWasClientSideRouted, expectUrl, testCounter, expectPageContextJsonRequest } from '../utils'
 
 function testRun(
@@ -226,10 +237,242 @@ function testRun(
     await testCounter(1)
     await ensureWasClientSideRouted('/pages/index')
   })
+
+  {
+    const url = getServerUrl() + '/throw-after-render'
+    const expectErrThrown = () => autoRetry(() => expectBrowserError('Thrown after render'))
+
+    test('handleErrorExternal() - UI component throws after its page rendered', async () => {
+      await page.goto(url)
+      await hydrationDone()
+      const historyLength = await page.evaluate(() => window.history.length)
+      await page.evaluate(() => ((window as any).hasUnsavedChanges = true)) // +onBeforeRoute doesn't run for a handed-over error
+      await page.click('#throw')
+      await autoRetry(async () => {
+        expect(await page.textContent('p')).toBe('Something went wrong.')
+      })
+      expect(await page.textContent('#data')).toBe('{}')
+      await testCounter()
+      await expectErrThrown()
+      await expectUrl('/throw-after-render')
+      expect(await page.evaluate(() => window.history.length)).toBe(historyLength)
+      await ensureWasClientSideRouted('/pages/throw-after-render')
+    })
+
+    test('handleErrorExternal() - the error page shows at the URL a hash link sets while it loads', async () => {
+      const isErrorPageCode = (u: URL) => u.pathname.includes('pages_error') || u.pathname.includes('/pages/_error/')
+      let releaseErrorPage!: () => void
+      const errorPageReleased = new Promise<void>((resolve) => (releaseErrorPage = resolve))
+      let errorPageRequested!: () => void
+      const errorPageLoading = new Promise<void>((resolve) => (errorPageRequested = resolve))
+      await page.route(isErrorPageCode, async (route) => {
+        errorPageRequested()
+        await errorPageReleased
+        await route.continue()
+      })
+      await page.goto(url)
+      await hydrationDone()
+      const historyLength = await page.evaluate(() => window.history.length)
+      await page.click('#throw')
+      await errorPageLoading
+      await page.evaluate(() => (location.hash = 'section')) // Like a click on <a href="#section">
+      releaseErrorPage()
+      await autoRetry(async () => {
+        expect(await page.textContent('p')).toBe('Something went wrong.')
+      })
+      await page.unroute(isErrorPageCode)
+      await expectErrThrown()
+      await expectUrl('/throw-after-render#section')
+      expect(await page.evaluate(() => window.history.length)).toBe(historyLength + 1) // Only the hash link's entry
+    })
+
+    test("handleErrorExternal() - `throw render('/some-url')` shows that page at the current URL", async () => {
+      await page.goto(url + '?render-about') // The page throws on its own after every load
+      const historyLength = await page.evaluate(() => window.history.length)
+      await autoRetry(async () => {
+        expect(await page.textContent('h1')).toBe('About')
+      })
+      await expectUrl('/throw-after-render?render-about')
+      expect(await page.evaluate(() => window.history.length)).toBe(historyLength)
+    })
+
+    test('handleErrorExternal() - `throw render(404)` shows the error page with `pageContext.is404`', async () => {
+      await page.goto(url + '?render-404') // The page throws on its own after every load
+      await autoRetry(async () => {
+        expect(await page.textContent('p')).toBe('Page not found.')
+      })
+      await expectUrl('/throw-after-render?render-404')
+    })
+
+    test("handleErrorExternal() - no hard reload when `throw render('/some-url')` can't be rendered on the client-side", async () => {
+      const stopCounting = countDocumentRequests()
+      await page.goto(url + '?render-url') // The page throws on its own after every load
+      await sleep(1500) // Long enough for several reloads
+      expect(stopCounting()).toBe(1)
+      expect(await page.textContent('p')).toBe('Something went wrong.')
+      await expectUrl('/throw-after-render?render-url')
+      await autoRetry(() => expectBrowserError("Can't render /does-not-exist"))
+    })
+
+    test('handleErrorExternal() - a value that a newer rendering replaces is logged', async () => {
+      await page.goto(url)
+      await hydrationDone()
+      await page.click('#two-values')
+      await autoRetry(() => expectBrowserError('First value'))
+      expectBrowserError('Second value')
+    })
+
+    // Back from an entry the app added with history.pushState(): Vike doesn't re-render the page, as it stays the same
+    const backToSamePage = () =>
+      page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            window.addEventListener('popstate', () => setTimeout(resolve, 0), { once: true }) // After Vike's listener
+            window.history.back()
+          }),
+      )
+
+    test('handleErrorExternal() - the error page shows after a Back that stays on the same page', async () => {
+      await page.goto(url)
+      await hydrationDone()
+      await page.evaluate(() => window.history.pushState(null, '', '?tab=2'))
+      await backToSamePage()
+      await page.click('#throw')
+      await autoRetry(async () => {
+        expect(await page.textContent('p')).toBe('Something went wrong.')
+      })
+      await expectErrThrown()
+      await expectUrl('/throw-after-render')
+    })
+
+    const isAboutCode = (u: URL) => u.pathname.includes('pages_about') || u.pathname.includes('/pages/about/')
+    // Holds the navigation to /about until it loads the code of /about
+    const holdNavigationToAbout = async () => {
+      let releaseAbout!: () => void
+      const aboutReleased = new Promise<void>((resolve) => (releaseAbout = resolve))
+      await page.route(isAboutCode, async (route) => {
+        await aboutReleased
+        await route.continue()
+      })
+      return async function releaseNavigationToAbout() {
+        releaseAbout()
+        await autoRetry(async () => {
+          expect(await page.textContent('h1')).toBe('About')
+        })
+        await page.unroute(isAboutCode)
+        await expectUrl('/about')
+      }
+    }
+
+    test('handleErrorExternal() - a navigation goes on when the page it replaces throws', async () => {
+      const releaseNavigationToAbout = await holdNavigationToAbout()
+      await page.goto(url + '?throw-on-leave') // The page throws once a navigation aborts it
+      await hydrationDone()
+      await page.click('a[href="/about"]')
+      await expectErrThrown()
+      await releaseNavigationToAbout()
+    })
+
+    test('handleErrorExternal() - a navigation goes on when the page it replaces hands over an error and a redirect() once aborted', async () => {
+      await page.goto(url + '?hand-over-on-leave')
+      await hydrationDone()
+      await page.click('a[href="/about"]')
+      await autoRetry(async () => {
+        expect(await page.textContent('h1')).toBe('About')
+      })
+      await sleep(500) // Long enough for the redirect()
+      await expectUrl('/about')
+      await expectErrThrown()
+      expectBrowserError('AbortRender')
+    })
+
+    test('a Back that stays on the same page cancels a navigation that loads', async () => {
+      let releaseAbout!: () => void
+      const aboutReleased = new Promise<void>((resolve) => (releaseAbout = resolve))
+      await page.route(isAboutCode, async (route) => {
+        await aboutReleased
+        await route.continue()
+      })
+      await page.goto(url)
+      await hydrationDone()
+      await page.evaluate(() => window.history.pushState(null, '', '?tab=2'))
+      await page.click('a[href="/about"]')
+      await backToSamePage()
+      releaseAbout()
+      await sleep(500) // Long enough for /about to render
+      await page.unroute(isAboutCode)
+      expect(await page.textContent('h1')).toBe('Throw after render')
+      await expectUrl('/throw-after-render')
+    })
+
+    test('handleErrorExternal() - `throw redirect()` navigates', async () => {
+      await page.goto(url)
+      await hydrationDone()
+      await page.click('#redirect-about')
+      await autoRetry(async () => {
+        expect(await page.textContent('h1')).toBe('About')
+      })
+      await expectUrl('/about')
+    })
+
+    test('handleErrorExternal() - an error of the error page is logged once', async () => {
+      let errorPageErrors = 0
+      const onConsole = (msg: { type(): string; text(): string }) => {
+        if (msg.type() === 'error' && msg.text().includes('Thrown by the error page')) errorPageErrors++
+      }
+      page.on('console', onConsole)
+      await page.goto(url + '?error-page-throws') // The page throws on its own, then the error page throws
+      await autoRetry(() => expectBrowserError('Thrown by the error page'))
+      await sleep(1000) // Long enough for a second error page
+      page.off('console', onConsole)
+      expect(errorPageErrors).toBe(1)
+      expect(await page.textContent('#root')).toBe('') // React unmounted the error page that threw
+      await expectUrl('/throw-after-render?error-page-throws')
+      await expectErrThrown()
+    })
+
+    // Static assets are hard reloaded only in production
+    if (!isDev) {
+      test("handleErrorExternal() - no hard reload loop when the error page's JavaScript is missing", async () => {
+        const glob = '**/assets/entries/pages_error.*.js'
+        await page.route(glob, (route) => route.abort())
+        const stopCounting = countDocumentRequests()
+        let pageErrors = 0
+        const onPageError = () => pageErrors++
+        page.on('pageerror', onPageError)
+        await page.goto(url + '?late') // The page throws on its own after every load
+        await sleep(1500) // Long enough for several reloads
+        await page.unroute(glob)
+        page.off('pageerror', onPageError)
+        // One reload: the reloaded page doesn't reload again
+        expect(stopCounting()).toBe(2)
+        expect(pageErrors).toBe(0) // The loading error is logged, not thrown
+        await expectErrThrown()
+        await autoRetry(() => expectBrowserError('Failed to fetch dynamically imported module'))
+        expectBrowserError('Failed to load resource: net::ERR_FAILED')
+      })
+    }
+  }
 }
 
 async function hydrationDone() {
   await testCounter()
+}
+
+function expectBrowserError(logText: string) {
+  expectLog(logText, { filter: (log) => log.logSource === 'Browser Error' })
+}
+
+function countDocumentRequests() {
+  let count = 0
+  const onRequest = (request: { isNavigationRequest(): boolean }) => {
+    if (request.isNavigationRequest()) count++
+  }
+  page.on('request', onRequest)
+  return () => {
+    page.off('request', onRequest)
+    return count
+  }
 }
 
 // Click on Cancel (or OK) of the next window.confirm() dialog

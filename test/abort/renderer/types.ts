@@ -3,10 +3,7 @@ export type { PageContextClient }
 export type { PageContext }
 export type { PageProps }
 
-import type {
-  PageContextBuiltInServer,
-  PageContextBuiltInClientWithClientRouting as PageContextBuiltInClient,
-} from 'vike/types'
+import type { PageContextBuiltInServer, PageContextClient as PageContextBuiltInClient } from 'vike/types'
 import React from 'react'
 
 type Page = (pageProps: PageProps) => React.ReactElement
@@ -24,6 +21,6 @@ export type PageContextCustom = {
 }
 
 type PageContextServer = PageContextBuiltInServer<Page> & PageContextCustom
-type PageContextClient = PageContextBuiltInClient<Page> & PageContextCustom
+type PageContextClient = PageContextBuiltInClient & PageContextCustom
 
 type PageContext = PageContextClient | PageContextServer
