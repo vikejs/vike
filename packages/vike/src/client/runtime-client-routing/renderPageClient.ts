@@ -105,7 +105,7 @@ const globalObject = getGlobalObject<{
 type PreviousPageContext = { pageId: string } & PageContextConfig &
   PageContextRouted &
   PageContextCreatedClient &
-  PageContextPublicClient
+  PageContextPublicClient & { _renderOrder: RenderOrder }
 type PageContextRouted = { pageId: string; routeParams: Record<string, string> }
 
 type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
@@ -268,6 +268,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
       previousPageContext?.pageId &&
       pageContextFromRoute.pageId === previousPageContext.pageId
     if (doNotReRenderIfSamePage && isSamePage) {
+      // The shown page stays shown: it becomes as new as this render
+      Object.assign(previousPageContext!._renderOrder, renderOrder)
       // Skip's Vike's rendering; let the user handle the navigation
       return
     }
