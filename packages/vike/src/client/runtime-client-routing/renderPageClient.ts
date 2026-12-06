@@ -840,8 +840,7 @@ function getIsRenderOutdated(abortController: AbortController, isHydration: bool
 /** Whether `renderOrder` is newer than `renderOrderOther` */
 function isNewerRender(renderOrder: RenderOrder, renderOrderOther: RenderOrder): boolean {
   // The hydration render is always the oldest: any other render (e.g. a navigation) is newer, even at the same timestamp
-  if (renderOrderOther.isHydration && !renderOrder.isHydration) return true
-  if (renderOrder.isHydration && !renderOrderOther.isHydration) return false
+  if (renderOrder.isHydration !== renderOrderOther.isHydration) return renderOrderOther.isHydration
   // The render initiated last is the newest
   if (renderOrder.timestamp !== renderOrderOther.timestamp) return renderOrder.timestamp > renderOrderOther.timestamp
   // Same timestamp: the render created last is the newest
