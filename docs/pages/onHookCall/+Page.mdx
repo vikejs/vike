@@ -1,5 +1,5 @@
-import { Link, Warning } from '@brillout/docpress'
-import { ConfigSpec } from '../../components'
+import { Link } from '@brillout/docpress'
+import { BetaWarning, ConfigSpec } from '../../components'
 
 <ConfigSpec
   env="server (and/or client)"
@@ -16,9 +16,7 @@ type Hook = {
 ```
 </ConfigSpec>
 
-<Warning>
-It's in beta: breaking changes may occur with any version update.
-</Warning>
+<BetaWarning />
 
 Called whenever a Vike hook is executed. Commonly used for instrumentation (e.g. Sentry, OpenTelemetry).
 
