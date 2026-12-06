@@ -4,7 +4,7 @@ export { plugin }
 export { plugin as ssr }
 export { getVikeConfig } from './shared/resolveVikeConfigInternal.js'
 // TO-DO/next-major-release: remove
-export { PROJECT_VERSION_DEPRECATED as version } from '../../utils/PROJECT_VERSION.js'
+export { versionDeprecated as version } from '../../utils/PROJECT_VERSION.js'
 export type { VikeVitePluginOptions as UserConfig }
 export type { VikeVitePluginOptions }
 

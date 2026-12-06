@@ -12,4 +12,4 @@ export const PROJECT_VERSION = '0.4.271' as const
  *   import { version } from 'vike'
  *   ```
  */
-export const PROJECT_VERSION_DEPRECATED = PROJECT_VERSION
+export const versionDeprecated = PROJECT_VERSION
