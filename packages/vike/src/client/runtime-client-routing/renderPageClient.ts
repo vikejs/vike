@@ -799,6 +799,7 @@ function reloadFrontendUponUserAction(err: unknown, logError: boolean) {
   )
 }
 
+// TO-DO/after-merge rename getIsRenderOutdated handleConcurrency
 function getIsRenderOutdated(abortController: AbortController, isHydration: boolean, renderOrder: RenderOrder) {
   const { renderOrderCurrent } = globalObject
   if (!renderOrderCurrent || isNewerRender(renderOrder, renderOrderCurrent)) {
