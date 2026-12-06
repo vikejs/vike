@@ -89,8 +89,8 @@ const globalObject = getGlobalObject<{
   reloadFrontend?: true
   // Latest render that passed routing (supersedes older renders)
   renderOrderLatest?: RenderOrder
-  // Last allocated value of a client-side navigation (for incrementing `inc` on same-timestamp renders, even before routing)
-  renderOrderLastAllocated?: RenderOrder
+  // Last created value of a client-side navigation (for incrementing `inc` on same-timestamp renders, even before routing)
+  renderOrderLastCreated?: RenderOrder
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
   isHydrationRenderCalled?: true
@@ -150,7 +150,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     pageContextInitClient,
     pageContextsAborted = [],
   } = renderArgs
-  const renderOrder = renderArgs.renderOrder ?? genRenderOrder(isHydration)
+  const renderOrder = renderArgs.renderOrder ?? createRenderOrder(isHydration)
   let { scrollTarget } = renderArgs
   if (
     // Save client-side KBs
@@ -798,13 +798,13 @@ function reloadFrontendUponUserAction(err: unknown, logError: boolean) {
   )
 }
 
-function genRenderOrder(isHydration: boolean): RenderOrder {
+function createRenderOrder(isHydration: boolean): RenderOrder {
   const timestamp = performance.now()
   if (isHydration) return { timestamp, inc: 0, isHydration: true }
-  const prev = globalObject.renderOrderLastAllocated
+  const prev = globalObject.renderOrderLastCreated
   const inc = prev?.timestamp === timestamp ? prev.inc + 1 : 0
   const renderOrder = { timestamp, inc, isHydration: false }
-  globalObject.renderOrderLastAllocated = renderOrder
+  globalObject.renderOrderLastCreated = renderOrder
   return renderOrder
 }
 
