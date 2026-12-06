@@ -338,6 +338,27 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     expect(events.filter((event) => event === 'data /page/1' || event === 'onRenderClient /page/1').length).toBe(0)
   })
 
+  test('navigation at timestamp 0 supersedes the redirect of the first render', async () => {
+    await load('/')
+    await page.evaluate(() => {
+      sessionStorage.setItem('redirect', '/hydration/1')
+      sessionStorage.setItem('hold', 'onCreatePageContext /hydration/1')
+      sessionStorage.setItem('freezeClock', '0')
+    })
+    await page.goto(getServerUrl() + '/page/1')
+    await reached('onCreatePageContext /hydration/1')
+    await click('/page/3')
+    await rendered('/page/3')
+    expect(await page.evaluate(() => (window as any).renderInitiatedAt)).to.deep.equal({
+      timestamp: 0,
+      inc: 0,
+      isHydration: false,
+    })
+    // The redirect has `pageContext.isHydration === false`: unlike the first render, it's aborted even though /hydration/1 sets +hydrationCanBeAborted to false
+    const events: string[] = await page.evaluate(() => (window as any).test.events)
+    expect(events.filter((event) => event === 'data /hydration/1' || event === 'onRenderClient /hydration/1').length).toBe(0)
+  })
+
   for (const seed of [1, 2, 3, 4, 5]) {
     test(`random navigations - seed ${seed}`, async () => {
       await load('/')
