@@ -798,20 +798,6 @@ function reloadFrontendUponUserAction(err: unknown, logError: boolean) {
   )
 }
 
-function compareRenderOrder(a: RenderOrder, b: RenderOrder): number {
-  // We always treat the hydrating render as the first render: any other render (e.g. navigation) must always be considered newer than the hydrating render
-  return Number(b.isHydration) - Number(a.isHydration) || a.timestamp - b.timestamp || a.inc - b.inc
-}
-function createRenderOrder(isHydration: boolean): RenderOrder {
-  const timestamp = performance.now()
-  if (isHydration) return { timestamp, inc: 0, isHydration: true }
-  const prev = globalObject.renderOrderLastCreated
-  const inc = prev?.timestamp === timestamp ? prev.inc + 1 : 0
-  const renderOrder = { timestamp, inc, isHydration: false }
-  globalObject.renderOrderLastCreated = renderOrder
-  return renderOrder
-}
-
 function getIsRenderOutdated(abortController: AbortController, isHydration: boolean, renderOrder: RenderOrder) {
   const { renderOrderCurrent } = globalObject
   if (!renderOrderCurrent || compareRenderOrder(renderOrder, renderOrderCurrent) > 0) {
@@ -851,6 +837,19 @@ function getIsRenderOutdated(abortController: AbortController, isHydration: bool
     setHydrationCanBeAborted,
     setOnRenderClientCalled,
   }
+}
+function compareRenderOrder(a: RenderOrder, b: RenderOrder): number {
+  // We always treat the hydrating render as the first render: any other render (e.g. navigation) must always be considered newer than the hydrating render
+  return Number(b.isHydration) - Number(a.isHydration) || a.timestamp - b.timestamp || a.inc - b.inc
+}
+function createRenderOrder(isHydration: boolean): RenderOrder {
+  const timestamp = performance.now()
+  if (isHydration) return { timestamp, inc: 0, isHydration: true }
+  const prev = globalObject.renderOrderLastCreated
+  const inc = prev?.timestamp === timestamp ? prev.inc + 1 : 0
+  const renderOrder = { timestamp, inc, isHydration: false }
+  globalObject.renderOrderLastCreated = renderOrder
+  return renderOrder
 }
 
 // Fire `pageContext.abortSignal` of the previous page
