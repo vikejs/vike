@@ -7,13 +7,11 @@
 export { navigate, reload } from './navigate.js'
 export { prefetch } from './prefetch.js'
 export { getPageContextClient } from './renderPageClient.js'
-// TO-DO/next-major-release: remove
-export { versionDeprecated as version } from '../../utils/PROJECT_VERSION.js'
+export { versionDeprecated as version } from '../../utils/PROJECT_VERSION.js' // TO-DO/next-major-release: remove
 
+// TO-DO/next-major-release: remove this
 import type { PageContextBuiltInClientWithClientRouting } from '../../types/PageContext.js'
 import '../assertEnvClient.js'
-
-// TO-DO/next-major-release: remove
 /** @deprecated
  * Replace:
  *   ```

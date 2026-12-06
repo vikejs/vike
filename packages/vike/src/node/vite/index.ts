@@ -3,8 +3,7 @@ export { plugin }
 // TO-DO/next-major-release: remove
 export { plugin as ssr }
 export { getVikeConfig } from './shared/resolveVikeConfigInternal.js'
-// TO-DO/next-major-release: remove
-export { versionDeprecated as version } from '../../utils/PROJECT_VERSION.js'
+export { versionDeprecated as version } from '../../utils/PROJECT_VERSION.js' // TO-DO/next-major-release: remove
 export type { VikeVitePluginOptions as UserConfig }
 export type { VikeVitePluginOptions }
 
