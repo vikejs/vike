@@ -4,6 +4,7 @@ export { getPageContextClient }
 export { createPageContextFromServer_experimentalRSC }
 export type { PageContextBegin }
 export type { PageContextInternalClientAfterRender }
+export type { RenderInitiatedAt }
 
 import { assert, assertInfo, assertUsage, assertWarning } from '../../utils/assert.js'
 import { catchInfiniteLoop } from '../../utils/catchInfiniteLoop.js'
@@ -76,13 +77,22 @@ import '../assertEnvClient.js'
 
 type PageContextInternalClientAfterRender = NonNullable<Awaited<ReturnType<typeof renderPageClient>>>
 
+type RenderInitiatedAt = {
+  /** Monotonic `performance.now()` timestamp (`0` for the initial hydration render). */
+  timestamp: number
+  /** Tie-breaker incremented when multiple renders start at the same `timestamp` (`0` in the normal case). */
+  inc: number
+}
+
 const globalObject = getGlobalObject<{
   reloadFrontend?: true
-  renderCounter: number
+  // Latest render that passed routing (supersedes older renders)
+  renderInitiatedAtLatest: RenderInitiatedAt
+  // Last allocated value (for incrementing `inc` on same-timestamp renders, even before routing)
+  renderInitiatedAtLastAllocated: RenderInitiatedAt
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
   isHydrationRenderCalled?: true
-  isRenderNumberZeroTaken?: true
   isFirstRenderDone?: true // Isn't necessarily hydrating (when +hydrationCanBeAborted)
   isTransitioning?: true
   //https://vike.dev/pageContext#previousPageContext
@@ -97,7 +107,8 @@ const globalObject = getGlobalObject<{
   (() => {
     const { promise: hydrationAwaitPromise, resolve: hydrationAwaitPromiseResolve } = genPromise()
     return {
-      renderCounter: 0,
+      renderInitiatedAtLatest: { timestamp: 0, inc: 0 },
+      renderInitiatedAtLastAllocated: { timestamp: 0, inc: 0 },
       hydrationAwaitPromise,
       hydrationAwaitPromiseResolve,
     }
@@ -120,7 +131,7 @@ type RenderArgs = {
   isHistoryNavigation?: true
   urlOriginal?: string
   overwriteLastHistoryEntry?: boolean
-  renderInitiatedAt?: number // A redirect or rewrite continues the original navigation
+  renderInitiatedAt?: RenderInitiatedAt // A redirect or rewrite continues the original navigation
   pageContextsAborted?: PageContextAborted[]
   doNotReRenderIfSamePage?: boolean // Vike shouldn't re-render the page — let the user handle it, see initOnPopState.ts
   pageContextInitClient?: Record<string, unknown>
@@ -137,11 +148,10 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isHydration = false,
     isClientSideNavigation,
     isTriggeredByUserAction,
-    // The initial document navigation started at the browser's performance time origin.
-    renderInitiatedAt = isHydration ? 0 : performance.now(),
     pageContextInitClient,
     pageContextsAborted = [],
   } = renderArgs
+  const renderInitiatedAt = renderArgs.renderInitiatedAt ?? getRenderInitiatedAt(isHydration)
   let { scrollTarget } = renderArgs
   if (
     // Save client-side KBs
@@ -183,6 +193,12 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
   const pageContext = await getPageContextBegin(pageContextBeginCommon, isHydration, false)
 
+  // Skip routing if a newer render has already passed routing while this render awaited getPageContextBegin()
+  if (!isHydration && compareRenderInitiatedAt(renderInitiatedAt, globalObject.renderInitiatedAtLatest) < 0) {
+    abortController.abort()
+    return
+  }
+
   // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
   // - ORDER: we do it before routing, to provide a maximum of information to Route Functions and +onBeforeRoute
   if (isHydration) {
@@ -198,8 +214,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // - We must also run it upon hydration to call the onBeforeRoute() hook, which is needed for i18n URL locale extraction.
   // - ORDER: We *must* do the routing before we handle concurrency
   //   - Because the render can be cancelled during routing via `throw abort()` — https://vike.dev/onBeforeRoute#throw-abort
-  //   - More precisely: we must do the routing before calling getIsRenderOutdated() which increments globalObject.renderCounter
-  //     - Otherwise, incrementing globalObject.renderCounter means aborting the previous render, but we shouldn't abort it as long as this render can be cancelled
+  //   - More precisely: we must do the routing before calling getIsRenderOutdated() which updates globalObject.renderInitiatedAtLatest
+  //     - Otherwise, updating globalObject.renderInitiatedAtLatest means aborting the previous render, but we shouldn't abort it as long as this render can be cancelled
   //   - doNotReRenderIfSamePage isn't like `throw abort()`: it *doesn't* cancel the render (it just says that the page shouldn't be rendered by Vike, but the page *is* shown and isn't cancelled)
   let pageContextFromRoute: ReturnType<typeof route> | undefined
   let errRouting: unknown
@@ -234,7 +250,9 @@ async function renderPageClient(renderArgs: RenderArgs) {
   const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled } = getIsRenderOutdated(
     abortController,
     isHydration,
+    renderInitiatedAt,
   )
+  if (abortIfOutdated()) return
 
   // Await hydration (unless +hydrationCanBeAborted)
   if (!isHydration) {
@@ -720,7 +738,7 @@ async function getPageContextBegin(
     pageContextsAborted: PageContextAborted[]
     isClientSideNavigation: boolean
     _isTriggeredByUserAction: boolean
-    _renderInitiatedAt: number
+    _renderInitiatedAt: RenderInitiatedAt
     pageContextInitClient: Record<string, unknown> | undefined
     abortSignal: AbortSignal
   },
@@ -788,20 +806,36 @@ function reloadFrontendUponUserAction(err: unknown, logError: boolean) {
   )
 }
 
-function getIsRenderOutdated(abortController: AbortController, isHydration: boolean) {
-  const renderNumber = isHydration
-    ? // We always treat the hydrating render as the first render: any other render (e.g. navigation) must always be considered newer than the hydrating render
-      0
-    : ++globalObject.renderCounter
+function getRenderInitiatedAt(isHydration: boolean): RenderInitiatedAt {
+  if (isHydration) {
+    // We always treat the hydrating render as the first render (at the browser's performance time origin): any other render (e.g. navigation) must always be considered newer than the hydrating render
+    return { timestamp: 0, inc: 0 }
+  }
+  const now = performance.now()
+  const prev = globalObject.renderInitiatedAtLastAllocated
+  const next = now > prev.timestamp ? { timestamp: now, inc: 0 } : { timestamp: prev.timestamp, inc: prev.inc + 1 }
+  globalObject.renderInitiatedAtLastAllocated = next
+  return next
+}
+
+function compareRenderInitiatedAt(a: RenderInitiatedAt, b: RenderInitiatedAt): number {
+  return a.timestamp - b.timestamp || a.inc - b.inc
+}
+
+function getIsRenderOutdated(
+  abortController: AbortController,
+  isHydration: boolean,
+  renderInitiatedAt: RenderInitiatedAt,
+) {
   if (
     // Save client-side KBs
-    globalThis.__VIKE__IS_DEV
+    globalThis.__VIKE__IS_DEV &&
+    isHydration
   ) {
-    // Ensure only one render has the render number 0
-    if (renderNumber === 0) {
-      assert(!globalObject.isRenderNumberZeroTaken)
-      globalObject.isRenderNumberZeroTaken = true
-    }
+    assert(renderInitiatedAt.timestamp === 0 && renderInitiatedAt.inc === 0)
+  }
+  if (compareRenderInitiatedAt(renderInitiatedAt, globalObject.renderInitiatedAtLatest) > 0) {
+    globalObject.renderInitiatedAtLatest = renderInitiatedAt
   }
 
   let hydrationCanBeAborted = false
@@ -821,7 +855,7 @@ function getIsRenderOutdated(abortController: AbortController, isHydration: bool
     if (isHydration && !hydrationCanBeAborted) return false
 
     // If there is a newer render, we should abort all previous renders
-    const isOutdated = renderNumber !== globalObject.renderCounter
+    const isOutdated = compareRenderInitiatedAt(renderInitiatedAt, globalObject.renderInitiatedAtLatest) < 0
     // Nothing renders this navigation anymore => we fire `pageContext.abortSignal`
     // - Only until +onRenderClient was called:
     //   - Before +onRenderClient, this navigation is aborted (via `if (abortIfOutdated()) return`) and didn't render the new page (the old page is still fully rendered) => always fire `pageContext.abortSignal`

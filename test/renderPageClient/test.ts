@@ -169,7 +169,8 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     })
     await rendered('/page/2')
     const initiatedAt = await page.evaluate(() => (window as any).renderInitiatedAt)
-    expect(initiatedAt).to.be.within(beforeClick, afterClick)
+    expect(initiatedAt.timestamp).to.be.within(beforeClick, afterClick)
+    expect(initiatedAt.inc).toBe(0)
     // The first navigation stops at its routing
     const events: string[] = await page.evaluate(() => (window as any).test.events)
     expect(events.includes('onPageTransitionStart /page/1')).toBe(false)
@@ -182,7 +183,7 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await rendered('/page/2')
     // The redirect target renders with its own route, not the one the server sent for /page/1
     expect(await page.textContent('#data')).toBe('{"client":"2"}')
-    expect(await page.evaluate(() => (window as any).renderInitiatedAt)).toBe(0)
+    expect(await page.evaluate(() => (window as any).renderInitiatedAt)).to.deep.equal({ timestamp: 0, inc: 0 })
   })
 
   test('throw redirect() from onBeforeRoute() of a URL without page', async () => {
@@ -240,6 +241,82 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await release('data /page/2')
     // The cancelled navigation is as if it never happened => /page/2 renders
     await rendered('/page/2')
+  })
+
+  test('navigations with the same performance.now() timestamp', async () => {
+    await load('/')
+    const frozenNow = await page.evaluate(() => {
+      const now = performance.now() + 1
+      ;(window as any).frozenNow = now
+      performance.now = () => (window as any).frozenNow
+      const { test } = window as any
+      test.onHookCall = (id: string) => {
+        if (id === 'onBeforeRoute /page/3') return 'abort'
+      }
+      return now
+    })
+    await hold('data /page/1')
+    await click('/page/1')
+    await reached('data /page/1')
+    // A cancelled navigation at the same timestamp must not supersede /page/1
+    await click('/page/3')
+    await reached('onBeforeRoute /page/3')
+    expect(await page.evaluate(() => (window as any).test.events.includes('data /page/1 aborted'))).toBe(false)
+    await click('/page/2')
+    await rendered('/page/2')
+    await expectEvent('data /page/1 aborted')
+    expect(await page.evaluate(() => (window as any).renderInitiatedAt)).to.deep.equal({ timestamp: frozenNow, inc: 2 })
+    // Advancing the clock resets `inc` back to 0
+    await page.evaluate(() => ((window as any).frozenNow += 1))
+    await click('/page/1')
+    await rendered('/page/1')
+    expect(await page.evaluate(() => (window as any).renderInitiatedAt)).to.deep.equal({
+      timestamp: frozenNow + 1,
+      inc: 0,
+    })
+  })
+
+  test('redirect does not supersede a newer navigation at the same timestamp', async () => {
+    await load('/')
+    const frozenNow = await page.evaluate(() => {
+      const now = performance.now() + 1
+      performance.now = () => now
+      const { test } = window as any
+      test.onHookCall = (id: string) => {
+        if (id === 'onBeforeRoute /page/1') return 'redirect /page/2'
+      }
+      return now
+    })
+    for (let microtasks = 0; microtasks <= 12; microtasks++) {
+      const url = microtasks % 2 ? '/' : '/page/3'
+      await page.evaluate(
+        async ({ url, microtasks }) => {
+          document.querySelector<HTMLElement>('a[href="/page/1"]')!.click()
+          for (let i = 0; i < microtasks; i++) await null
+          document.querySelector<HTMLElement>(`a[href="${url}"]`)!.click()
+        },
+        { url, microtasks },
+      )
+      await rendered(url)
+      expect(await page.evaluate(() => (window as any).renderInitiatedAt)).to.deep.equal({
+        timestamp: frozenNow,
+        inc: microtasks * 2 + 1,
+      })
+    }
+  })
+
+  test('navigation at timestamp 0 supersedes the first render', async () => {
+    await load('/')
+    await page.evaluate(() => {
+      sessionStorage.setItem('holdGlobalContext', '1')
+      sessionStorage.setItem('freezeClock', '0')
+    })
+    await page.goto(getServerUrl() + '/page/1')
+    await page.waitForFunction(() => typeof (window as any).releaseGlobalContext === 'function')
+    await click('/page/2')
+    await page.evaluate(() => (window as any).releaseGlobalContext())
+    await rendered('/page/2')
+    expect(await page.evaluate(() => (window as any).renderInitiatedAt)).to.deep.equal({ timestamp: 0, inc: 1 })
   })
 
   for (const seed of [1, 2, 3, 4, 5]) {
@@ -319,6 +396,14 @@ function installTestHook() {
     const id = sessionStorage.getItem('hold')
     sessionStorage.removeItem('hold')
     if (id) test.hold = [id]
+  }
+  {
+    const frozenClock = sessionStorage.getItem('freezeClock')
+    sessionStorage.removeItem('freezeClock')
+    if (frozenClock !== null) {
+      const now = Number(frozenClock)
+      performance.now = () => now
+    }
   }
   {
     // The first render's onBeforeRoute() redirects to the 'redirect' URL
