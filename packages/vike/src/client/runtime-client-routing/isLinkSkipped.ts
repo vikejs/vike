@@ -38,7 +38,7 @@ function isVikeLink(linkTag: HTMLElement) {
 function isLinkExternal(linkTag: HTMLElement) {
   const target = linkTag.getAttribute('target')
   const rel = linkTag.getAttribute('rel')
-  return target === '_blank' || target === '_external' || rel === 'external' || linkTag.hasAttribute('download')
+  return (!!target && target !== '_self') || rel === 'external' || linkTag.hasAttribute('download')
 }
 function isLinkIgnored(linkTag: HTMLElement) {
   return linkTag.getAttribute('data-vike') === 'false'
