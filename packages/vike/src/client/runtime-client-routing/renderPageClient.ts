@@ -77,11 +77,11 @@ import '../assertEnvClient.js'
 type PageContextInternalClientAfterRender = NonNullable<Awaited<ReturnType<typeof renderPageClient>>>
 
 type RenderInitiatedAt = {
-  /** `performance.now()` when the render was initiated (a redirect or rewrite keeps the value of the render it continues). */
+  /** `performance.now()` when the render was initiated. */
   timestamp: number
   /** Tie-breaker incremented when multiple navigations start at the same `timestamp` (`0` in the normal case). */
   inc: number
-  /** Initiated by the page load: the hydration render, or a redirect/rewrite of it (then `pageContext.isHydration` is `false`). It's older than any client-side navigation, including one at the same `timestamp`. */
+  /** The hydration render: it's older than any other render, including one at the same `timestamp`. */
   isHydration: boolean
 }
 
@@ -130,7 +130,6 @@ type RenderArgs = {
   isHistoryNavigation?: true
   urlOriginal?: string
   overwriteLastHistoryEntry?: boolean
-  renderInitiatedAt?: RenderInitiatedAt // A redirect or rewrite continues the original navigation
   pageContextsAborted?: PageContextAborted[]
   doNotReRenderIfSamePage?: boolean // Vike shouldn't re-render the page — let the user handle it, see initOnPopState.ts
   pageContextInitClient?: Record<string, unknown>
@@ -150,7 +149,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     pageContextInitClient,
     pageContextsAborted = [],
   } = renderArgs
-  const renderInitiatedAt = renderArgs.renderInitiatedAt ?? getRenderInitiatedAt(isHydration)
+  const renderInitiatedAt = getRenderInitiatedAt(isHydration)
   let { scrollTarget } = renderArgs
   if (
     // Save client-side KBs
@@ -578,7 +577,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (pageContextAbort._urlRewrite) {
       await renderPageClient({
         ...renderArgs,
-        renderInitiatedAt,
         isHydration: false,
         scrollTarget: undefined,
         pageContextsAborted,
@@ -596,7 +594,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
       } else {
         await renderPageClient({
           ...renderArgs,
-          renderInitiatedAt,
           isHydration: false,
           scrollTarget: undefined,
           urlOriginal: urlRedirect,
@@ -830,13 +827,6 @@ function getIsRenderOutdated(
   isHydration: boolean,
   renderInitiatedAt: RenderInitiatedAt,
 ) {
-  if (
-    // Save client-side KBs
-    globalThis.__VIKE__IS_DEV &&
-    isHydration
-  ) {
-    assert(renderInitiatedAt.isHydration)
-  }
   const { renderInitiatedAtLatest } = globalObject
   if (!renderInitiatedAtLatest || compareRenderInitiatedAt(renderInitiatedAt, renderInitiatedAtLatest) > 0) {
     globalObject.renderInitiatedAtLatest = renderInitiatedAt
