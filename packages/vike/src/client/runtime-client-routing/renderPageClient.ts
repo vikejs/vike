@@ -151,8 +151,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
   } = renderArgs
   const renderOrder = renderArgs.renderOrder ?? createRenderOrder(isHydration)
   let { scrollTarget } = renderArgs
-  // Whether the render navigates to another URL
-  // - Hydration, Back/Forward and reload() render the current URL, which the user can change while the page loads (e.g. by clicking on a hash link): we shouldn't change it back
   const isUrlChange = urlOriginal !== getCurrentUrl()
   if (
     // Save client-side KBs
@@ -617,7 +615,12 @@ async function renderPageClient(renderArgs: RenderArgs) {
       }
     }
 
-    if (isUrlChange) changeUrl(urlOriginal, overwriteLastHistoryEntry)
+    if (
+      // Only upon navigating to another URL — rendering the current URL shouldn't undo a URL change made while the page loads (e.g. a hash link)
+      isUrlChange
+    ) {
+      changeUrl(urlOriginal, overwriteLastHistoryEntry)
+    }
     {
       const previousPageContextBefore = globalObject.renderedPageContext?.previousPageContext
       // Remove previousPageContext of past pages (otherwise all the past pageContext are kept in memory)
