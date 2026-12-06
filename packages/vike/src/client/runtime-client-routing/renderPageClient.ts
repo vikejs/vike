@@ -78,10 +78,8 @@ type PageContextInternalClientAfterRender = NonNullable<Awaited<ReturnType<typeo
 
 const globalObject = getGlobalObject<{
   reloadFrontend?: true
-  // Newest render that passed routing (older renders are outdated)
-  renderOrderCurrent?: RenderOrder
-  // Last created value of a client-side navigation (for incrementing `inc` on same-timestamp renders, even before routing)
-  renderOrderLastCreated?: RenderOrder
+  renderOrderCurrent?: RenderOrder // The current render, used for abortIfOutdated()
+  renderOrderLastCreated?: RenderOrder // The last created `renderOrder` object, only used for renderOrder.inc
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
   isHydrationRenderCalled?: true
