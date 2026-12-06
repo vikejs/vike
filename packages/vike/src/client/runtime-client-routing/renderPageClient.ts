@@ -4,7 +4,6 @@ export { getPageContextClient }
 export { createPageContextFromServer_experimentalRSC }
 export type { PageContextBegin }
 export type { PageContextInternalClientAfterRender }
-export type { RenderInitiatedAt }
 
 import { assert, assertInfo, assertUsage, assertWarning } from '../../utils/assert.js'
 import { catchInfiniteLoop } from '../../utils/catchInfiniteLoop.js'
@@ -78,18 +77,18 @@ import '../assertEnvClient.js'
 type PageContextInternalClientAfterRender = NonNullable<Awaited<ReturnType<typeof renderPageClient>>>
 
 type RenderInitiatedAt = {
-  /** Monotonic `performance.now()` timestamp (`0` for the initial hydration render). */
+  /** `performance.now()` when the render was initiated (a redirect or rewrite keeps the value of the render it continues). */
   timestamp: number
-  /** Tie-breaker incremented when multiple renders start at the same `timestamp` (`0` in the normal case). */
+  /** Tie-breaker incremented when multiple navigations start at the same `timestamp` (`0` in the normal case). */
   inc: number
-  /** Initiated by the page load: the hydration render, or a redirect/rewrite of it (then `pageContext.isHydration` is `false`). It's older than any client-side navigation, including one at `timestamp` `0`. */
+  /** Initiated by the page load: the hydration render, or a redirect/rewrite of it (then `pageContext.isHydration` is `false`). It's older than any client-side navigation, including one at the same `timestamp`. */
   isHydration: boolean
 }
 
 const globalObject = getGlobalObject<{
   reloadFrontend?: true
   // Latest render that passed routing (supersedes older renders)
-  renderInitiatedAtLatest: RenderInitiatedAt
+  renderInitiatedAtLatest?: RenderInitiatedAt
   // Last allocated value of a client-side navigation (for incrementing `inc` on same-timestamp renders, even before routing)
   renderInitiatedAtLastAllocated?: RenderInitiatedAt
   onRenderClientPreviousPromise?: Promise<unknown>
@@ -109,7 +108,6 @@ const globalObject = getGlobalObject<{
   (() => {
     const { promise: hydrationAwaitPromise, resolve: hydrationAwaitPromiseResolve } = genPromise()
     return {
-      renderInitiatedAtLatest: { timestamp: 0, inc: 0, isHydration: true },
       hydrationAwaitPromise,
       hydrationAwaitPromiseResolve,
     }
@@ -195,7 +193,12 @@ async function renderPageClient(renderArgs: RenderArgs) {
   const pageContext = await getPageContextBegin(pageContextBeginCommon, isHydration, false)
 
   // Skip routing if a newer render has already passed routing while this render awaited getPageContextBegin()
-  if (!isHydration && compareRenderInitiatedAt(renderInitiatedAt, globalObject.renderInitiatedAtLatest) < 0) {
+  const { renderInitiatedAtLatest } = globalObject
+  if (
+    !isHydration &&
+    renderInitiatedAtLatest &&
+    compareRenderInitiatedAt(renderInitiatedAt, renderInitiatedAtLatest) < 0
+  ) {
     abortController.abort()
     return
   }
@@ -808,21 +811,17 @@ function reloadFrontendUponUserAction(err: unknown, logError: boolean) {
 }
 
 function getRenderInitiatedAt(isHydration: boolean): RenderInitiatedAt {
-  if (isHydration) {
-    // We always treat the hydrating render as the first render (at the browser's performance time origin): any other render (e.g. navigation) must always be considered newer than the hydrating render
-    return { timestamp: 0, inc: 0, isHydration: true }
-  }
-  const now = performance.now()
+  const timestamp = performance.now()
+  if (isHydration) return { timestamp, inc: 0, isHydration: true }
   const prev = globalObject.renderInitiatedAtLastAllocated
-  const next =
-    !prev || now > prev.timestamp
-      ? { timestamp: now, inc: 0, isHydration: false }
-      : { timestamp: prev.timestamp, inc: prev.inc + 1, isHydration: false }
-  globalObject.renderInitiatedAtLastAllocated = next
-  return next
+  const inc = prev?.timestamp === timestamp ? prev.inc + 1 : 0
+  const renderInitiatedAt = { timestamp, inc, isHydration: false }
+  globalObject.renderInitiatedAtLastAllocated = renderInitiatedAt
+  return renderInitiatedAt
 }
 
 function compareRenderInitiatedAt(a: RenderInitiatedAt, b: RenderInitiatedAt): number {
+  // We always treat the hydrating render as the first render: any other render (e.g. navigation) must always be considered newer than the hydrating render
   return Number(b.isHydration) - Number(a.isHydration) || a.timestamp - b.timestamp || a.inc - b.inc
 }
 
@@ -838,7 +837,8 @@ function getIsRenderOutdated(
   ) {
     assert(renderInitiatedAt.isHydration)
   }
-  if (compareRenderInitiatedAt(renderInitiatedAt, globalObject.renderInitiatedAtLatest) > 0) {
+  const { renderInitiatedAtLatest } = globalObject
+  if (!renderInitiatedAtLatest || compareRenderInitiatedAt(renderInitiatedAt, renderInitiatedAtLatest) > 0) {
     globalObject.renderInitiatedAtLatest = renderInitiatedAt
   }
 
@@ -859,7 +859,9 @@ function getIsRenderOutdated(
     if (isHydration && !hydrationCanBeAborted) return false
 
     // If there is a newer render, we should abort all previous renders
-    const isOutdated = compareRenderInitiatedAt(renderInitiatedAt, globalObject.renderInitiatedAtLatest) < 0
+    const { renderInitiatedAtLatest } = globalObject
+    assert(renderInitiatedAtLatest)
+    const isOutdated = compareRenderInitiatedAt(renderInitiatedAt, renderInitiatedAtLatest) < 0
     // Nothing renders this navigation anymore => we fire `pageContext.abortSignal`
     // - Only until +onRenderClient was called:
     //   - Before +onRenderClient, this navigation is aborted (via `if (abortIfOutdated()) return`) and didn't render the new page (the old page is still fully rendered) => always fire `pageContext.abortSignal`

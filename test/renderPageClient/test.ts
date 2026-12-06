@@ -178,14 +178,17 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
 
   test('throw redirect() from onBeforeRoute() of the first render', async () => {
     await load('/')
-    await page.evaluate(() => sessionStorage.setItem('redirect', '/page/2'))
+    await page.evaluate(() => {
+      sessionStorage.setItem('redirect', '/page/2')
+      sessionStorage.setItem('freezeClock', '1000')
+    })
     await page.goto(getServerUrl() + '/page/1')
     await rendered('/page/2')
     // The redirect target renders with its own route, not the one the server sent for /page/1
     expect(await page.textContent('#data')).toBe('{"client":"2"}')
     // The redirect continues the first render: it's older than any client-side navigation
     expect(await page.evaluate(() => (window as any).renderInitiatedAt)).to.deep.equal({
-      timestamp: 0,
+      timestamp: 1000,
       inc: 0,
       isHydration: true,
     })
@@ -316,11 +319,11 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     }
   })
 
-  test('navigation at timestamp 0 supersedes the first render', async () => {
+  test('navigation at the timestamp of the first render supersedes it', async () => {
     await load('/')
     await page.evaluate(() => {
       sessionStorage.setItem('holdGlobalContext', '1')
-      sessionStorage.setItem('freezeClock', '0')
+      sessionStorage.setItem('freezeClock', '1000')
     })
     await page.goto(getServerUrl() + '/page/1')
     await page.waitForFunction(() => typeof (window as any).releaseGlobalContext === 'function')
@@ -329,7 +332,7 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await rendered('/page/2')
     // Same `timestamp` and `inc` as the first render: `isHydration` decides
     expect(await page.evaluate(() => (window as any).renderInitiatedAt)).to.deep.equal({
-      timestamp: 0,
+      timestamp: 1000,
       inc: 0,
       isHydration: false,
     })
@@ -338,25 +341,27 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     expect(events.filter((event) => event === 'data /page/1' || event === 'onRenderClient /page/1').length).toBe(0)
   })
 
-  test('navigation at timestamp 0 supersedes the redirect of the first render', async () => {
+  test('navigation at the timestamp of the first render supersedes its redirect', async () => {
     await load('/')
     await page.evaluate(() => {
       sessionStorage.setItem('redirect', '/hydration/1')
       sessionStorage.setItem('hold', 'onCreatePageContext /hydration/1')
-      sessionStorage.setItem('freezeClock', '0')
+      sessionStorage.setItem('freezeClock', '1000')
     })
     await page.goto(getServerUrl() + '/page/1')
     await reached('onCreatePageContext /hydration/1')
     await click('/page/3')
     await rendered('/page/3')
     expect(await page.evaluate(() => (window as any).renderInitiatedAt)).to.deep.equal({
-      timestamp: 0,
+      timestamp: 1000,
       inc: 0,
       isHydration: false,
     })
     // The redirect has `pageContext.isHydration === false`: unlike the first render, it's aborted even though /hydration/1 sets +hydrationCanBeAborted to false
     const events: string[] = await page.evaluate(() => (window as any).test.events)
-    expect(events.filter((event) => event === 'data /hydration/1' || event === 'onRenderClient /hydration/1').length).toBe(0)
+    expect(
+      events.filter((event) => event === 'data /hydration/1' || event === 'onRenderClient /hydration/1').length,
+    ).toBe(0)
   })
 
   for (const seed of [1, 2, 3, 4, 5]) {
