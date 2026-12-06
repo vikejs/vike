@@ -77,7 +77,7 @@ import '../assertEnvClient.js'
 type PageContextInternalClientAfterRender = NonNullable<Awaited<ReturnType<typeof renderPageClient>>>
 
 type RenderOrder = {
-  /** The `performance.now()` time when the render was initiated (ideally the time of the user action) */
+  /** The time (`performance.now()`) when the render was initiated (ideally the time of the user action) */
   timestamp: number
   /** Tie-breaker for renders with same `timestamp` */
   inc: number
