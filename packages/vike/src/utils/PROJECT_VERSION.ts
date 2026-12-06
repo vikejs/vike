@@ -2,5 +2,14 @@
 export const PROJECT_VERSION = '0.4.271' as const
 
 // TO-DO/next-major-release: remove
-/** @deprecated Use `import { version } from 'vike'` instead. */
+/** @deprecated
+ * Replace:
+ *   ```
+ *   import { version } from 'vike/...'
+ *   ```
+ * With:
+ *   ```
+ *   import { version } from 'vike'
+ *   ```
+ */
 export const PROJECT_VERSION_DEPRECATED = PROJECT_VERSION
