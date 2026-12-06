@@ -10,54 +10,42 @@ type Props = {
   children?: React.ReactNode
 }
 
-function BetaWarning(props: Props) {
-  return (
-    <WarningCommon
-      {...props}
-      singular="a beta feature"
-      pluralLabel="beta features"
-      detail="breaking changes may occur in any (minor) version update."
-    />
-  )
-}
-
-function ExperimentalWarning(props: Props) {
-  return (
-    <WarningCommon
-      {...props}
-      singular="an experimental feature"
-      pluralLabel="experimental features"
-      detail={`${props.plural ? 'they' : 'it'} can be removed at any time (even in a minor version update).`}
-    />
-  )
-}
-
-function WarningCommon({
-  what,
-  plural,
-  children,
-  singular,
-  pluralLabel,
-  detail,
-}: Props & {
-  singular: string
-  pluralLabel: string
-  detail: string
-}) {
+function BetaWarning({ what, plural, children }: Props) {
   return (
     <Warning>
       <p>
         {what ? (
           <>
             {typeof what === 'string' ? parseMarkdownMini(what) : what}{' '}
-            {plural ? `are ${pluralLabel}` : `is ${singular}`}
+            {plural ? 'are beta features' : 'is a beta feature'}
           </>
         ) : plural ? (
-          `These are ${pluralLabel}`
+          'These are beta features'
         ) : (
-          `It's ${singular}`
+          "It's a beta feature"
         )}
-        : {detail}
+        : breaking changes may occur in any (minor) version update.
+      </p>
+      {children && <> {children}</>}
+    </Warning>
+  )
+}
+
+function ExperimentalWarning({ what, plural, children }: Props) {
+  return (
+    <Warning>
+      <p>
+        {what ? (
+          <>
+            {typeof what === 'string' ? parseMarkdownMini(what) : what}{' '}
+            {plural ? 'are experimental features' : 'is an experimental feature'}
+          </>
+        ) : plural ? (
+          'These are experimental features'
+        ) : (
+          "It's an experimental feature"
+        )}
+        : {plural ? 'they' : 'it'} can be removed at any time (even in a minor version update).
       </p>
       {children && <> {children}</>}
     </Warning>
