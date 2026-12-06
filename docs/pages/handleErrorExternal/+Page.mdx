@@ -1,0 +1,73 @@
+import { Link } from '@brillout/docpress'
+import { ConfigSpec } from '../../components'
+
+<ConfigSpec
+  env="client (server can import but not call it)"
+  global={null}
+/>
+
+The `handleErrorExternal()` function shows the <Link href="/error-page">error page</Link> for an error thrown outside of Vike's hooks, at the current URL and without adding a browser history entry.
+
+> `handleErrorExternal()` works only with <Link href="/client-routing">Client Routing</Link>.
+
+Use it when a component throws after its page rendered: Vike didn't call the code that threw, so it can't catch the error itself. For example, with React 19 an error that no error boundary catches leaves a blank page. Pass it to `handleErrorExternal()` from the root's `onUncaughtError` option in your <Link href="/onRenderClient">`+onRenderClient`</Link> hook:
+
+```tsx
+// /renderer/+onRenderClient.tsx
+// Environment: client
+
+export { onRenderClient }
+
+import ReactDOM from 'react-dom/client'
+import type { ComponentType } from 'react'
+import type { PageContextClient } from 'vike/types'
+import { handleErrorExternal } from 'vike/client/router'
+
+let root: ReactDOM.Root
+let pageContextRendered: PageContextClient // The pageContext last given to React
+function onRenderClient(pageContext: PageContextClient) {
+  const Page = pageContext.Page as ComponentType
+  const page = <Page />
+  const container = document.getElementById('root')!
+
+  if (pageContext.isHydration) {
+    pageContextRendered = pageContext
+    root = ReactDOM.hydrateRoot(container, page, { onUncaughtError })
+  } else {
+    root ??= ReactDOM.createRoot(container, { onUncaughtError })
+    pageContextRendered = pageContext
+    root.render(page)
+  }
+}
+
+// React calls it only when no error boundary caught the error
+function onUncaughtError(err: unknown) {
+  handleErrorExternal(err, { pageContext: pageContextRendered }).catch((recoveryError) => console.error(recoveryError))
+}
+```
+
+A component can also throw <Link href="/render">`render()`</Link> or <Link href="/redirect">`redirect()`</Link>, imported from `vike/abort`, for example `throw render(404)`. The thrown value decides what happens:
+
+| Thrown value | Result |
+| --- | --- |
+| An error | The error page |
+| `render(404)` | The error page, with `pageContext.is404` |
+| `render('/login')` | The page `/login`, at the current URL |
+| `redirect('/some-url')` | A navigation to `/some-url` |
+
+If no error page is defined, `handleErrorExternal()` rejects for an error or `render(404)`.
+
+> Vike logs the thrown value instead of acting on it if the error page itself threw, or once a navigation started replacing the page whose `pageContext` you passed (even if that navigation then failed).
+
+
+## Options
+
+ - `handleErrorExternal(err, { pageContext })`: Pass the <Link href="/pageContext">`pageContext`</Link> of the page that threw, e.g. from that page's event handler. From a root error callback, such as React's `onUncaughtError` in the example above, pass the `pageContext` you last gave to your UI framework instead. Without it, Vike uses its latest `pageContext`.
+
+
+## See also
+
+- <Link href="/error-page" />
+- <Link href="/abort" />
+- <Link href="/reload" />
+- <Link href="/onRenderClient" />

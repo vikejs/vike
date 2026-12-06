@@ -1,12 +1,18 @@
 export default Page
 
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { usePageContext } from '../../renderer/usePageContext'
 import { assert } from '../../utils/assert'
 import { Counter } from '../index/Counter'
 
 function Page() {
   const pageContext = usePageContext()
+  const [shouldThrow, setShouldThrow] = useState(false)
+  useEffect(() => {
+    // The error page throws after it rendered
+    if (location.search === '?error-page-throws') setTimeout(() => setShouldThrow(true), 100)
+  }, [])
+  if (shouldThrow) throw new Error('Thrown by the error page')
   assert(Array.isArray(pageContext.pageContextsAborted))
   assert(pageContext.isErrorPage === true)
 

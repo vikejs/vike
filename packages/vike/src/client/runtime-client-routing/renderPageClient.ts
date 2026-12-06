@@ -106,7 +106,7 @@ const globalObject = getGlobalObject<{
 type PreviousPageContext = { pageId: string } & PageContextConfig &
   PageContextRouted &
   PageContextCreatedClient &
-  PageContextPublicClient
+  PageContextPublicClient & { _renderNumber: number }
 type PageContextRouted = { pageId: string; routeParams: Record<string, string> }
 
 type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
@@ -123,6 +123,7 @@ type RenderArgs = {
   pageContextsAborted?: PageContextAborted[]
   doNotReRenderIfSamePage?: boolean // Vike shouldn't re-render the page — let the user handle it, see initOnPopState.ts
   pageContextInitClient?: Record<string, unknown>
+  errExternalInfo?: { err: unknown; pageContext: PageContextClient | undefined } // An error thrown outside of Vike's hooks, passed to handleErrorExternal()
 }
 async function renderPageClient(renderArgs: RenderArgs) {
   catchInfiniteLoop('renderPageClient()')
@@ -138,15 +139,40 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isTriggeredByUserAction,
     pageContextInitClient,
     pageContextsAborted = [],
+    errExternalInfo,
   } = renderArgs
   let { scrollTarget } = renderArgs
+
+  if (errExternalInfo) {
+    const { previousPageContext } = globalObject
+    // The pageContext passed to handleErrorExternal(), or else the one of the shown page
+    const pageContextErrExternal: { abortSignal: AbortSignal; _renderNumber?: number } | undefined =
+      errExternalInfo.pageContext ?? previousPageContext
+    const abortSignal = pageContextErrExternal?.abortSignal
+    // That page isn't the latest rendering: a newer rendering is replacing or has replaced it
+    if (pageContextErrExternal && pageContextErrExternal._renderNumber !== globalObject.renderCounter) {
+      // Even `throw redirect()` and `throw render()` are only logged: acting on them could navigate away from the page that replaced that page
+      logErrorClient(errExternalInfo.err, abortSignal)
+      return
+    }
+    // The error page itself threw => rendering the error page again can lead to infinite loop
+    if (
+      previousPageContext &&
+      isErrorPage(previousPageContext.pageId, previousPageContext._globalContext._pageConfigs)
+    ) {
+      logErrorClient(errExternalInfo.err, abortSignal)
+      return
+    }
+  }
+
   if (
     // Save client-side KBs
     globalThis.__VIKE__IS_DEV
   ) {
     if (
-      // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration
-      pageContextsAborted.length === 0
+      // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration, nor upon handleErrorExternal()
+      pageContextsAborted.length === 0 &&
+      !errExternalInfo
     ) {
       assert(isHydration === !isClientSideNavigation) // Might change in the future
       assert(isHydration === !isTriggeredByUserAction) // Might change in the future
@@ -192,6 +218,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
   // Route
   // - We must also run it upon hydration to call the onBeforeRoute() hook, which is needed for i18n URL locale extraction.
+  // - We skip it for a value handed to handleErrorExternal(): its error page shows at the current URL
   // - ORDER: We *must* do the routing before we handle concurrency
   //   - Because the render can be cancelled during routing via `throw abort()` — https://vike.dev/onBeforeRoute#throw-abort
   //   - More precisely: we must do the routing before calling getIsRenderOutdated() which increments globalObject.renderCounter
@@ -200,7 +227,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   let pageContextFromRoute: ReturnType<typeof route> | undefined
   let errRouting: unknown
   try {
-    pageContextFromRoute = route(pageContext)
+    if (!errExternalInfo) pageContextFromRoute = route(pageContext)
   } catch (err) {
     // throw abort()
     // - https://vike.dev/onBeforeRoute#throw-abort
@@ -223,11 +250,13 @@ async function renderPageClient(renderArgs: RenderArgs) {
     errRouting = wrapFalsyError(err)
     logError(errRouting)
   }
+  // Logged here, like errRouting: this rendering may be superseded before it calls abortPreviousNavigation()
+  if (errExternalInfo) logError(wrapFalsyError(errExternalInfo.err))
 
   // Handle concurrent renders
   // - ORDER: We call it ASAP for precise concurrency handling
   //   - Because any `await` before it increases the opportunity for a race condition as to which render is considered the most recent one
-  const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled } = getIsRenderOutdated(
+  const { renderNumber, abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled } = getIsRenderOutdated(
     abortController,
     isHydration,
   )
@@ -255,6 +284,9 @@ async function renderPageClient(renderArgs: RenderArgs) {
       previousPageContext?.pageId &&
       pageContextFromRoute.pageId === previousPageContext.pageId
     if (doNotReRenderIfSamePage && isSamePage) {
+      assert(previousPageContext)
+      // The shown page stays shown, thus it's the latest rendering
+      previousPageContext._renderNumber = renderNumber
       // Skip's Vike's rendering; let the user handle the navigation
       return
     }
@@ -273,6 +305,10 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // - ORDER: cannot be done earlier, because rendering the error page must be done after awaiting the previous +onRenderClient (just like any other render)
     if (errRouting) {
       await onErrorHandler({ err: errRouting, isLogged: true })
+      return
+    }
+    if (errExternalInfo) {
+      await onErrorHandler({ err: errExternalInfo.err, isLogged: true })
       return
     }
     assert(pageContextFromRoute)
@@ -553,6 +589,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       await renderPageClient({
         ...renderArgs,
         isHydration: false,
+        errExternalInfo: undefined,
         scrollTarget: undefined,
         pageContextsAborted,
       })
@@ -570,6 +607,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
         await renderPageClient({
           ...renderArgs,
           isHydration: false,
+          errExternalInfo: undefined,
           scrollTarget: undefined,
           urlOriginal: urlRedirect,
           overwriteLastHistoryEntry: false,
@@ -599,12 +637,14 @@ async function renderPageClient(renderArgs: RenderArgs) {
       }
     }
 
-    changeUrl(urlOriginal, overwriteLastHistoryEntry)
+    // The error page of a value handed to handleErrorExternal() shows at the current URL, which can change while it loads (e.g. a hash link)
+    if (!errExternalInfo) changeUrl(urlOriginal, overwriteLastHistoryEntry)
     {
       const previousPageContextBefore = globalObject.renderedPageContext?.previousPageContext
       // Remove previousPageContext of past pages (otherwise all the past pageContext are kept in memory)
       if (previousPageContextBefore) previousPageContextBefore.previousPageContext = null
     }
+    objectAssign(pageContext, { _renderNumber: renderNumber })
     globalObject.previousPageContext = pageContext
     // There should never be concurrent onRenderClient() calls
     assert(globalObject.onRenderClientPreviousPromise === undefined)
@@ -822,6 +862,7 @@ function getIsRenderOutdated(abortController: AbortController, isHydration: bool
   }
 
   return {
+    renderNumber,
     abortIfOutdated,
     setHydrationCanBeAborted,
     setOnRenderClientCalled,

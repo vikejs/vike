@@ -5,6 +5,7 @@
 // Use package.json#exports to make the imports isomorphic.
 
 export { navigate, reload } from './navigate.js'
+export { handleErrorExternal } from './handleErrorExternal.js'
 export { prefetch } from './prefetch.js'
 export { getPageContextClient } from './renderPageClient.js'
 export { PROJECT_VERSION as version } from '../../utils/PROJECT_VERSION.js'
