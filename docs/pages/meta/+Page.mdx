@@ -1,6 +1,5 @@
-import { Advanced, UiFrameworkExtension } from '../../components'
-import { Link, RepoLink, Warning } from '@brillout/docpress'
-import { ConfigSpec } from '../../components'
+import { Advanced, BetaWarning, ConfigSpec, UiFrameworkExtension } from '../../components'
+import { Link, RepoLink } from '@brillout/docpress'
 
 <ConfigSpec
   env="config"
@@ -484,7 +483,7 @@ Example:
 
 Beyond `server` and `client`, the `meta[configName].env` object can determine whether the config is loaded for any [Vite environment](https://vite.dev/guide/api-environment).
 
-<Warning>It's a beta feature: expect breaking changes in any minor version update.</Warning>
+<BetaWarning />
 
 For example, [`@vitejs/plugin-rsc`](https://www.npmjs.com/package/@vitejs/plugin-rsc) defines the `rsc` environment (the separate module graph for React Server Components).
 
