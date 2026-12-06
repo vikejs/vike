@@ -24,7 +24,7 @@ function BetaWarning({ what, plural, children }: Props) {
         ) : (
           "It's a beta feature"
         )}
-        : breaking changes may occur in any (minor) version update.
+        : breaking changes may occur at any time (even in a minor version update).
       </p>
       {children && <> {children}</>}
     </Warning>
