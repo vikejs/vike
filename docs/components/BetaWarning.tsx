@@ -12,7 +12,7 @@ type Props = {
 
 function BetaWarning(props: Props) {
   return (
-    <StabilityWarning
+    <WarningCommon
       {...props}
       singular="a beta feature"
       pluralLabel="beta features"
@@ -23,7 +23,7 @@ function BetaWarning(props: Props) {
 
 function ExperimentalWarning(props: Props) {
   return (
-    <StabilityWarning
+    <WarningCommon
       {...props}
       singular="an experimental feature"
       pluralLabel="experimental features"
@@ -32,7 +32,7 @@ function ExperimentalWarning(props: Props) {
   )
 }
 
-function StabilityWarning({
+function WarningCommon({
   what,
   plural,
   children,
