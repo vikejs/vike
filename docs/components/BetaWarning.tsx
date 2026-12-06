@@ -13,18 +13,7 @@ type Props = {
 function BetaWarning({ what, plural, children }: Props) {
   return (
     <Warning>
-      <p>
-        {what ? (
-          <>
-            {what} {plural ? 'are beta features' : 'is a beta feature'}
-          </>
-        ) : plural ? (
-          'These are beta features'
-        ) : (
-          "It's a beta feature"
-        )}
-        : breaking changes may occur at any time (even in a patch update).
-      </p>
+      <p>{getIntro(what, plural, 'beta')}: breaking changes may occur at any time (even in a patch update).</p>
       {children && <> {children}</>}
     </Warning>
   )
@@ -34,18 +23,29 @@ function ExperimentalWarning({ what, plural, children }: Props) {
   return (
     <Warning>
       <p>
-        {what ? (
-          <>
-            {what} {plural ? 'are experimental features' : 'is an experimental feature'}
-          </>
-        ) : plural ? (
-          'These are experimental features'
-        ) : (
-          "It's an experimental feature"
-        )}
-        : {plural ? 'they' : 'it'} can be removed at any time (even in a patch update).
+        {getIntro(what, plural, 'experimental')}: {plural ? 'they' : 'it'} can be removed at any time (even in a patch
+        update).
       </p>
       {children && <> {children}</>}
     </Warning>
+  )
+}
+
+function getIntro(what: React.ReactNode, plural: true | undefined, kind: 'beta' | 'experimental') {
+  const subject = what ? (
+    <>
+      {what} {plural ? 'are' : 'is'}
+    </>
+  ) : plural ? (
+    'These are'
+  ) : (
+    "It's"
+  )
+  const article = kind === 'beta' ? 'a' : 'an'
+  const label = plural ? `${kind} features` : `${article} ${kind} feature`
+  return (
+    <>
+      {subject} {label}
+    </>
   )
 }
