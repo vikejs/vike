@@ -16,7 +16,7 @@ export { ViteLazyTranspilingContradiction } from './ViteLazyTranspilingContradic
 export * from './Example'
 export * from './createPropComponent'
 export * from './CustomIntegrationWarning'
-export * from './StabilityWarning'
+export * from './BetaWarning'
 export * from './TeamQuote'
 export * from './ConfigSpec'
 export { default as Advanced } from './Advanced.mdx'
