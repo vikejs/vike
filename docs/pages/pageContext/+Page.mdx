@@ -350,8 +350,6 @@ export async function data(pageContext: PageContextServer) {
 
 > See also: <Link href="/onRenderClient#abort" />
 
-> On Cloudflare Workers, make sure to use the [`enable_request_signal` compatibility flag](https://developers.cloudflare.com/changelog/post/2025-05-22-handle-request-cancellation/#:~:text=enable_request_signal%20compatibility%20flag).
-
 > If you use <Link href="/renderPage">`renderPage()`</Link>, make sure to pass the request's abort signal (i.e. `renderPage({ abortSignal })`) — otherwise Vike sets `pageContext.abortSignal` to a fallback that never aborts.
 
 <Prop id="is404" />
