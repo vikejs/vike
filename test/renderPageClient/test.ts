@@ -237,6 +237,49 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await rendered('/page/2')
   })
 
+  test('redirect does not supersede a newer navigation at the same timestamp', async () => {
+    await load('/')
+    await page.evaluate(() => {
+      const now = performance.now() + 1
+      performance.now = () => now
+      const { test } = window as any
+      test.onHookCall = (id: string) => {
+        if (id === 'onBeforeRoute /page/1') return 'redirect /page/2'
+      }
+    })
+    for (let microtasks = 0; microtasks <= 12; microtasks++) {
+      const url = microtasks % 2 ? '/' : '/page/3'
+      await page.evaluate(
+        async ({ url, microtasks }) => {
+          document.querySelector<HTMLElement>('a[href="/page/1"]')!.click()
+          for (let i = 0; i < microtasks; i++) await null
+          document.querySelector<HTMLElement>(`a[href="${url}"]`)!.click()
+        },
+        { url, microtasks },
+      )
+      await rendered(url)
+    }
+  })
+
+  test('navigation at the timestamp of the first render supersedes its redirect', async () => {
+    await load('/')
+    await page.evaluate(() => {
+      sessionStorage.setItem('redirect', '/hydration/1')
+      sessionStorage.setItem('hold', 'onCreatePageContext /hydration/1')
+      sessionStorage.setItem('freezeClock', '1000')
+    })
+    await page.goto(getServerUrl() + '/page/1')
+    await reached('onCreatePageContext /hydration/1')
+    // Same `timestamp` and `inc` as the first render: `isHydration` decides
+    await click('/page/3')
+    await rendered('/page/3')
+    // The redirect has `pageContext.isHydration === false`: unlike the first render, it's aborted even though /hydration/1 sets +hydrationCanBeAborted to false
+    const events: string[] = await page.evaluate(() => (window as any).test.events)
+    expect(
+      events.filter((event) => event === 'data /hydration/1' || event === 'onRenderClient /hydration/1').length,
+    ).toBe(0)
+  })
+
   for (const seed of [1, 2, 3, 4, 5]) {
     test(`random navigations - seed ${seed}`, async () => {
       await load('/')
@@ -314,6 +357,14 @@ function installTestHook() {
     const id = sessionStorage.getItem('hold')
     sessionStorage.removeItem('hold')
     if (id) test.hold = [id]
+  }
+  {
+    const frozenClock = sessionStorage.getItem('freezeClock')
+    sessionStorage.removeItem('freezeClock')
+    if (frozenClock !== null) {
+      const now = Number(frozenClock)
+      performance.now = () => now
+    }
   }
   {
     // The first render's onBeforeRoute() redirects to the 'redirect' URL
