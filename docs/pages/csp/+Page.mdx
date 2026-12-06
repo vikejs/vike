@@ -1,5 +1,5 @@
-import { Link, Warning } from '@brillout/docpress'
-import { ConfigSpec } from '../../components'
+import { Link } from '@brillout/docpress'
+import { BetaWarning, ConfigSpec } from '../../components'
 
 <ConfigSpec
   env="server"
@@ -34,7 +34,7 @@ If `+csp.nonce` is `true`, Vike generates a random string (the `nonce` value) fo
 <script nonce={pageContext.cspNonce}>
 ```
 
-<Warning>The `+csp` setting is a beta feature: expect breaking changes in any minor version update. See [#2665 - Stabilize `+csp`](https://github.com/vikejs/vike/issues/2665).</Warning>
+<BetaWarning>See [#2665 - Stabilize `+csp`](https://github.com/vikejs/vike/issues/2665).</BetaWarning>
 
 You can generate the `nonce` value yourself:
 
