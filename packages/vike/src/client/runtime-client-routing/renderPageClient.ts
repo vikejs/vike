@@ -81,7 +81,7 @@ type RenderOrder = {
   timestamp: number
   /** Tie-breaker for renders with same `timestamp` */
   inc: number
-  /** Initiated by the page load: the hydration render, or a redirect/rewrite of it (then `pageContext.isHydration` is `false`). It's older than any client-side navigation, including one at the same `timestamp`. */
+  /** Is the hydration render, or a redirect/rewrite of it */
   isHydration: boolean
 }
 
