@@ -120,6 +120,7 @@ type RenderArgs = {
   isHistoryNavigation?: true
   urlOriginal?: string
   overwriteLastHistoryEntry?: boolean
+  renderInitiatedAt?: number // A redirect or rewrite continues the original navigation
   pageContextsAborted?: PageContextAborted[]
   doNotReRenderIfSamePage?: boolean // Vike shouldn't re-render the page — let the user handle it, see initOnPopState.ts
   pageContextInitClient?: Record<string, unknown>
@@ -136,6 +137,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isHydration = false,
     isClientSideNavigation,
     isTriggeredByUserAction,
+    // The initial document navigation started at the browser's performance time origin.
+    renderInitiatedAt = isHydration ? 0 : performance.now(),
     pageContextInitClient,
     pageContextsAborted = [],
   } = renderArgs
@@ -166,6 +169,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     pageContextsAborted,
     isClientSideNavigation,
     _isTriggeredByUserAction: isTriggeredByUserAction,
+    _renderInitiatedAt: renderInitiatedAt,
     pageContextInitClient,
     // https://vike.dev/pageContext#abortSignal
     abortSignal: abortController.signal,
@@ -552,6 +556,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (pageContextAbort._urlRewrite) {
       await renderPageClient({
         ...renderArgs,
+        renderInitiatedAt,
         isHydration: false,
         scrollTarget: undefined,
         pageContextsAborted,
@@ -569,6 +574,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       } else {
         await renderPageClient({
           ...renderArgs,
+          renderInitiatedAt,
           isHydration: false,
           scrollTarget: undefined,
           urlOriginal: urlRedirect,
@@ -704,6 +710,7 @@ async function getPageContextBegin(
     pageContextsAborted,
     isClientSideNavigation,
     _isTriggeredByUserAction,
+    _renderInitiatedAt,
     pageContextInitClient,
     abortSignal,
   }: {
@@ -713,6 +720,7 @@ async function getPageContextBegin(
     pageContextsAborted: PageContextAborted[]
     isClientSideNavigation: boolean
     _isTriggeredByUserAction: boolean
+    _renderInitiatedAt: number
     pageContextInitClient: Record<string, unknown> | undefined
     abortSignal: AbortSignal
   },
@@ -734,6 +742,7 @@ async function getPageContextBegin(
     pageContextsAborted,
     abortSignal,
     ...pageContextInitClient,
+    _renderInitiatedAt,
   })
 
   // TO-DO/next-major-release: remove

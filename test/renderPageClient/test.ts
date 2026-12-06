@@ -158,14 +158,18 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
 
   test('throw redirect() from onBeforeRoute()', async () => {
     await load('/')
-    await page.evaluate(() => {
+    const [beforeClick, afterClick] = await page.evaluate(() => {
       const { test } = window as any
       test.onHookCall = (id: string) => {
         if (id === 'onBeforeRoute /page/1') return 'redirect /page/2'
       }
+      const beforeClick = performance.now()
+      document.querySelector<HTMLElement>('a[href="/page/1"]')!.click()
+      return [beforeClick, performance.now()]
     })
-    await click('/page/1')
     await rendered('/page/2')
+    const initiatedAt = await page.evaluate(() => (window as any).renderInitiatedAt)
+    expect(initiatedAt).to.be.within(beforeClick, afterClick)
     // The first navigation stops at its routing
     const events: string[] = await page.evaluate(() => (window as any).test.events)
     expect(events.includes('onPageTransitionStart /page/1')).toBe(false)
@@ -178,6 +182,7 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await rendered('/page/2')
     // The redirect target renders with its own route, not the one the server sent for /page/1
     expect(await page.textContent('#data')).toBe('{"client":"2"}')
+    expect(await page.evaluate(() => (window as any).renderInitiatedAt)).toBe(0)
   })
 
   test('throw redirect() from onBeforeRoute() of a URL without page', async () => {
