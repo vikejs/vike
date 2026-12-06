@@ -191,17 +191,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
   const pageContext = await getPageContextBegin(pageContextBeginCommon, isHydration, false)
 
-  // Skip routing if a newer render has already passed routing while this render awaited getPageContextBegin()
-  const { renderInitiatedAtLatest } = globalObject
-  if (
-    !isHydration &&
-    renderInitiatedAtLatest &&
-    compareRenderInitiatedAt(renderInitiatedAt, renderInitiatedAtLatest) < 0
-  ) {
-    abortController.abort()
-    return
-  }
-
   // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
   // - ORDER: we do it before routing, to provide a maximum of information to Route Functions and +onBeforeRoute
   if (isHydration) {
