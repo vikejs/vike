@@ -240,7 +240,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
   // Handle concurrent renders
   // - ORDER: We call it ASAP, so that older renders notice ASAP that they're outdated
-  //   - Which render is the most recent one is already decided when renderPageClient() is called, see createRenderOrder()
   const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled } = getIsRenderOutdated(
     abortController,
     isHydration,
