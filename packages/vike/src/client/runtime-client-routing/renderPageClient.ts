@@ -436,11 +436,11 @@ async function renderErrorExternal(errExternal: unknown, pageContextPassed: Page
   {
     const { previousPageContext } = globalObject
     // The pageContext passed to handleErrorExternal(), or else the one of the shown page
-    const pageContextOfErr: { abortSignal: AbortSignal; _renderNumber?: number } | undefined =
+    const pageContextErrExternal: { abortSignal: AbortSignal; _renderNumber?: number } | undefined =
       pageContextPassed ?? previousPageContext
-    const abortSignal = pageContextOfErr?.abortSignal
+    const abortSignal = pageContextErrExternal?.abortSignal
     // That page isn't the latest rendering: a newer rendering is replacing or has replaced it
-    if (pageContextOfErr && pageContextOfErr._renderNumber !== globalObject.renderCounter) {
+    if (pageContextErrExternal && pageContextErrExternal._renderNumber !== globalObject.renderCounter) {
       // Even `throw redirect()` and `throw render()` are only logged: acting on them could navigate away from the page that replaced that page
       logErrorClient(errExternal, abortSignal)
       return
