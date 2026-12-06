@@ -24,7 +24,7 @@ function BetaWarning({ what, plural, children }: Props) {
         ) : (
           "It's a beta feature"
         )}
-        : breaking changes may occur at any time (even in a minor version update).
+        : breaking changes may occur at any time (even in a patch update).
       </p>
       {children && <> {children}</>}
     </Warning>
@@ -45,7 +45,7 @@ function ExperimentalWarning({ what, plural, children }: Props) {
         ) : (
           "It's an experimental feature"
         )}
-        : {plural ? 'they' : 'it'} can be removed at any time (even in a minor version update).
+        : {plural ? 'they' : 'it'} can be removed at any time (even in a patch update).
       </p>
       {children && <> {children}</>}
     </Warning>
