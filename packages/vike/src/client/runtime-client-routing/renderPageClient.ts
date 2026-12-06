@@ -823,8 +823,7 @@ function getIsRenderOutdated(abortController: AbortController, isHydration: bool
 
     // If there is a newer render, we should abort all previous renders
     const { renderOrderCurrent } = globalObject
-    assert(renderOrderCurrent)
-    const isOutdated = compareRenderOrder(renderOrder, renderOrderCurrent) < 0
+    const isOutdated = compareRenderOrder(renderOrder, renderOrderCurrent!) < 0
     // Nothing renders this navigation anymore => we fire `pageContext.abortSignal`
     // - Only until +onRenderClient was called:
     //   - Before +onRenderClient, this navigation is aborted (via `if (abortIfOutdated()) return`) and didn't render the new page (the old page is still fully rendered) => always fire `pageContext.abortSignal`
