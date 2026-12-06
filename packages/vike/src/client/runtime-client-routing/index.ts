@@ -7,24 +7,11 @@
 export { navigate, reload } from './navigate.js'
 export { prefetch } from './prefetch.js'
 export { getPageContextClient } from './renderPageClient.js'
+// TO-DO/next-major-release: remove
+export { PROJECT_VERSION_DEPRECATED as version } from '../../utils/PROJECT_VERSION.js'
 
-import { PROJECT_VERSION } from '../../utils/PROJECT_VERSION.js'
 import type { PageContextBuiltInClientWithClientRouting } from '../../types/PageContext.js'
 import '../assertEnvClient.js'
-
-// TO-DO/next-major-release: remove
-/** @deprecated
- * Replace:
- *   ```
- *   import { version } from 'vike/client/router'
- *   ```
- * With:
- *   ```
- *   import { version } from 'vike'
- *   ```
- */
-const version = PROJECT_VERSION
-export { version }
 
 // TO-DO/next-major-release: remove
 /** @deprecated

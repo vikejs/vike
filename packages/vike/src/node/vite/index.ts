@@ -4,7 +4,7 @@ export { plugin }
 export { plugin as ssr }
 export { getVikeConfig } from './shared/resolveVikeConfigInternal.js'
 // TO-DO/next-major-release: remove
-export { version }
+export { PROJECT_VERSION_DEPRECATED as version } from '../../utils/PROJECT_VERSION.js'
 export type { VikeVitePluginOptions as UserConfig }
 export type { VikeVitePluginOptions }
 
@@ -45,20 +45,6 @@ import { getVikeConfigInternalEarly, isResolvingViteConfigUser } from '../api/re
 import './assertEnvVite.js'
 import { isStorybook } from '../../utils/isStorybook.js'
 import { pluginUniversalDeploy } from './plugins/pluginUniversalDeploy.js'
-import { PROJECT_VERSION } from '../../utils/PROJECT_VERSION.js'
-
-// TO-DO/next-major-release: remove
-/** @deprecated
- * Replace:
- *   ```
- *   import { version } from 'vike/plugin'
- *   ```
- * With:
- *   ```
- *   import { version } from 'vike'
- *   ```
- */
-const version = PROJECT_VERSION
 
 // We don't call this in ./onLoad.ts to avoid a cyclic dependency with utils.ts
 setGetClientEntrySrcDev(getClientEntrySrcDev)
