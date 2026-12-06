@@ -79,7 +79,7 @@ type PageContextInternalClientAfterRender = NonNullable<Awaited<ReturnType<typeo
 type RenderOrder = {
   /** The `performance.now()` time when the render was initiated (ideally the time of the user action) */
   timestamp: number
-  /** Tie-breaker incremented when multiple navigations start at the same `timestamp` (`0` in the normal case). */
+  /** Tie-breaker for renders with same `timestamp` */
   inc: number
   /** Initiated by the page load: the hydration render, or a redirect/rewrite of it (then `pageContext.isHydration` is `false`). It's older than any client-side navigation, including one at the same `timestamp`. */
   isHydration: boolean
