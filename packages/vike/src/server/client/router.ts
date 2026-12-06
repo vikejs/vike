@@ -9,15 +9,15 @@ import type * as exportsServerSide from './router.js'
 import '../assertEnvServer.js'
 
 // `never` to ensure package.json#exports["./client/router"].types points to type defined by the client-side code
-const navigate: never = (() => warn('navigate', 'has no effect')) as never
-const reload: never = (() => warn('reload', 'has no effect')) as never
-const prefetch: never = (() => warn('prefetch', 'has no effect')) as never
+const navigate: never = (() => warn('navigate')) as never
+const reload: never = (() => warn('reload')) as never
+const prefetch: never = (() => warn('prefetch')) as never
 const getPageContextClient: never = (() => {
   warn('getPageContextClient', 'always returns null')
   return null
 }) as never
 
-function warn(caller: string, reason: string) {
+function warn(caller: string, reason = 'has no effect') {
   assertWarning(false, `Don't call ${caller}() on the server-side (it ${reason})`, {
     showStackTrace: true,
     onlyOnce: false,
