@@ -24,7 +24,7 @@ function BetaWarning({
       ) : (
         "It's a beta feature"
       )}
-      : expect breaking changes in any minor version update.
+      : breaking changes may occur in any (minor) version update.
       {children && <> {children}</>}
     </Warning>
   )
