@@ -801,7 +801,7 @@ function reloadFrontendUponUserAction(err: unknown, logError: boolean) {
 
 function getIsRenderOutdated(abortController: AbortController, isHydration: boolean, renderOrder: RenderOrder) {
   const { renderOrderCurrent } = globalObject
-  if (!renderOrderCurrent || compareRenderOrder(renderOrder, renderOrderCurrent) > 0) {
+  if (!renderOrderCurrent || isNewerRender(renderOrder, renderOrderCurrent)) {
     globalObject.renderOrderCurrent = renderOrder
   }
 
@@ -824,7 +824,7 @@ function getIsRenderOutdated(abortController: AbortController, isHydration: bool
     // If there is a newer render, we should abort all previous renders
     const { renderOrderCurrent } = globalObject
     assert(renderOrderCurrent)
-    const isOutdated = compareRenderOrder(renderOrder, renderOrderCurrent) < 0
+    const isOutdated = isNewerRender(renderOrderCurrent, renderOrder)
     // Nothing renders this navigation anymore => we fire `pageContext.abortSignal`
     // - Only until +onRenderClient was called:
     //   - Before +onRenderClient, this navigation is aborted (via `if (abortIfOutdated()) return`) and didn't render the new page (the old page is still fully rendered) => always fire `pageContext.abortSignal`
@@ -839,9 +839,15 @@ function getIsRenderOutdated(abortController: AbortController, isHydration: bool
     setOnRenderClientCalled,
   }
 }
-function compareRenderOrder(a: RenderOrder, b: RenderOrder): number {
-  // We always treat the hydrating render as the first render: any other render (e.g. navigation) must always be considered newer than the hydrating render
-  return Number(b.isHydration) - Number(a.isHydration) || a.timestamp - b.timestamp || a.inc - b.inc
+/** Whether `renderOrder` is newer than `renderOrderOther` */
+function isNewerRender(renderOrder: RenderOrder, renderOrderOther: RenderOrder): boolean {
+  // The hydration render is always the oldest: any other render (e.g. a navigation) is newer, even at the same timestamp
+  if (renderOrderOther.isHydration && !renderOrder.isHydration) return true
+  if (renderOrder.isHydration && !renderOrderOther.isHydration) return false
+  // The render initiated last is the newest
+  if (renderOrder.timestamp !== renderOrderOther.timestamp) return renderOrder.timestamp > renderOrderOther.timestamp
+  // Same timestamp: the render created last is the newest
+  return renderOrder.inc > renderOrderOther.inc
 }
 function createRenderOrder(isHydration: boolean): RenderOrder {
   const timestamp = performance.now()
