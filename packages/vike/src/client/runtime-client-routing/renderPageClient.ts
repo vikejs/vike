@@ -819,13 +819,6 @@ function getIsRenderOutdated(
   isHydration: boolean,
   renderInitiatedAt: RenderInitiatedAt,
 ) {
-  if (
-    // Save client-side KBs
-    globalThis.__VIKE__IS_DEV &&
-    isHydration
-  ) {
-    assert(renderInitiatedAt.isHydration)
-  }
   const { renderInitiatedAtLatest } = globalObject
   if (!renderInitiatedAtLatest || compareRenderInitiatedAt(renderInitiatedAt, renderInitiatedAtLatest) > 0) {
     globalObject.renderInitiatedAtLatest = renderInitiatedAt
