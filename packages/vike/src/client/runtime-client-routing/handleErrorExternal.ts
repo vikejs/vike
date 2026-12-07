@@ -1,15 +1,5 @@
 export { handleErrorExternal }
 
-// handleErrorExternal()
-// - Use cases:
-//   - A UI component throws
-//   - A telefunction (Telefunc) throws, e.g. `throw redirect('/login')` upon a user action
-// - High-level flow:
-//   1. If the page the error originates from isn't the current page anymore (e.g. the user navigated away) => nothing to do
-//   2. Otherwise, if the error is a `throw render()`/`throw redirect()` => apply it
-//   3. Otherwise, render the error page
-// - The error is always logged (unless it's a `throw render()`/`throw redirect()`)
-
 import { renderErrorExternal, type ErrExternalInfo } from './renderPageClient.js'
 import { assertClientRouting } from '../../utils/assertRoutingType.js'
 import { initClientRouter } from './initClientRouter.js'
@@ -18,17 +8,26 @@ import { hasProp } from '../../utils/hasProp.js'
 import { wrapFalsyError } from '../../utils/wrapFalsyError.js'
 import type { PageContextClient } from '../../types/PageContext.js'
 import '../assertEnvClient.js'
-
 assertClientRouting()
 
 /**
  * @experimental It can be removed at any time (even in a patch update).
  *
- * Let Vike handle an error thrown outside of Vike's hooks, as if a hook threw it: Vike tries to render the error page, or follows `throw render()` and `throw redirect()`.
+ * Let Vike handle an error thrown outside of Vike's hooks, as if a hook threw it: Vike renders the error page, or follows `throw render()` and `throw redirect()`.
  *
  * @param errExternal - The thrown value, e.g. the error of a UI component that threw after its page rendered.
  * @param options.pageContext - The `pageContext` of the page that threw, or, from a root error callback such as React's `onUncaughtError`, the `pageContext` you last gave to your UI framework.
- * @param options.userActionTimestamp - The `performance.now()` value of when the user action that led to the thrown value started, e.g. a click that calls the server. Vike then acts on the thrown value only if no navigation started after that action. Pass it instead of `pageContext`, or with it: it then takes precedence.
+ * @param options.userActionTimestamp - The timestamp (a `performance.now()` value) of the user action that led to the thrown value, e.g. a click that calls the server. Vike then acts on the thrown value only if no navigation started after that action. Pass it instead of `pageContext`, or with it: it then takes precedence.
+ *
+ * Notes:
+ * - High-level flow:
+ *   1. If the page the error originates from isn't the currently shown page anymore (e.g. the user navigated away) => nothing to do
+ *   2. Otherwise, if the error is a `throw render()`/`throw redirect()` => apply it
+ *   3. Otherwise, render the error page
+ * - The error is always logged (unless it's a `throw render()`/`throw redirect()`)
+ * - Use cases:
+ *   - A UI component throws after the page has already rendered (the error isn't catched by any Vike hook)
+ *   - Enable telefunctions (Telefunc) to use Vike's `throw redirect('/login')`
  */
 async function handleErrorExternal(
   errExternal: unknown,

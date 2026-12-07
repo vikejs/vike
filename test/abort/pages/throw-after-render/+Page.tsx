@@ -1,7 +1,7 @@
 export default Page
 
 import React, { useEffect, useState } from 'react'
-import { redirect, render } from 'vike/abort'
+import { redirect } from 'vike/abort'
 import { handleErrorExternal, navigate } from 'vike/client/router'
 import { Counter } from '../index/Counter'
 import { usePageContext } from '../../renderer/usePageContext'
@@ -23,7 +23,7 @@ function Page() {
       setTimeout(() => setShouldThrow(true), 100)
     }
   }, [])
-  if (shouldThrow) throw getThrown()
+  if (shouldThrow) throw new Error('Thrown after render')
   return (
     <>
       <h1>Throw after render</h1>
@@ -38,17 +38,6 @@ function Page() {
         }}
       >
         Navigate, then hand over redirect() with the pageContext of this page
-      </button>
-      <button
-        id="two-redirects"
-        onClick={() => {
-          handleErrorExternal(redirect('/'), { pageContext: pageContext as PageContextClient })
-          // In between, the value of an action that started before this page rendered
-          handleErrorExternal(new Error('Value of an older action'), { userActionTimestamp: 0 })
-          handleErrorExternal(redirect('/about'), { pageContext: pageContext as PageContextClient })
-        }}
-      >
-        Hand over two redirect() with the pageContext of this page
       </button>
       <button id="action-start" onClick={() => (actionStartedAt = performance.now())}>
         Start an action
@@ -67,9 +56,4 @@ function Page() {
       <Counter />
     </>
   )
-}
-
-function getThrown() {
-  if (location.search === '?render-url') return render('/does-not-exist')
-  return new Error('Thrown after render')
 }

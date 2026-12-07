@@ -232,7 +232,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
 }
 
 // Renders the error page of a value handed to handleErrorExternal(), or follows its `throw render()` or `throw redirect()`
-// - See the high-level comment at the top of handleErrorExternal.ts
+// - See the high-level flow in the JSDoc of handleErrorExternal()
 async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
   catchInfiniteLoop('renderErrorExternal()')
 
@@ -259,7 +259,7 @@ async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
     isErrorPage(previousPageContext.pageId, previousPageContext._globalContext._pageConfigs) &&
     // The error originates from the shown error page
     (!errExternalInfo.pageContext ||
-      // Check whether the pageContext are equal. (We cannot use `errExternalInfo.pageContext === previousPageContext` because `errExternalInfo.pageContext` is the user-land proxy (not the original pageContext object.)
+      // Check whether the pageContext are equal. (We cannot use `errExternalInfo.pageContext === previousPageContext` because `errExternalInfo.pageContext` is the user-land proxy, not the original pageContext object.)
       errExternalInfo.pageContext.errorWhileRendering === previousPageContext.errorWhileRendering)
   ) {
     return
@@ -984,7 +984,7 @@ function getRenderOrderInc(userActionTimestamp: number): number {
 function createRenderOrderErrExternal(errExternalInfo: ErrExternalInfo): RenderOrder {
   const renderOrderOrigin =
     errExternalInfo.userActionTimestamp !== undefined
-      ? // The user action takes precedence over the page: it's the more precise timestamp
+      ? // errExternalInfo.userActionTimestamp takes precedence over errExternalInfo.pageContext._renderOrder.userActionTimestamp
         { userActionTimestamp: errExternalInfo.userActionTimestamp, inc: 0, isHydration: false }
       : // Preserve the userActionTimestamp of the render it originates from (like `throw redirect()` does)
         errExternalInfo.pageContext!._renderOrder
