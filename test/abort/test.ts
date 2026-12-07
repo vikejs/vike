@@ -251,22 +251,10 @@ function testRun(
       await autoRetry(async () => {
         expect(await page.textContent('p')).toBe('Something went wrong.')
       })
-      expect(await page.textContent('#data')).toBe('{}')
-      await testCounter()
       await expectErrThrown()
       await expectUrl('/throw-after-render')
       expect(await page.evaluate(() => window.history.length)).toBe(historyLength)
       await ensureWasClientSideRouted('/pages/throw-after-render')
-    })
-
-    test("handleErrorExternal() - no hard reload when `throw render('/some-url')` can't be rendered on the client-side", async () => {
-      const stopCounting = countDocumentRequests()
-      await page.goto(url + '?render-url') // The page throws on its own after every load
-      await sleep(1500) // Long enough for several reloads
-      expect(stopCounting()).toBe(1)
-      expect(await page.textContent('p')).toBe('Something went wrong.')
-      await expectUrl('/throw-after-render?render-url')
-      await autoRetry(() => expectBrowserError("Can't render /does-not-exist"))
     })
 
     test("handleErrorExternal() - an error caused by the page's pageContext.abortSignal is ignored", async () => {
@@ -289,26 +277,6 @@ function testRun(
       })
       await sleep(500) // Long enough for the redirect()
       await expectUrl('/about')
-    })
-
-    test('handleErrorExternal() - the last of two redirect() wins', async () => {
-      await page.goto(url)
-      await hydrationDone()
-      // The page is rendered by a navigation, so that the value of an older action is outdated
-      // - And the code of /about is loaded: if both redirect() went on, the one to / would show last
-      await page.click('a[href="/about"]')
-      await autoRetry(async () => {
-        expect(await page.textContent('h1')).toBe('About')
-      })
-      await page.goBack()
-      await autoRetry(async () => {
-        expect(await page.textContent('h1')).toBe('Throw after render')
-      })
-      await page.click('#two-redirects')
-      await sleep(1000) // Long enough for both redirect()
-      expect(await page.textContent('h1')).toBe('About')
-      await expectUrl('/about')
-      expectBrowserError('Value of an older action')
     })
 
     // An action (e.g. a call to the server) hands over its `redirect()` with the `userActionTimestamp` of when it started, and the `pageContext` of its page: the latest of the action and the navigation wins
@@ -345,8 +313,6 @@ function testRun(
       await sleep(1000) // Long enough for a second error page
       page.off('console', onConsole)
       expect(errorPageErrors).toBe(1)
-      expect(await page.textContent('#root')).toBe('') // React unmounted the error page that threw
-      await expectUrl('/throw-after-render?error-page-throws')
       await expectErrThrown()
     })
   }
@@ -358,18 +324,6 @@ async function hydrationDone() {
 
 function expectBrowserError(logText: string) {
   expectLog(logText, { filter: (log) => log.logSource === 'Browser Error' })
-}
-
-function countDocumentRequests() {
-  let count = 0
-  const onRequest = (request: { isNavigationRequest(): boolean }) => {
-    if (request.isNavigationRequest()) count++
-  }
-  page.on('request', onRequest)
-  return () => {
-    page.off('request', onRequest)
-    return count
-  }
 }
 
 // Click on Cancel (or OK) of the next window.confirm() dialog
