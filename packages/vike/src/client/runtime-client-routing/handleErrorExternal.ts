@@ -25,12 +25,12 @@ async function handleErrorExternal(
     | { pageContext: PageContextClient; userActionTimestamp?: number }
     | { pageContext?: PageContextClient; userActionTimestamp: number },
 ): Promise<void> {
-  const hasPageContext = !!options?.pageContext
-  const hasUserActionTimestamp = options?.userActionTimestamp !== undefined
   if (
     // Save client-side KBs
     globalThis.__VIKE__IS_DEV
   ) {
+    const hasPageContext = !!options?.pageContext
+    const hasUserActionTimestamp = options?.userActionTimestamp !== undefined
     assertUsage(
       hasPageContext || hasUserActionTimestamp,
       'Pass `pageContext`, `userActionTimestamp`, or both to handleErrorExternal()',
@@ -44,7 +44,9 @@ async function handleErrorExternal(
       '`userActionTimestamp` should be a `performance.now()` value (not `Date.now()`)',
     )
   }
+
   initClientRouter()
+
   await renderPageClient({
     scrollTarget: { preserveScroll: false },
     errExternalInfo: {
