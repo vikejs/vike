@@ -326,14 +326,17 @@ async function renderPageClient(renderArgs: RenderArgs) {
     await globalObject.onRenderClientPreviousPromise
     if (abortIfOutdated()) return
 
+    // handleErrorExternal()
+    // - ORDER: cannot be done earlier, because rendering must be done after awaiting the previous +onRenderClient (just like any other render)
+    if (errExternalInfo) {
+      await onErrorHandler({ err: errExternalInfo.err, isLogged: true })
+      return
+    }
+
     // Handle routing result
     // - ORDER: cannot be done earlier, because rendering the error page must be done after awaiting the previous +onRenderClient (just like any other render)
     if (errRouting) {
       await onErrorHandler({ err: errRouting, isLogged: true })
-      return
-    }
-    if (errExternalInfo) {
-      await onErrorHandler({ err: errExternalInfo.err, isLogged: true })
       return
     }
     assert(pageContextFromRoute)
