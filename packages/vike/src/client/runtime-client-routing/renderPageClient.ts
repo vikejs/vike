@@ -152,11 +152,11 @@ type PageContextRendering = PageContextBegin &
 async function renderPageClient(renderArgsUnresolved: RenderArgs) {
   catchInfiniteLoop('renderPageClient()')
 
-  const renderArgsResolved = resolveRenderArgs(renderArgsUnresolved)
-  const { isHydration, isBackwardNavigation, isHistoryNavigation } = renderArgsResolved
+  const renderArgs = resolveRenderArgs(renderArgsUnresolved)
+  const { isHydration, isBackwardNavigation, isHistoryNavigation } = renderArgs
 
   // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
-  const pageContext = await getPageContextBegin(renderArgsResolved, new AbortController(), isHydration, false)
+  const pageContext = await getPageContextBegin(renderArgs, new AbortController(), isHydration, false)
 
   // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
   // - ORDER: we do it before routing, to provide a maximum of information to Route Functions and +onBeforeRoute
@@ -204,7 +204,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgs) {
     target = { err: errRouting }
   }
 
-  return await renderTarget(renderArgsResolved, pageContext, target)
+  return await renderTarget(renderArgs, pageContext, target)
 }
 
 function resolveRenderArgs(renderArgsUnresolved: RenderArgs) {
