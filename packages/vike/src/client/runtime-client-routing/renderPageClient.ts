@@ -149,10 +149,10 @@ type PageContextRendering = PageContextBegin &
   ReturnType<typeof handleConcurrency> & { _previousPageContextInternal: PreviousPageContext | undefined }
 
 // Renders the page of a URL: upon hydration, client-side navigation, and `throw render('/some-url')` / `throw redirect('/some-url')`
-async function renderPageClient(renderArgs: RenderArgs) {
+async function renderPageClient(renderArgsUnresolved: RenderArgs) {
   catchInfiniteLoop('renderPageClient()')
 
-  const renderArgsResolved = resolveRenderArgs(renderArgs)
+  const renderArgsResolved = resolveRenderArgs(renderArgsUnresolved)
   const { isHydration, isBackwardNavigation, isHistoryNavigation } = renderArgsResolved
 
   // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
@@ -207,7 +207,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   return await renderTarget(renderArgsResolved, pageContext, target)
 }
 
-function resolveRenderArgs(renderArgs: RenderArgs) {
+function resolveRenderArgs(renderArgsUnresolved: RenderArgs) {
   const {
     urlOriginal = getCurrentUrl(),
     overwriteLastHistoryEntry = false,
@@ -220,8 +220,8 @@ function resolveRenderArgs(renderArgs: RenderArgs) {
     pageContextInitClient,
     pageContextsAborted = [],
     scrollTarget,
-  } = renderArgs
-  const renderOrder = renderArgs.renderOrder ?? createRenderOrder(isHydration)
+  } = renderArgsUnresolved
+  const renderOrder = renderArgsUnresolved.renderOrder ?? createRenderOrder(isHydration)
   const isUrlChange = urlOriginal !== getCurrentUrl()
   if (
     // Save client-side KBs
@@ -255,7 +255,7 @@ function resolveRenderArgs(renderArgs: RenderArgs) {
     renderOrder,
     isUrlChange,
     // The rendering of `throw redirect()` and `throw render()` resolves them anew (e.g. `urlOriginal` defaults to the URL at that time)
-    renderArgsUnresolved: renderArgs,
+    renderArgsUnresolved: renderArgsUnresolved,
   }
 }
 
