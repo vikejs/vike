@@ -257,7 +257,9 @@ async function renderPageClient(renderArgs: RenderArgs) {
   if (errExternalInfo) {
     const { errExternal } = errExternalInfo
     const abortSignal = errExternalInfo.pageContext?.abortSignal
-    if (isAbortSignalError(errExternal, abortSignal)) return
+    if (isAbortSignalError(errExternal, abortSignal)) {
+      return
+    }
     const { renderOrderCurrent } = globalObject
     if (renderOrderCurrent && isNewerRender(renderOrderCurrent, renderOrder)) {
       logErrorClient(errExternal, abortSignal)
