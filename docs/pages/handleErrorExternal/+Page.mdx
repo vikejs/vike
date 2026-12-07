@@ -55,7 +55,7 @@ A component can also throw <Link href="/render">`render()`</Link> or <Link href=
 | `render('/login')` | The page `/login`, at the current URL |
 | `redirect('/some-url')` | A navigation to `/some-url` |
 
-If no error page is defined, `handleErrorExternal()` rejects for an error or `render(404)`.
+If no error page is defined, `handleErrorExternal()` rejects whenever it would show the error page, e.g. for an error or `render(404)`.
 
 > Vike logs the thrown value instead of acting on it if the error page itself threw, or once a navigation started replacing the page whose `pageContext` you passed, or if a navigation started after the user action whose `userActionTimestamp` you passed (even if that navigation then failed).
 
@@ -74,7 +74,7 @@ Pass `pageContext`, `userActionTimestamp`, or both:
      await handleErrorExternal(err, { userActionTimestamp })
    }
    ```
- - `handleErrorExternal(err, { pageContext, userActionTimestamp })`: The user action decides which of `err` and a navigation wins, even if the user clicked on a page while a navigation was replacing it. Vike uses `pageContext` to recognize an error caused by its <Link href="/pageContext#abortSignal">`pageContext.abortSignal`</Link>, which it doesn't log.
+ - `handleErrorExternal(err, { pageContext, userActionTimestamp })`: The user action decides which of `err` and a navigation wins, even if the user clicked on a page while a navigation was replacing it. Vike uses `pageContext` to recognize an error caused by its <Link href="/pageContext#abortSignal">`pageContext.abortSignal`</Link>, which it ignores.
 
 
 ## See also

@@ -4,6 +4,7 @@ import { renderErrorExternal, type ErrExternalInfo } from './renderPageClient.js
 import { assertClientRouting } from '../../utils/assertRoutingType.js'
 import { initClientRouter } from './initClientRouter.js'
 import { assertUsage } from '../../utils/assert.js'
+import { wrapFalsyError } from '../../utils/wrapFalsyError.js'
 import type { PageContextClient } from '../../types/PageContext.js'
 import '../assertEnvClient.js'
 
@@ -31,7 +32,7 @@ async function handleErrorExternal(
   )
   initClientRouter()
   await renderErrorExternal({
-    err: errExternal,
+    errExternal: wrapFalsyError(errExternal), // A UI component can `throw null`
     pageContext: options.pageContext as ErrExternalInfo['pageContext'],
     userActionTimestamp: options.userActionTimestamp,
   })

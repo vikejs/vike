@@ -74,6 +74,7 @@ import { getHooksFromPageContextNew } from '../../shared-server-client/hooks/get
 import { getPageContextPublicClientMinimal } from '../shared/getPageContextPublicClientShared.js'
 import type { VikeGlobalInternal } from '../../types/VikeGlobalInternal.js'
 import { logErrorClient } from './logErrorClient.js'
+import { isAbortSignalError } from '../../shared-server-client/isAbortSignalError.js'
 import '../assertEnvClient.js'
 
 type PageContextInternalClientAfterRender = NonNullable<Awaited<ReturnType<typeof renderPageClient>>>
@@ -126,7 +127,7 @@ type RenderOrder = {
 
 // An error thrown outside of Vike's hooks, passed via handleErrorExternal()
 type ErrExternalInfo = {
-  err: unknown
+  errExternal: unknown
   pageContext: (PageContextClient & { _renderOrder: RenderOrder }) | undefined
   userActionTimestamp: number | undefined
 }
@@ -242,11 +243,13 @@ async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
   // - ORDER: before the check below, so that it sees a navigation that started right before handleErrorExternal() was called
   if (!(await beginRender(render))) return
 
-  const { err } = errExternalInfo
+  const { errExternal } = errExternalInfo
   const abortSignal = errExternalInfo.pageContext?.abortSignal
+  // The error is caused by firing the `pageContext.abortSignal` of the page it originates from (e.g. `fetch(url, { signal: pageContext.abortSignal })`) => a newer render is replacing that page => we ignore the error
+  if (isAbortSignalError(errExternal, abortSignal)) return
   const { renderOrderCurrent } = globalObject
   if (renderOrderCurrent && isNewerRender(renderOrderCurrent, render.renderOrder)) {
-    logErrorClient(err, abortSignal)
+    logErrorClient(errExternal, abortSignal)
     return
   }
   // The error page is shown => in principle we should update it with whatever the last error is, but we don't because otherwise we risk an infinite loop (when the error page itself throws an error)
@@ -257,14 +260,14 @@ async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
     isErrorPage(previousPageContext.pageId, previousPageContext._globalContext._pageConfigs) &&
     // The error originates from the shown error page
     (!errExternalInfo.pageContext ||
-      // We cannot use `errExternalInfo.pageContext === previousPageContext` because `errExternalInfo.pageContext` is the user-land proxy (not the original pageContext object)
+      // Check whether the pageContext are equal. (We cannot use `errExternalInfo.pageContext === previousPageContext` because `errExternalInfo.pageContext` is the user-land proxy (not the original pageContext object.)
       errExternalInfo.pageContext.errorWhileRendering === previousPageContext.errorWhileRendering)
   ) {
-    logErrorClient(err, abortSignal)
+    logErrorClient(errExternal, abortSignal)
     return
   }
 
-  await renderTarget(render, { err: wrapFalsyError(err) })
+  await renderTarget(render, { err: errExternal })
 }
 
 function createRender(renderArgs: RenderArgs) {

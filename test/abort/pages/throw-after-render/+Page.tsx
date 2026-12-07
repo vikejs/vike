@@ -19,6 +19,12 @@ function Page() {
         handleErrorExternal(new Error('Thrown after render'), { pageContext: pageContext as PageContextClient })
         handleErrorExternal(redirect('/'), { pageContext: pageContext as PageContextClient })
       })
+    } else if (location.search === '?abort-signal-error') {
+      // Like `fetch(url, { signal: pageContext.abortSignal })`: it rejects once the error page of the error below replaces the page, and the page hands over that rejection
+      new Promise((_, reject) => {
+        pageContext.abortSignal.addEventListener('abort', () => reject(pageContext.abortSignal.reason))
+      }).catch((err) => handleErrorExternal(err, { pageContext: pageContext as PageContextClient }))
+      setTimeout(() => setShouldThrow(true), 100)
     } else if (location.search) {
       setTimeout(() => setShouldThrow(true), 100)
     }
