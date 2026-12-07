@@ -21,7 +21,7 @@ assertClientRouting()
  *
  * Notes:
  * - High-level flow:
- *   1. If the page the error originates from isn't the current page anymore (e.g. the user navigated away) => nothing to do
+ *   1. If the page the error originates from isn't the currently shown page anymore (e.g. the user navigated away) => nothing to do
  *   2. Otherwise, if the error is a `throw render()`/`throw redirect()` => apply it
  *   3. Otherwise, render the error page
  * - The error is always logged (unless it's a `throw render()`/`throw redirect()`)
