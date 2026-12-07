@@ -1,10 +1,14 @@
-// On a high-level, upon a handleErrorExternal() call:
-// 1. If the page the error originates from isn't the current page anymore (e.g. the user navigated away) => nothing to do
-// 2. Otherwise, if the error is a `throw render()`/`throw redirect()` => apply it
-// 3. Otherwise, render the error page
-// The error is always logged (unless it's a `throw render()`/`throw redirect()`).
-
 export { handleErrorExternal }
+
+// handleErrorExternal()
+// - Use cases:
+//   - A UI component throws
+//   - A telefunction (Telefunc) throws, e.g. `throw redirect('/login')` upon a user action
+// - High-level flow:
+//   1. If the page the error originates from isn't the current page anymore (e.g. the user navigated away) => nothing to do
+//   2. Otherwise, if the error is a `throw render()`/`throw redirect()` => apply it
+//   3. Otherwise, render the error page
+// - The error is always logged (unless it's a `throw render()`/`throw redirect()`)
 
 import { renderErrorExternal, type ErrExternalInfo } from './renderPageClient.js'
 import { assertClientRouting } from '../../utils/assertRoutingType.js'
