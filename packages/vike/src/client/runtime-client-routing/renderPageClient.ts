@@ -79,7 +79,7 @@ type PageContextInternalClientAfterRender = NonNullable<Awaited<ReturnType<typeo
 const globalObject = getGlobalObject<{
   reloadFrontend?: true
   renderOrderCurrent?: RenderOrder // The current render, used for abortIfOutdated()
-  renderOrderLastCreated?: RenderOrder // The last created `renderOrder` object, only used for renderOrder.inc
+  renderOrderIncLast: Map<number, number> // The last `renderOrder.inc` per `renderOrder.timestamp`
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
   isHydrationRenderCalled?: true
@@ -99,6 +99,7 @@ const globalObject = getGlobalObject<{
     return {
       hydrationAwaitPromise,
       hydrationAwaitPromiseResolve,
+      renderOrderIncLast: new Map(),
     }
   })(),
 )
@@ -809,6 +810,11 @@ function handleConcurrency(abortController: AbortController, isHydration: boolea
   const { renderOrderCurrent } = globalObject
   if (!renderOrderCurrent || isNewerRender(renderOrder, renderOrderCurrent)) {
     globalObject.renderOrderCurrent = renderOrder
+    // Forget the older `timestamp` values: a new render takes a newer one
+    const { renderOrderIncLast } = globalObject
+    for (const timestamp of renderOrderIncLast.keys()) {
+      if (timestamp < renderOrder.timestamp) renderOrderIncLast.delete(timestamp)
+    }
   }
 
   let hydrationCanBeAborted = false
@@ -854,11 +860,11 @@ function isNewerRender(renderOrder: RenderOrder, renderOrderOther: RenderOrder):
 function createRenderOrder(isHydration: boolean): RenderOrder {
   const timestamp = performance.now()
   if (isHydration) return { timestamp, inc: 0, isHydration: true }
-  const { renderOrderLastCreated } = globalObject
-  const inc = renderOrderLastCreated?.timestamp === timestamp ? renderOrderLastCreated.inc + 1 : 0
-  const renderOrder = { timestamp, inc, isHydration: false }
-  globalObject.renderOrderLastCreated = renderOrder
-  return renderOrder
+  const { renderOrderIncLast } = globalObject
+  const incLast = renderOrderIncLast.get(timestamp)
+  const inc = incLast === undefined ? 0 : incLast + 1
+  renderOrderIncLast.set(timestamp, inc)
+  return { timestamp, inc, isHydration: false }
 }
 
 // Fire `pageContext.abortSignal` of the previous page
