@@ -185,11 +185,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
     abortSignal: abortController.signal,
   }
 
-  if (globalObject.reloadFrontend && isInfiniteReloadLoopSafe(pageContextBeginCommon)) {
-    fullPageLoad(urlOriginal) // No risk of infinite reload, thanks to isInfiniteReloadLoopSafe()
-    return
-  }
-
   // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
   const pageContext = await getPageContextBegin(pageContextBeginCommon, isHydration, false)
 
@@ -246,6 +241,15 @@ async function renderPageClient(renderArgs: RenderArgs) {
     renderOrder,
   )
   if (abortIfOutdated()) return
+
+  // Deploy skew
+  // - Fall back to Server Routing — https://vike.dev/deploy-sync
+  // - ORDER:
+  //   - After routing, so that `throw abort()` can cancel the navigation
+  if (globalObject.reloadFrontend && isInfiniteReloadLoopSafe(pageContextBeginCommon)) {
+    fullPageLoad(urlOriginal) // No risk of infinite reload, thanks to isInfiniteReloadLoopSafe()
+    return
+  }
 
   // Await hydration (unless +hydrationCanBeAborted)
   if (!isHydration) {
