@@ -217,7 +217,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
   // Route
   // - We must also run it upon hydration to call the onBeforeRoute() hook, which is needed for i18n URL locale extraction.
-  // - We skip it for a value handed to handleErrorExternal(): its error page shows at the current URL
   // - ORDER: We *must* do the routing before we handle concurrency
   //   - Because the render can be cancelled during routing via `throw abort()` — https://vike.dev/onBeforeRoute#throw-abort
   //   - More precisely: we must do the routing before calling handleConcurrency() which updates globalObject.renderOrderCurrent
