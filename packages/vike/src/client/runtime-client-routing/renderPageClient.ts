@@ -167,8 +167,9 @@ async function renderPageClient(renderArgs: RenderArgs) {
     globalThis.__VIKE__IS_DEV
   ) {
     if (
-      // Following assert() aren't true upon `throw redirect()` and `throw render()` during hydration, nor upon handleErrorExternal()
+      // The assert() aren't true upon `throw redirect()` and `throw render()` during hydration
       pageContextsAborted.length === 0 &&
+      // The assert() aren't true upon handleErrorExternal()
       !errExternalInfo
     ) {
       assert(isHydration === !isClientSideNavigation) // Might change in the future
