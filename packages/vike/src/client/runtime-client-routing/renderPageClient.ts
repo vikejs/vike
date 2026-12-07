@@ -387,10 +387,8 @@ async function renderTarget(renderBegin: RenderBegin, target: RenderTarget) {
 
 // Renders the page that routing found
 async function renderPage(render: Render, pageContext: PageContextBegin, pageContextFromRoute: PageContextFromRoute) {
-  const { isHydration, previousPageContext, abortIfOutdated, setHydrationCanBeAborted } = render
-  const onError = async (err: unknown) => {
-    await onErrorHandler(render, { err })
-  }
+  const { isHydration, previousPageContext, abortIfOutdated } = render
+  const onError = (err: unknown) => onRenderError(render, err, false)
 
   assert(!('urlOriginal' in pageContextFromRoute)) // TO-DO/eventually: create helper assertPageContextFromHook()
   if (isHydration) {
@@ -443,84 +441,7 @@ async function renderPage(render: Render, pageContext: PageContextBegin, pageCon
     }
   }
 
-  const res = await loadPageConfigsLazyClientSideAndExecHook(pageContext, abortIfOutdated)
-  /* Already called inside loadPageConfigsLazyClientSideAndExecHook()
-  if (abortIfOutdated()) return
-  */
-  if (res.skip) return
-  if ('err' in res) {
-    await onError(res.err)
-    return
-  }
-  updateType(pageContext, res.pageContext)
-  setPageContextCurrent(pageContext)
-
-  // Set global hydrationCanBeAborted
-  // - ORDER: ASAP but can only be done after loadPageConfigsLazyClientSideAndExecHook()
-  if (pageContext.exports.hydrationCanBeAborted) {
-    setHydrationCanBeAborted()
-  } else {
-    if (globalThis.__VIKE__IS_DEV) {
-      assertWarning(
-        !isReact(),
-        'You seem to be using React; we recommend setting hydrationCanBeAborted to true, see https://vike.dev/hydrationCanBeAborted',
-        { onlyOnce: true },
-      )
-    }
-  }
-  // There wasn't any `await` but the abortIfOutdated() return value may have changed because we called setHydrationCanBeAborted()
-  if (abortIfOutdated()) return
-
-  // Get pageContext from hooks (fetched from server, and/or directly called on the client-side)
-  if (isHydration) {
-    assert(hasProp(pageContext, '_hasPageContextFromServer', 'true'))
-    let pageContextAugmented: Awaited<ReturnType<typeof getPageContextFromHooksClient_firstRender>>
-    try {
-      pageContextAugmented = await getPageContextFromHooksClient_firstRender(pageContext)
-    } catch (err) {
-      await onError(err)
-      return
-    }
-    if (abortIfOutdated()) return
-    updateType(pageContext, pageContextAugmented)
-
-    // Render page view
-    return await renderPageView(render, pageContext)
-  } else {
-    // Fetch pageContext from server-side hooks
-    let pageContextFromHooksServer: PageContextFromHooksServer
-    const pageContextPrefetched = getPageContextPrefetched(pageContext)
-    if (pageContextPrefetched) {
-      pageContextFromHooksServer = pageContextPrefetched
-    } else {
-      try {
-        const result = await getPageContextFromHooksServer(pageContext)
-        if (result.isPageContextJson404) return
-        pageContextFromHooksServer = result.pageContextFromHooksServer
-        // TO-DO/pageContext-prefetch: remove or change, because this only makes sense for a pre-rendered page
-        populatePageContextPrefetchCache(pageContext, result)
-      } catch (err) {
-        await onError(err)
-        return
-      }
-    }
-    if (abortIfOutdated()) return
-    assert(!('urlOriginal' in pageContextFromHooksServer)) // TO-DO/eventually: create helper assertPageContextFromHook()
-    objectAssign(pageContext, pageContextFromHooksServer)
-
-    // Get pageContext from client-side hooks
-    let pageContextFromHooksClient: Awaited<ReturnType<typeof getPageContextFromHooksClient>>
-    try {
-      pageContextFromHooksClient = await getPageContextFromHooksClient(pageContext, false)
-    } catch (err) {
-      await onError(err)
-      return
-    }
-    if (abortIfOutdated()) return
-    updateType(pageContext, pageContextFromHooksClient)
-
-    return await renderPageView(render, pageContext)
-  }
+  return await loadAndRenderPage(render, pageContext)
 }
 
 // When the normal page threw an error:
@@ -569,14 +490,6 @@ async function renderErrorPage(
   args: { err: unknown },
   pageContextAbort: PageContextAbort | undefined,
 ) {
-  const { abortController, abortIfOutdated } = render
-  const onError = (err: unknown) => {
-    /* When we can't render the error page, we prefer showing a blank page over letting the server-side try, because otherwise we risk running into an infinite reload loop
-    fullPageLoad(urlOriginal)
-    */
-    logErrorClient(err, abortController.signal)
-  }
-
   const errorPageId = getErrorPageId(pageContext._globalContext._pageConfigs)
   if (!errorPageId) throw new Error('No error page defined.')
   objectAssign(pageContext, {
@@ -599,42 +512,104 @@ async function renderErrorPage(
     assertInfo(false, `Rendering error page ${errorPageId}`, { onlyOnce: false })
   }
 
+  await loadAndRenderPage(render, pageContext, args)
+}
+
+// Loads the page (or the error page) and its pageContext from hooks, then renders it
+async function loadAndRenderPage(
+  render: Render,
+  pageContext: PageContextBegin & PageContextRouted,
+  errorPage?: { err: unknown },
+) {
+  const { isHydration, abortIfOutdated, setHydrationCanBeAborted } = render
+  const onError = (err: unknown) => onRenderError(render, err, !!errorPage)
+
   const res = await loadPageConfigsLazyClientSideAndExecHook(pageContext, abortIfOutdated)
   /* Already called inside loadPageConfigsLazyClientSideAndExecHook()
   if (abortIfOutdated()) return
   */
   if (res.skip) return
   if ('err' in res) {
-    onError(res.err)
+    await onError(res.err)
     return
   }
   updateType(pageContext, res.pageContext)
   setPageContextCurrent(pageContext)
 
-  let pageContextFromHooksServer: PageContextFromHooksServer
-  try {
-    const result = await getPageContextFromHooksServer_errorPage(pageContext, args.err)
-    if (result.isPageContextJson404) return
-    pageContextFromHooksServer = result
-  } catch (err: unknown) {
-    onError(err)
-    return
+  if (!errorPage) {
+    // Set global hydrationCanBeAborted
+    // - ORDER: ASAP but can only be done after loadPageConfigsLazyClientSideAndExecHook()
+    if (pageContext.exports.hydrationCanBeAborted) {
+      setHydrationCanBeAborted()
+    } else {
+      if (globalThis.__VIKE__IS_DEV) {
+        assertWarning(
+          !isReact(),
+          'You seem to be using React; we recommend setting hydrationCanBeAborted to true, see https://vike.dev/hydrationCanBeAborted',
+          { onlyOnce: true },
+        )
+      }
+    }
+    // There wasn't any `await` but the abortIfOutdated() return value may have changed because we called setHydrationCanBeAborted()
+    if (abortIfOutdated()) return
   }
-  if (abortIfOutdated()) return
-  assert(!('urlOriginal' in pageContextFromHooksServer)) // TO-DO/eventually: create helper assertPageContextFromHook()
-  objectAssign(pageContext, pageContextFromHooksServer)
 
-  let pageContextFromHooksClient: Awaited<ReturnType<typeof getPageContextFromHooksClient>>
-  try {
-    pageContextFromHooksClient = await getPageContextFromHooksClient(pageContext, true)
-  } catch (err: unknown) {
-    onError(err)
-    return
+  // Get pageContext from hooks (fetched from server, and/or directly called on the client-side)
+  if (isHydration && !errorPage) {
+    assert(hasProp(pageContext, '_hasPageContextFromServer', 'true'))
+    let pageContextAugmented: Awaited<ReturnType<typeof getPageContextFromHooksClient_firstRender>>
+    try {
+      pageContextAugmented = await getPageContextFromHooksClient_firstRender(pageContext)
+    } catch (err) {
+      await onError(err)
+      return
+    }
+    if (abortIfOutdated()) return
+    updateType(pageContext, pageContextAugmented)
+
+    // Render page view
+    return await renderPageView(render, pageContext)
+  } else {
+    // Fetch pageContext from server-side hooks
+    let pageContextFromHooksServer: PageContextFromHooksServer
+    const pageContextPrefetched = !errorPage && getPageContextPrefetched(pageContext)
+    if (pageContextPrefetched) {
+      pageContextFromHooksServer = pageContextPrefetched
+    } else {
+      try {
+        if (errorPage) {
+          const result = await getPageContextFromHooksServer_errorPage(pageContext, errorPage.err)
+          if (result.isPageContextJson404) return
+          pageContextFromHooksServer = result
+        } else {
+          const result = await getPageContextFromHooksServer(pageContext)
+          if (result.isPageContextJson404) return
+          pageContextFromHooksServer = result.pageContextFromHooksServer
+          // TO-DO/pageContext-prefetch: remove or change, because this only makes sense for a pre-rendered page
+          populatePageContextPrefetchCache(pageContext, result)
+        }
+      } catch (err) {
+        await onError(err)
+        return
+      }
+    }
+    if (abortIfOutdated()) return
+    assert(!('urlOriginal' in pageContextFromHooksServer)) // TO-DO/eventually: create helper assertPageContextFromHook()
+    objectAssign(pageContext, pageContextFromHooksServer)
+
+    // Get pageContext from client-side hooks
+    let pageContextFromHooksClient: Awaited<ReturnType<typeof getPageContextFromHooksClient>>
+    try {
+      pageContextFromHooksClient = await getPageContextFromHooksClient(pageContext, !!errorPage)
+    } catch (err) {
+      await onError(err)
+      return
+    }
+    if (abortIfOutdated()) return
+    updateType(pageContext, pageContextFromHooksClient)
+
+    return await renderPageView(render, pageContext, errorPage)
   }
-  if (abortIfOutdated()) return
-  updateType(pageContext, pageContextFromHooksClient)
-
-  await renderPageView(render, pageContext, args)
 }
 
 async function handleAbort(
@@ -706,7 +681,6 @@ async function renderPageView(
   isErrorPage?: { err?: unknown },
 ) {
   const {
-    abortController,
     isUrlChange,
     urlOriginal,
     overwriteLastHistoryEntry,
@@ -716,13 +690,7 @@ async function renderPageView(
     previousPageContext,
   } = render
   let { scrollTarget } = render
-  const onError = async (err: unknown) => {
-    if (!isErrorPage) {
-      await onErrorHandler(render, { err })
-    } else {
-      logErrorClient(err, abortController.signal)
-    }
-  }
+  const onError = (err: unknown) => onRenderError(render, err, !!isErrorPage)
 
   if (
     // We shouldn't undo a URL change made while the page loads (e.g. a hash link)
@@ -823,6 +791,19 @@ async function renderPageView(
   globalObject.hydrationAwaitPromiseResolve()
 
   return pageContext
+}
+
+// An error while rendering the page => render the error page
+// An error while rendering the error page => log it
+async function onRenderError(render: Render, err: unknown, isErrorPage: boolean) {
+  if (!isErrorPage) {
+    await onErrorHandler(render, { err })
+  } else {
+    /* When we can't render the error page, we prefer showing a blank page over letting the server-side try, because otherwise we risk running into an infinite reload loop
+    fullPageLoad(urlOriginal)
+    */
+    logErrorClient(err, render.abortController.signal)
+  }
 }
 
 function logError(err: unknown, abortSignal: AbortSignal) {
