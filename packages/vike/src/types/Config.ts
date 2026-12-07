@@ -304,7 +304,7 @@ type ConfigBuiltIn = {
   route?: Route | ImportStringList
 
   /**
-   * @experimental
+   * @experimental It can be removed at any time (even in a patch update).
    *
    * Programmatically define pages.
    */
@@ -647,7 +647,7 @@ type ConfigBuiltIn = {
   keepScrollPosition?: KeepScrollPosition
 
   /**
-   * @experimental
+   * @experimental It can be removed at any time (even in a patch update).
    *
    * Add server middlewares.
    *
@@ -685,7 +685,7 @@ type ConfigBuiltIn = {
   precompress?: boolean
 
   cli?: {
-    /** @experimental
+    /** @experimental It can be removed at any time (even in a patch update).
      *
      * Preview configuration.
      *
@@ -701,7 +701,7 @@ type ConfigBuiltIn = {
   /**
    * Static code transformations for optimizations like removing component children server-side.
    *
-   * @experimental
+   * @experimental It can be removed at any time (even in a patch update).
    */
   staticReplace?: StaticReplace[]
 
