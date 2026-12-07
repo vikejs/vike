@@ -113,8 +113,8 @@ type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
 /** For handling concurrent renders. (Which render is the newest one superseding the others.) */
 type RenderOrder = {
   /** The time when the render was initiated. (Ideally the time of the user action that triggered the render.) */
-  timestamp: number
-  /** Tie-breaker for renders with same `timestamp` */
+  userActionTimestamp: number
+  /** Tie-breaker for renders with same `userActionTimestamp` */
   inc: number
   /** Is the hydration render (or a render from `throw redirect()`/`throw render()` during hydration) */
   isHydration: boolean
@@ -844,19 +844,20 @@ function handleConcurrency(abortController: AbortController, isHydration: boolea
   }
 }
 function isNewerRender(renderOrder: RenderOrder, renderOrderOther: RenderOrder): boolean {
-  // The hydration render is always considered the very first one: any other render (e.g. a navigation) is newer, even at a previous timestamp
+  // The hydration render is always considered the very first one: any other render (e.g. a navigation) is newer, even at a previous `userActionTimestamp`
   if (renderOrder.isHydration !== renderOrderOther.isHydration) return renderOrderOther.isHydration
   // The render initiated last is the newest
-  if (renderOrder.timestamp !== renderOrderOther.timestamp) return renderOrder.timestamp > renderOrderOther.timestamp
-  // Same timestamp => the render created last is the newest
+  if (renderOrder.userActionTimestamp !== renderOrderOther.userActionTimestamp)
+    return renderOrder.userActionTimestamp > renderOrderOther.userActionTimestamp
+  // Same userActionTimestamp => the render created last is the newest
   return renderOrder.inc > renderOrderOther.inc
 }
 function createRenderOrder(isHydration: boolean): RenderOrder {
-  const timestamp = performance.now()
-  if (isHydration) return { timestamp, inc: 0, isHydration: true }
+  const userActionTimestamp = performance.now()
+  if (isHydration) return { userActionTimestamp, inc: 0, isHydration: true }
   const { renderOrderLastCreated } = globalObject
-  const inc = renderOrderLastCreated?.timestamp === timestamp ? renderOrderLastCreated.inc + 1 : 0
-  const renderOrder = { timestamp, inc, isHydration: false }
+  const inc = renderOrderLastCreated?.userActionTimestamp === userActionTimestamp ? renderOrderLastCreated.inc + 1 : 0
+  const renderOrder = { userActionTimestamp, inc, isHydration: false }
   globalObject.renderOrderLastCreated = renderOrder
   return renderOrder
 }
