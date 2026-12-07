@@ -139,7 +139,7 @@ type RenderArgs = {
 }
 type ErrExternalInfo = {
   err: unknown
-  pageContext: (PageContextClient & { _renderOrder: RenderOrder; _originalObject: unknown }) | undefined
+  pageContext: (PageContextClient & { _renderOrder: RenderOrder }) | undefined
   userActionTimestamp: number | undefined
 }
 async function renderPageClient(renderArgs: RenderArgs) {
@@ -266,9 +266,10 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (
       previousPageContext &&
       isErrorPage(previousPageContext.pageId, previousPageContext._globalContext._pageConfigs) &&
-      // The value may come from the error page: it comes from the error page, or from an action whose page we don't know
-      // - `pageContext` is the public proxy of the object that +onRenderClient received
-      (!errExternalInfo.pageContext || errExternalInfo.pageContext._originalObject === previousPageContext)
+      // The value may come from the error page: it's handed over with the error that the error page shows, or by an action whose page we don't know
+      // - The error page rendered on the server-side doesn't have errorWhileRendering on the client-side, but it's the first page => all values come from it
+      (!errExternalInfo.pageContext ||
+        errExternalInfo.pageContext.errorWhileRendering === previousPageContext.errorWhileRendering)
     ) {
       logErrorClient(errExternalInfo.err, abortSignal)
       return
