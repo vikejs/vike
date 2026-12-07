@@ -253,7 +253,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   }
 
   // handleErrorExternal()
-  // - ORDER: before any abortIfOutdated() call to make sure to log the error
+  // - ORDER: before any abortIfOutdated() call, to make sure we log the error
   if (errExternalInfo) {
     const { errExternal } = errExternalInfo
     const abortSignal = errExternalInfo.pageContext?.abortSignal
