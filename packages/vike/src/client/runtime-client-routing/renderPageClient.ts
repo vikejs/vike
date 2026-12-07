@@ -252,13 +252,11 @@ async function renderPageClient(renderArgs: RenderArgs) {
   }
 
   // handleErrorExternal()
+  // - ORDER: before any abortIfOutdated() call to make sure to log the error
   if (errExternalInfo) {
     const abortSignal = errExternalInfo.pageContext?.abortSignal
-    // A newer render replaces or has replaced the page that the value originates from, e.g. a navigation that started after that page or after the action that led to the value
-    // - ORDER: right before handleConcurrency(), so that it also catches a navigation that started right before handleErrorExternal() was called
     const { renderOrderCurrent } = globalObject
     if (renderOrderCurrent && isNewerRender(renderOrderCurrent, renderOrder)) {
-      // Even `throw redirect()` and `throw render()` are only logged: acting on them could navigate away from the page that replaced that page
       logErrorClient(errExternalInfo.err, abortSignal)
       return
     }
