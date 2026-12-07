@@ -106,7 +106,7 @@ type ConfigEnv = {
   clientRoutingOnly?: boolean
   /** Load value in an additional Vike environment, e.g. `rsc`
    *
-   * @experimental It can be removed at any time (even in a patch update).
+   * @beta Breaking changes may occur at any time (even in a patch update).
    *
    * https://vike.dev/meta#vike-environments
    */

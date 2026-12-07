@@ -252,6 +252,13 @@ type OnRenderHtmlReturn =
   // The hook sets pageContext.content instead, see https://vike.dev/pageContext#content
   | void
   | {
+      /**
+       * @beta Breaking changes may occur at any time (even in a patch update).
+       *
+       * Control where and what tags Vike injects in the HTML.
+       *
+       * https://vike.dev/injectFilter
+       */
       injectFilter?: (assets: InjectFilterEntry[]) => void
       documentHtml?: DocumentHtml
       pageContext?:
@@ -356,7 +363,9 @@ type ConfigBuiltIn = {
    */
   onCreateGlobalContext?: ((globalContext: GlobalContext) => void) | ImportStringList | null
 
-  /** Hook called whenever a hook is called.
+  /** @beta Breaking changes may occur at any time (even in a patch update).
+   *
+   *  Hook called whenever a hook is called.
    *
    *  https://vike.dev/onHookCall
    */
@@ -544,9 +553,11 @@ type ConfigBuiltIn = {
   cacheControl?: string
 
   /**
+   * @beta Breaking changes may occur at any time (even in a patch update). See https://github.com/vikejs/vike/issues/2554
+   *
    * Add HTTP headers to the HTTP response.
    *
-   * https://vike.dev/headers#response
+   * https://vike.dev/headersResponse
    */
   headersResponse?: HeadersInit | ((pageContext: PageContextServer) => HeadersInit | Promise<HeadersInit>)
 
@@ -590,6 +601,8 @@ type ConfigBuiltIn = {
   root?: string
 
   /**
+   * @beta Breaking changes may occur at any time (even in a patch update). See https://github.com/vikejs/vike/issues/2665
+   *
    * Content Security Policy (CSP).
    *
    * https://vike.dev/csp
@@ -647,7 +660,7 @@ type ConfigBuiltIn = {
   keepScrollPosition?: KeepScrollPosition
 
   /**
-   * @experimental It can be removed at any time (even in a patch update).
+   * @beta Breaking changes may occur at any time (even in a patch update).
    *
    * Add server middlewares.
    *
