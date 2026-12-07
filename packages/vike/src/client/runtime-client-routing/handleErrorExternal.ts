@@ -11,9 +11,10 @@ import '../assertEnvClient.js'
 
 assertClientRouting()
 
-/** Let Vike handle an error thrown outside of Vike's hooks, as if a hook threw it: Vike tries to render the error page, or follows `throw render()` and `throw redirect()`.
+/**
+ * @experimental It can be removed at any time (even in a patch update).
  *
- * https://vike.dev/handleErrorExternal
+ * Let Vike handle an error thrown outside of Vike's hooks, as if a hook threw it: Vike tries to render the error page, or follows `throw render()` and `throw redirect()`.
  *
  * @param errExternal - The thrown value, e.g. the error of a UI component that threw after its page rendered.
  * @param options.pageContext - The `pageContext` of the page that threw, or, from a root error callback such as React's `onUncaughtError`, the `pageContext` you last gave to your UI framework.
@@ -25,16 +26,16 @@ async function handleErrorExternal(
     | { pageContext: PageContextClient; userActionTimestamp?: number }
     | { pageContext?: PageContextClient; userActionTimestamp: number },
 ): Promise<void> {
-  const hasPageContext = !!options?.pageContext
-  const hasUserActionTimestamp = options?.userActionTimestamp !== undefined
-  assertUsage(
-    hasPageContext || hasUserActionTimestamp,
-    'Pass `pageContext`, `userActionTimestamp`, or both to handleErrorExternal()',
-  )
   if (
     // Save client-side KBs
     globalThis.__VIKE__IS_DEV
   ) {
+    const hasPageContext = !!options?.pageContext
+    const hasUserActionTimestamp = options?.userActionTimestamp !== undefined
+    assertUsage(
+      hasPageContext || hasUserActionTimestamp,
+      'Pass `pageContext`, `userActionTimestamp`, or both to handleErrorExternal()',
+    )
     assertUsage(
       !hasPageContext || hasProp(options.pageContext, '_renderOrder'),
       'The `pageContext` passed to handleErrorExternal() should be a `pageContext` object provided by Vike',
@@ -44,7 +45,9 @@ async function handleErrorExternal(
       '`userActionTimestamp` should be a `performance.now()` value (not `Date.now()`)',
     )
   }
+
   initClientRouter()
+
   await renderErrorExternal({
     errExternal: wrapFalsyError(errExternal), // A UI component can `throw null`
     pageContext: options.pageContext as ErrExternalInfo['pageContext'],
