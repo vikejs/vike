@@ -124,7 +124,7 @@ type RenderOrder = {
 }
 
 type ErrExternalInfo = {
-  err: unknown
+  errExternal: unknown
   pageContext: (PageContextClient & { _renderOrder: RenderOrder }) | undefined
   userActionTimestamp: number | undefined
 }
@@ -255,13 +255,13 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // handleErrorExternal()
   // - ORDER: before any abortIfOutdated() call to make sure to log the error
   if (errExternalInfo) {
-    const { err } = errExternalInfo
+    const { errExternal } = errExternalInfo
     const abortSignal = errExternalInfo.pageContext?.abortSignal
     // The error is caused by firing the `pageContext.abortSignal` of the page it originates from (e.g. `fetch(url, { signal: pageContext.abortSignal })`) => a newer render is replacing that page => we ignore the error
-    if (isAbortSignalError(err, abortSignal)) return
+    if (isAbortSignalError(errExternal, abortSignal)) return
     const { renderOrderCurrent } = globalObject
     if (renderOrderCurrent && isNewerRender(renderOrderCurrent, renderOrder)) {
-      logErrorClient(err, abortSignal)
+      logErrorClient(errExternal, abortSignal)
       return
     }
     // The error page is shown => in principle we should update it with whatever the last error is, but we don't because otherwise we risk an infinite loop (when the error page itself throws an error)
@@ -275,10 +275,10 @@ async function renderPageClient(renderArgs: RenderArgs) {
         // Check whether the pageContext are equal. (We cannot use `errExternalInfo.pageContext === previousPageContext` because `errExternalInfo.pageContext` is the user-land proxy (not the original pageContext object.)
         errExternalInfo.pageContext.errorWhileRendering === previousPageContext.errorWhileRendering)
     ) {
-      logErrorClient(err, abortSignal)
+      logErrorClient(errExternal, abortSignal)
       return
     }
-    logError(err)
+    logError(errExternal)
   }
 
   // Handle concurrent renders
@@ -332,7 +332,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // handleErrorExternal()
     // - ORDER: cannot be done earlier, because rendering must be done after awaiting the previous +onRenderClient (just like any other render)
     if (errExternalInfo) {
-      await onErrorHandler({ err: errExternalInfo.err, isLogged: true })
+      await onErrorHandler({ err: errExternalInfo.errExternal, isLogged: true })
       return
     }
 

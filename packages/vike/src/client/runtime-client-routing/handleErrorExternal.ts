@@ -34,7 +34,7 @@ async function handleErrorExternal(
   await renderPageClient({
     scrollTarget: { preserveScroll: false },
     errExternalInfo: {
-      err: wrapFalsyError(errExternal), // A UI component can `throw null`
+      errExternal: wrapFalsyError(errExternal), // A UI component can `throw null`
       pageContext: options.pageContext as ErrExternalInfo['pageContext'],
       userActionTimestamp: options.userActionTimestamp,
     },
