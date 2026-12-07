@@ -315,7 +315,6 @@ function testRun(
       await sleep(500) // Long enough for the redirect()
       await expectUrl('/about')
       await expectErrThrown()
-      expectBrowserError('AbortRender')
     })
 
     test('handleErrorExternal() - a navigation wins over a redirect() that its old page hands over right after', async () => {
@@ -327,7 +326,6 @@ function testRun(
       })
       await sleep(500) // Long enough for the redirect()
       await expectUrl('/about')
-      expectBrowserError('AbortRender')
     })
 
     test('handleErrorExternal() - the last of two redirect() wins', async () => {
@@ -379,7 +377,7 @@ function testRun(
       await page.click('#action-start')
       await page.click('a[href="/about"]')
       await page.click('#action-redirect')
-      await autoRetry(() => expectBrowserError('AbortRender'))
+      await sleep(500) // Long enough for the redirect() to be dropped while the navigation goes on
       await releaseNavigationToAbout()
       await sleep(500) // Long enough for the redirect()
       await expectUrl('/about')

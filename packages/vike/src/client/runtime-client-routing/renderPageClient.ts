@@ -245,11 +245,12 @@ async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
 
   const { errExternal } = errExternalInfo
   const abortSignal = errExternalInfo.pageContext?.abortSignal
-  // The error is caused by firing the `pageContext.abortSignal` of the page it originates from (e.g. `fetch(url, { signal: pageContext.abortSignal })`) => a newer render is replacing that page => we ignore the error
-  if (isAbortSignalError(errExternal, abortSignal)) return
+  if (isAbortSignalError(errExternal, abortSignal)) {
+    return
+  }
   const { renderOrderCurrent } = globalObject
   if (renderOrderCurrent && isNewerRender(renderOrderCurrent, render.renderOrder)) {
-    logErrorClient(errExternal, abortSignal)
+    logError(errExternal, render.abortController.signal)
     return
   }
   // The error page is shown => in principle we should update it with whatever the last error is, but we don't because otherwise we risk an infinite loop (when the error page itself throws an error)
@@ -263,7 +264,7 @@ async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
       // Check whether the pageContext are equal. (We cannot use `errExternalInfo.pageContext === previousPageContext` because `errExternalInfo.pageContext` is the user-land proxy (not the original pageContext object.)
       errExternalInfo.pageContext.errorWhileRendering === previousPageContext.errorWhileRendering)
   ) {
-    logErrorClient(errExternal, abortSignal)
+    logError(errExternal, render.abortController.signal)
     return
   }
 

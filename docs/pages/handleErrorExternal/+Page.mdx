@@ -57,7 +57,7 @@ A component can also throw <Link href="/render">`render()`</Link> or <Link href=
 
 If no error page is defined, `handleErrorExternal()` rejects whenever it would show the error page, e.g. for an error or `render(404)`.
 
-> Vike logs the thrown value instead of acting on it if the error page itself threw, or once a navigation started replacing the page whose `pageContext` you passed, or if a navigation started after the user action whose `userActionTimestamp` you passed (even if that navigation then failed).
+> Vike drops the thrown value (it logs an error, but not `render()` or `redirect()`) if the error page itself threw, or once a navigation started replacing the page whose `pageContext` you passed, or if a navigation started after the user action whose `userActionTimestamp` you passed (even if that navigation then failed).
 
 
 ## Options
@@ -65,7 +65,7 @@ If no error page is defined, `handleErrorExternal()` rejects whenever it would s
 Pass `pageContext`, `userActionTimestamp`, or both:
 
  - `handleErrorExternal(err, { pageContext })`: Pass the <Link href="/pageContext">`pageContext`</Link> of the page that threw, e.g. from that page's event handler. From a root error callback, such as React's `onUncaughtError` in the example above, pass the `pageContext` you last gave to your UI framework instead.
- - `handleErrorExternal(err, { userActionTimestamp })`: Pass the `performance.now()` value of when the user action that led to `err` started, e.g. a click that calls the server, which returns `redirect('/login')`. The latest of the user action and a navigation wins: if the user clicked a link after the action started, Vike logs `err` and the navigation goes on; if the action started after the click, `err` wins over the navigation.
+ - `handleErrorExternal(err, { userActionTimestamp })`: Pass the `performance.now()` value of when the user action that led to `err` started, e.g. a click that calls the server, which returns `redirect('/login')`. The latest of the user action and a navigation wins: if the user clicked a link after the action started, Vike drops `err` and the navigation goes on; if the action started after the click, `err` wins over the navigation.
    ```ts
    const userActionTimestamp = performance.now()
    try {
