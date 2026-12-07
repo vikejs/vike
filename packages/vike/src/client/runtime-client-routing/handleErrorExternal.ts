@@ -58,7 +58,6 @@ async function handleErrorExternal(
   initClientRouter()
 
   await renderPageClient({
-    scrollTarget: { preserveScroll: false },
     errExternalInfo: {
       errExternal: wrapFalsyError(errExternal), // A UI component can `throw null`
       pageContext: options.pageContext as ErrExternalInfo['pageContext'],
@@ -66,5 +65,6 @@ async function handleErrorExternal(
     },
     isClientSideNavigation: false,
     isTriggeredByUserAction: false, // The error may not originate from a user action (e.g. a component that throws upon hydration)
+    scrollTarget: { preserveScroll: false },
   })
 }
