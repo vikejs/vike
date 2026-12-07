@@ -4,7 +4,7 @@ import { isObject } from '../../utils/isObject.js'
 import { isAbortSignalError } from '../../shared-server-client/isAbortSignalError.js'
 import '../assertEnvClient.js'
 
-function logErrorClient(err: unknown, abortSignal: AbortSignal | undefined) {
+function logErrorClient(err: unknown, abortSignal: AbortSignal) {
   if (isAbortSignalError(err, abortSignal)) {
     // Skip errors caused by firing `pageContext.abortSignal`
     // - E.g. the user navigates to another page
