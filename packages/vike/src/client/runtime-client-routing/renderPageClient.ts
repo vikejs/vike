@@ -242,7 +242,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
   )
   if (abortIfOutdated()) return
 
-  // Fall back to Server Routing — https://vike.dev/deploy-sync
+  // Deploy skew
+  // => Fall back to Server Routing — https://vike.dev/deploy-sync
   // - ORDER:
   //   - After routing, so that `throw abort()` can cancel the navigation
   if (globalObject.reloadFrontend && isInfiniteReloadLoopSafe(pageContextBeginCommon)) {
