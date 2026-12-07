@@ -27,14 +27,14 @@ async function handleErrorExternal(
 ): Promise<void> {
   const hasPageContext = !!options?.pageContext
   const hasUserActionTimestamp = options?.userActionTimestamp !== undefined
-  assertUsage(
-    hasPageContext || hasUserActionTimestamp,
-    'Pass `pageContext`, `userActionTimestamp`, or both to handleErrorExternal()',
-  )
   if (
     // Save client-side KBs
     globalThis.__VIKE__IS_DEV
   ) {
+    assertUsage(
+      hasPageContext || hasUserActionTimestamp,
+      'Pass `pageContext`, `userActionTimestamp`, or both to handleErrorExternal()',
+    )
     assertUsage(
       !hasPageContext || hasProp(options.pageContext, '_renderOrder'),
       'The `pageContext` passed to handleErrorExternal() should be a `pageContext` object provided by Vike',
