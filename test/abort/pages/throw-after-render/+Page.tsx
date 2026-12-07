@@ -42,8 +42,10 @@ function Page() {
       <button
         id="two-redirects"
         onClick={() => {
-          handleErrorExternal(redirect('/about'), { pageContext: pageContext as PageContextClient })
           handleErrorExternal(redirect('/'), { pageContext: pageContext as PageContextClient })
+          // In between, the value of an action that started before this page rendered
+          handleErrorExternal(new Error('Value of an older action'), { userActionTimestamp: 0 })
+          handleErrorExternal(redirect('/about'), { pageContext: pageContext as PageContextClient })
         }}
       >
         Hand over two redirect() with the pageContext of this page
@@ -51,7 +53,15 @@ function Page() {
       <button id="action-start" onClick={() => (actionStartedAt = performance.now())}>
         Start an action
       </button>
-      <button id="action-redirect" onClick={() => handleErrorExternal(redirect('/'), { timestamp: actionStartedAt })}>
+      <button
+        id="action-redirect"
+        onClick={() =>
+          handleErrorExternal(redirect('/'), {
+            pageContext: pageContext as PageContextClient,
+            userActionTimestamp: actionStartedAt,
+          })
+        }
+      >
         The action hands over redirect()
       </button>
       <button

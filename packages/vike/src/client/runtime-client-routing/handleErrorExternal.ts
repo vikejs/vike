@@ -15,19 +15,24 @@ assertClientRouting()
  *
  * @param errExternal - The thrown value, e.g. the error of a UI component that threw after its page rendered.
  * @param options.pageContext - The `pageContext` of the page that threw, or, from a root error callback such as React's `onUncaughtError`, the `pageContext` you last gave to your UI framework.
- * @param options.timestamp - Instead of `pageContext`: the `performance.now()` value of when the action that led to the thrown value started, e.g. a call to the server. Vike then acts on the thrown value only if no navigation started after that action.
+ * @param options.userActionTimestamp - The `performance.now()` value of when the user action that led to the thrown value started, e.g. a click that calls the server. Vike then acts on the thrown value only if no navigation started after that action. Pass it instead of `pageContext`, or with it: it then takes precedence.
  */
 async function handleErrorExternal(
   errExternal: unknown,
-  options: { pageContext: PageContextClient; timestamp?: undefined } | { timestamp: number; pageContext?: undefined },
+  options:
+    | { pageContext: PageContextClient; userActionTimestamp?: number }
+    | { pageContext?: PageContextClient; userActionTimestamp: number },
 ): Promise<void> {
   const hasPageContext = !!options?.pageContext
-  const hasTimestamp = options?.timestamp !== undefined
-  assertUsage(hasPageContext !== hasTimestamp, 'Pass either `pageContext` or `timestamp` to handleErrorExternal()')
+  const hasUserActionTimestamp = options?.userActionTimestamp !== undefined
+  assertUsage(
+    hasPageContext || hasUserActionTimestamp,
+    'Pass `pageContext`, `userActionTimestamp`, or both to handleErrorExternal()',
+  )
   initClientRouter()
   await renderErrorExternal({
     err: errExternal,
     pageContext: options.pageContext as ErrExternalInfo['pageContext'],
-    timestamp: options.timestamp,
+    userActionTimestamp: options.userActionTimestamp,
   })
 }

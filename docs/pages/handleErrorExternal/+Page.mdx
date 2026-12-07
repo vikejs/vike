@@ -57,23 +57,24 @@ A component can also throw <Link href="/render">`render()`</Link> or <Link href=
 
 If no error page is defined, `handleErrorExternal()` rejects for an error or `render(404)`.
 
-> Vike logs the thrown value instead of acting on it if the error page itself threw, or once a navigation started replacing the page whose `pageContext` you passed, or if a navigation started after the action whose `timestamp` you passed (even if that navigation then failed).
+> Vike logs the thrown value instead of acting on it if the error page itself threw, or once a navigation started replacing the page whose `pageContext` you passed, or if a navigation started after the user action whose `userActionTimestamp` you passed (even if that navigation then failed).
 
 
 ## Options
 
-Pass either `pageContext` or `timestamp`:
+Pass `pageContext`, `userActionTimestamp`, or both:
 
  - `handleErrorExternal(err, { pageContext })`: Pass the <Link href="/pageContext">`pageContext`</Link> of the page that threw, e.g. from that page's event handler. From a root error callback, such as React's `onUncaughtError` in the example above, pass the `pageContext` you last gave to your UI framework instead.
- - `handleErrorExternal(err, { timestamp })`: Instead of `pageContext`, pass the `performance.now()` value of when the action that led to `err` started, e.g. a call to the server that returns `redirect('/login')`. The latest of the action and a navigation wins: if the user clicked a link after the action started, Vike logs `err` and the navigation goes on; if the action started after the click, `err` wins over the navigation.
+ - `handleErrorExternal(err, { userActionTimestamp })`: Pass the `performance.now()` value of when the user action that led to `err` started, e.g. a click that calls the server, which returns `redirect('/login')`. The latest of the user action and a navigation wins: if the user clicked a link after the action started, Vike logs `err` and the navigation goes on; if the action started after the click, `err` wins over the navigation.
    ```ts
-   const timestamp = performance.now()
+   const userActionTimestamp = performance.now()
    try {
      await callServer()
    } catch (err) {
-     await handleErrorExternal(err, { timestamp })
+     await handleErrorExternal(err, { userActionTimestamp })
    }
    ```
+ - `handleErrorExternal(err, { pageContext, userActionTimestamp })`: The user action decides which of `err` and a navigation wins, even if the user clicked on a page while a navigation was replacing it. Vike uses `pageContext` to recognize an error caused by its <Link href="/pageContext#abortSignal">`pageContext.abortSignal`</Link>, which it doesn't log.
 
 
 ## See also

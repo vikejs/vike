@@ -324,13 +324,24 @@ function testRun(
     test('handleErrorExternal() - the last of two redirect() wins', async () => {
       await page.goto(url)
       await hydrationDone()
+      // The page is rendered by a navigation, so that the value of an older action is outdated
+      // - And the code of /about is loaded: if both redirect() went on, the one to / would show last
+      await page.click('a[href="/about"]')
+      await autoRetry(async () => {
+        expect(await page.textContent('h1')).toBe('About')
+      })
+      await page.goBack()
+      await autoRetry(async () => {
+        expect(await page.textContent('h1')).toBe('Throw after render')
+      })
       await page.click('#two-redirects')
       await sleep(1000) // Long enough for both redirect()
-      expect(await page.textContent('h1')).toBe('Welcome')
-      await expectUrl('/')
+      expect(await page.textContent('h1')).toBe('About')
+      await expectUrl('/about')
+      expectBrowserError('Value of an older action')
     })
 
-    // An action (e.g. a call to the server) hands over its `redirect()` with the timestamp of when it started: the latest of the action and the navigation wins
+    // An action (e.g. a call to the server) hands over its `redirect()` with the `userActionTimestamp` of when it started, and the `pageContext` of its page: the latest of the action and the navigation wins
     test('handleErrorExternal() - the redirect() of an action that starts after a navigation wins', async () => {
       let releaseAbout!: () => void
       const aboutReleased = new Promise<void>((resolve) => (releaseAbout = resolve))
