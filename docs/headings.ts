@@ -603,11 +603,6 @@ const headings = [
   },
   {
     level: 2,
-    title: '`handleErrorExternal()`',
-    url: '/handleErrorExternal',
-  },
-  {
-    level: 2,
     title: '`prefetch()`',
     url: '/prefetch',
   },
