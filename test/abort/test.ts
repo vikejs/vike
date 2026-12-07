@@ -269,6 +269,15 @@ function testRun(
       await autoRetry(() => expectBrowserError("Can't render /does-not-exist"))
     })
 
+    test("handleErrorExternal() - an error caused by the page's pageContext.abortSignal is ignored", async () => {
+      await page.goto(url + '?abort-signal-error') // The page throws on its own, then its pageContext.abortSignal fires
+      await autoRetry(async () => {
+        expect(await page.textContent('p')).toBe('Something went wrong.')
+      })
+      await sleep(500) // Long enough for the error of pageContext.abortSignal
+      await expectErrThrown() // Only the error that the page threw is logged
+    })
+
     test('handleErrorExternal() - a value that a newer rendering replaces is logged', async () => {
       await page.goto(url)
       await hydrationDone()

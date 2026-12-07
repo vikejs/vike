@@ -74,7 +74,7 @@ Pass `pageContext`, `userActionTimestamp`, or both:
      await handleErrorExternal(err, { userActionTimestamp })
    }
    ```
- - `handleErrorExternal(err, { pageContext, userActionTimestamp })`: The user action decides which of `err` and a navigation wins, even if the user clicked on a page while a navigation was replacing it. Vike uses `pageContext` to recognize an error caused by its <Link href="/pageContext#abortSignal">`pageContext.abortSignal`</Link>, which it doesn't log.
+ - `handleErrorExternal(err, { pageContext, userActionTimestamp })`: The user action decides which of `err` and a navigation wins, even if the user clicked on a page while a navigation was replacing it. Vike uses `pageContext` to recognize an error caused by its <Link href="/pageContext#abortSignal">`pageContext.abortSignal`</Link>, which it ignores.
 
 
 ## See also
