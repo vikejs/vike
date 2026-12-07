@@ -4,6 +4,7 @@ export { getPageContextClient }
 export { createPageContextFromServer_experimentalRSC }
 export type { PageContextBegin }
 export type { PageContextInternalClientAfterRender }
+export type { ErrExternalInfo }
 
 import { assert, assertInfo, assertUsage, assertWarning } from '../../utils/assert.js'
 import { catchInfiniteLoop } from '../../utils/catchInfiniteLoop.js'
@@ -135,7 +136,11 @@ type RenderArgs = {
   pageContextInitClient?: Record<string, unknown>
   errExternalInfo?: ErrExternalInfo // An error thrown outside of Vike's hooks, passed to handleErrorExternal()
 }
-type ErrExternalInfo = { err: unknown; pageContext: PageContextClient | undefined; timestamp: number | undefined }
+type ErrExternalInfo = {
+  err: unknown
+  pageContext: (PageContextClient & { _renderOrder: RenderOrder }) | undefined
+  timestamp: number | undefined
+}
 async function renderPageClient(renderArgs: RenderArgs) {
   catchInfiniteLoop('renderPageClient()')
 
@@ -900,7 +905,7 @@ function createRenderOrderErrExternal(errExternalInfo: ErrExternalInfo): RenderO
   const renderOrderOrigin =
     errExternalInfo.timestamp !== undefined
       ? { timestamp: errExternalInfo.timestamp, inc: 0, isHydration: false }
-      : (errExternalInfo.pageContext as PageContextClient & { _renderOrder: RenderOrder })._renderOrder
+      : errExternalInfo.pageContext!._renderOrder
   // The next `inc`, so that the value supersedes its origin and the values handed over before it
   const { renderOrderLastCreated } = globalObject
   const inc =

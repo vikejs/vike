@@ -1,6 +1,6 @@
 export { handleErrorExternal }
 
-import { renderPageClient } from './renderPageClient.js'
+import { renderPageClient, type ErrExternalInfo } from './renderPageClient.js'
 import { assertClientRouting } from '../../utils/assertRoutingType.js'
 import { initClientRouter } from './initClientRouter.js'
 import { assertUsage } from '../../utils/assert.js'
@@ -27,7 +27,11 @@ async function handleErrorExternal(
   initClientRouter()
   await renderPageClient({
     scrollTarget: { preserveScroll: false },
-    errExternalInfo: { err: errExternal, pageContext: options.pageContext, timestamp: options.timestamp },
+    errExternalInfo: {
+      err: errExternal,
+      pageContext: options.pageContext as ErrExternalInfo['pageContext'],
+      timestamp: options.timestamp,
+    },
     isClientSideNavigation: false,
     isTriggeredByUserAction: false, // The error may not originate from a user action (e.g. a component that throws upon hydration)
   })
