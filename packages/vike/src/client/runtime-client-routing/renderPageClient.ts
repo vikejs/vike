@@ -232,14 +232,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
 }
 
 // Renders the error page of a value handed to handleErrorExternal(), or follows its `throw render()` or `throw redirect()`
-// - On a high-level:
-//   1. If the error is caused by firing the `pageContext.abortSignal` of the page it originates from => ignore it
-//   2. Log the error (unless it's a `throw render()`/`throw redirect()`)
-//   3. If the error page is shown and the error may originate from it => nothing to do (to avoid an infinite loop)
-//   4. Otherwise, renderTarget():
-//      - If a newer render replaced the page (or the user action) it originates from (as per `renderOrder`) => nothing to do
-//      - Otherwise, if the error is a `throw render()`/`throw redirect()` => apply it
-//      - Otherwise, render the error page
+// - See the high-level comment at the top of handleErrorExternal.ts
 async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
   catchInfiniteLoop('renderErrorExternal()')
 
