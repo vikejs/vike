@@ -274,7 +274,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
       logErrorClient(errExternalInfo.err, abortSignal)
       return
     }
-    // Logged here, like errRouting: this rendering may be superseded before it calls abortPreviousNavigation()
     logError(wrapFalsyError(errExternalInfo.err))
   }
 
