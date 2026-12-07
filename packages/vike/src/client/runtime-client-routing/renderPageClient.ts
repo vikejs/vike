@@ -245,16 +245,15 @@ async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
   const { err } = errExternalInfo
   const abortSignal = errExternalInfo.pageContext?.abortSignal
   const { renderOrderCurrent } = globalObject
-  // A newer render replaces or has replaced the page that the value originates from, e.g. a navigation that started after that page or after the action that led to the value
   if (renderOrderCurrent && isNewerRender(renderOrderCurrent, render.renderOrder)) {
-    // Even `throw redirect()` and `throw render()` are only logged: acting on them could navigate away from the page that replaced that page
     logErrorClient(err, abortSignal)
     return
   }
-  // The error page is shown => we should update it with whatever the last error is, but we don't because otherwise we risk an infinite loop (when the error page itself throws an error)
+  // The error page is shown => in principle we should update it with whatever the last error is, but we don't because otherwise we risk an infinite loop (when the error page itself throws an error)
   const { previousPageContext } = globalObject
   if (
     previousPageContext &&
+    // The shown page is the error page
     isErrorPage(previousPageContext.pageId, previousPageContext._globalContext._pageConfigs) &&
     // The value may come from the error page: it's handed over with the error that the error page shows, or by an action whose page we don't know
     // - The error page rendered on the server-side doesn't have errorWhileRendering on the client-side, but it's the first page => all values come from it
