@@ -13,13 +13,7 @@ function Page() {
   const pageContext = usePageContext()
   const [shouldThrow, setShouldThrow] = useState(false)
   useEffect(() => {
-    if (location.search === '?hand-over-on-leave') {
-      // The page hands over an error and a redirect() once a navigation aborts it
-      pageContext.abortSignal.addEventListener('abort', () => {
-        handleErrorExternal(new Error('Thrown after render'), { pageContext: pageContext as PageContextClient })
-        handleErrorExternal(redirect('/'), { pageContext: pageContext as PageContextClient })
-      })
-    } else if (location.search === '?abort-signal-error') {
+    if (location.search === '?abort-signal-error') {
       // Like `fetch(url, { signal: pageContext.abortSignal })`: it rejects once the error page of the error below replaces the page, and the page hands over that rejection
       new Promise((_, reject) => {
         pageContext.abortSignal.addEventListener('abort', () => reject(pageContext.abortSignal.reason))
@@ -69,15 +63,6 @@ function Page() {
         }
       >
         The action hands over redirect()
-      </button>
-      <button
-        id="two-values"
-        onClick={() => {
-          handleErrorExternal(new Error('First value'), { pageContext: pageContext as PageContextClient })
-          handleErrorExternal(new Error('Second value'), { pageContext: pageContext as PageContextClient })
-        }}
-      >
-        Hand over two values
       </button>
       <Counter />
     </>
