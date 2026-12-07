@@ -124,6 +124,13 @@ type RenderOrder = {
   isHydration: boolean
 }
 
+// An error thrown outside of Vike's hooks, passed via handleErrorExternal()
+type ErrExternalInfo = {
+  err: unknown
+  pageContext: (PageContextClient & { _renderOrder: RenderOrder }) | undefined
+  userActionTimestamp: number | undefined
+}
+
 type RenderArgs = {
   isHydration?: boolean // Is a misnomer for SPA pages (but the logic remains the same)
   isClientSideNavigation: boolean
@@ -137,12 +144,6 @@ type RenderArgs = {
   pageContextsAborted?: PageContextAborted[]
   doNotReRenderIfSamePage?: boolean // Vike shouldn't re-render the page — let the user handle it, see initOnPopState.ts
   pageContextInitClient?: Record<string, unknown>
-}
-// An error thrown outside of Vike's hooks, passed via handleErrorExternal()
-type ErrExternalInfo = {
-  err: unknown
-  pageContext: (PageContextClient & { _renderOrder: RenderOrder }) | undefined
-  userActionTimestamp: number | undefined
 }
 
 // A rendering, before it takes its place in the render order
@@ -988,7 +989,7 @@ function createRenderOrderErrExternal(errExternalInfo: ErrExternalInfo): RenderO
     errExternalInfo.userActionTimestamp !== undefined
       ? // The user action takes precedence over the page: it's the more precise timestamp
         { userActionTimestamp: errExternalInfo.userActionTimestamp, inc: 0, isHydration: false }
-      : // Preserve the userActionTimestamp of the the render it originates from (like `throw redirect()` does)
+      : // Preserve the userActionTimestamp of the render it originates from (like `throw redirect()` does)
         errExternalInfo.pageContext!._renderOrder
   return { ...renderOrderOrigin, inc: getRenderOrderInc(renderOrderOrigin.userActionTimestamp) }
 }
