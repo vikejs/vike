@@ -257,7 +257,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
   if (errExternalInfo) {
     const { errExternal } = errExternalInfo
     const abortSignal = errExternalInfo.pageContext?.abortSignal
-    // The error is caused by firing the `pageContext.abortSignal` of the page it originates from (e.g. `fetch(url, { signal: pageContext.abortSignal })`) => a newer render is replacing that page => we ignore the error
     if (isAbortSignalError(errExternal, abortSignal)) return
     const { renderOrderCurrent } = globalObject
     if (renderOrderCurrent && isNewerRender(renderOrderCurrent, renderOrder)) {
