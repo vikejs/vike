@@ -251,7 +251,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     logError(errRouting)
   }
 
-  // log handleErrorExternal()
+  // handleErrorExternal()
   if (errExternalInfo) {
     const abortSignal = errExternalInfo.pageContext?.abortSignal
     // A newer render replaces or has replaced the page that the value originates from, e.g. a navigation that started after that page or after the action that led to the value
