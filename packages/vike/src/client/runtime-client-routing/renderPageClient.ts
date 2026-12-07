@@ -222,7 +222,10 @@ async function renderPageClient(renderArgs: RenderArgs) {
         )
       }
     }
-    target = { err: wrapFalsyError(err) }
+    const errRouting = wrapFalsyError(err)
+    // ORDER: before renderTarget() to make sure to log the error (this rendering may be superseded before it renders the error page)
+    logError(errRouting, render.abortController.signal)
+    target = { err: errRouting }
   }
 
   return await renderTarget(render, target)
@@ -239,20 +242,14 @@ async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
     renderOrder: createRenderOrderErrExternal(errExternalInfo),
   })
 
-  // Renderings leave beginRender() in the order they started
-  // - ORDER: before the check below, so that it sees a navigation that started right before handleErrorExternal() was called
   if (!(await beginRender(render))) return
 
   const { errExternal } = errExternalInfo
-  const abortSignal = errExternalInfo.pageContext?.abortSignal
-  if (isAbortSignalError(errExternal, abortSignal)) {
+  if (isAbortSignalError(errExternal, errExternalInfo.pageContext?.abortSignal)) {
     return
   }
-  const { renderOrderCurrent } = globalObject
-  if (renderOrderCurrent && isNewerRender(renderOrderCurrent, render.renderOrder)) {
-    logError(errExternal, render.abortController.signal)
-    return
-  }
+  // ORDER: before renderTarget() to make sure to log the error (a newer render may supersede this rendering, e.g. a navigation that started after the page or the action the value originates from)
+  logError(errExternal, render.abortController.signal)
   // The error page is shown => in principle we should update it with whatever the last error is, but we don't because otherwise we risk an infinite loop (when the error page itself throws an error)
   const { previousPageContext } = globalObject
   if (
@@ -264,7 +261,6 @@ async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
       // Check whether the pageContext are equal. (We cannot use `errExternalInfo.pageContext === previousPageContext` because `errExternalInfo.pageContext` is the user-land proxy (not the original pageContext object.)
       errExternalInfo.pageContext.errorWhileRendering === previousPageContext.errorWhileRendering)
   ) {
-    logError(errExternal, render.abortController.signal)
     return
   }
 
@@ -333,9 +329,6 @@ async function beginRender(renderBegin: RenderBegin) {
 // What all renderings share: concurrency handling, then rendering the page or the error page
 async function renderTarget(renderBegin: RenderBegin, target: RenderTarget) {
   const { abortController, isHydration, doNotReRenderIfSamePage, renderOrder } = renderBegin
-
-  // Logged before handleConcurrency(): this rendering may be superseded before it renders the error page
-  if ('err' in target) logError(target.err, abortController.signal)
 
   // Handle concurrent renders
   // - ORDER: We call it ASAP, so that older renders notice ASAP that they're outdated
