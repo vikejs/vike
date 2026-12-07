@@ -810,11 +810,6 @@ function handleConcurrency(abortController: AbortController, isHydration: boolea
   const { renderOrderCurrent } = globalObject
   if (!renderOrderCurrent || isNewerRender(renderOrder, renderOrderCurrent)) {
     globalObject.renderOrderCurrent = renderOrder
-    // Forget the older `timestamp` values: a new render takes a newer one
-    const { renderOrderIncLast } = globalObject
-    for (const timestamp of renderOrderIncLast.keys()) {
-      if (timestamp < renderOrder.timestamp) renderOrderIncLast.delete(timestamp)
-    }
   }
 
   let hydrationCanBeAborted = false
