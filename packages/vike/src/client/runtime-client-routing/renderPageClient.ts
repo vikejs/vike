@@ -79,7 +79,7 @@ type PageContextInternalClientAfterRender = NonNullable<Awaited<ReturnType<typeo
 const globalObject = getGlobalObject<{
   reloadFrontend?: true
   renderOrderCurrent?: RenderOrder // The current render, used for abortIfOutdated()
-  renderOrderIncLast: Map<number, number> // The last `renderOrder.inc` per `renderOrder.timestamp`
+  renderOrderIncLast: Map<number, number> // The last `renderOrder.inc` per `renderOrder.userActionTimestamp`
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
   isHydrationRenderCalled?: true
@@ -114,8 +114,8 @@ type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
 /** For handling concurrent renders. (Which render is the newest one superseding the others.) */
 type RenderOrder = {
   /** The time when the render was initiated. (Ideally the time of the user action that triggered the render.) */
-  timestamp: number
-  /** Tie-breaker for renders with same `timestamp` */
+  userActionTimestamp: number
+  /** Tie-breaker for renders with same `userActionTimestamp` */
   inc: number
   /** Is the hydration render (or a render from `throw redirect()`/`throw render()` during hydration) */
   isHydration: boolean
@@ -845,23 +845,24 @@ function handleConcurrency(abortController: AbortController, isHydration: boolea
   }
 }
 function isNewerRender(renderOrder: RenderOrder, renderOrderOther: RenderOrder): boolean {
-  // The hydration render is always considered the very first one: any other render (e.g. a navigation) is newer, even at a previous timestamp
+  // The hydration render is always considered the very first one: any other render (e.g. a navigation) is newer, even at a previous `userActionTimestamp`
   if (renderOrder.isHydration !== renderOrderOther.isHydration) return renderOrderOther.isHydration
   // The render initiated last is the newest
-  if (renderOrder.timestamp !== renderOrderOther.timestamp) return renderOrder.timestamp > renderOrderOther.timestamp
-  // Same timestamp => the render created last is the newest
+  if (renderOrder.userActionTimestamp !== renderOrderOther.userActionTimestamp)
+    return renderOrder.userActionTimestamp > renderOrderOther.userActionTimestamp
+  // Same userActionTimestamp => the render created last is the newest
   return renderOrder.inc > renderOrderOther.inc
 }
 function createRenderOrder(isHydration: boolean): RenderOrder {
-  const timestamp = performance.now()
-  return { timestamp, inc: getRenderOrderIncNext(timestamp), isHydration }
+  const userActionTimestamp = performance.now()
+  return { userActionTimestamp, inc: getRenderOrderIncNext(userActionTimestamp), isHydration }
 }
-// The next `inc` for `timestamp`
-function getRenderOrderIncNext(timestamp: number): number {
+// The next `inc` for `userActionTimestamp`
+function getRenderOrderIncNext(userActionTimestamp: number): number {
   const { renderOrderIncLast } = globalObject
-  const incLast = renderOrderIncLast.get(timestamp)
+  const incLast = renderOrderIncLast.get(userActionTimestamp)
   const inc = incLast === undefined ? 0 : incLast + 1
-  renderOrderIncLast.set(timestamp, inc)
+  renderOrderIncLast.set(userActionTimestamp, inc)
   return inc
 }
 
