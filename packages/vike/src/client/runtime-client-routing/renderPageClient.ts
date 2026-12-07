@@ -919,7 +919,7 @@ function createRenderOrderErrExternal(errExternalInfo: ErrExternalInfo): RenderO
     errExternalInfo.userActionTimestamp !== undefined
       ? // The user action takes precedence over the page: it's the more precise timestamp
         { userActionTimestamp: errExternalInfo.userActionTimestamp, inc: 0, isHydration: false }
-      : // A value handed to handleErrorExternal() continues the render it originates from, like a `throw redirect` continues its render
+      : // Preserve the userActionTimestamp of the the render it originates from (like `throw redirect()` does)
         errExternalInfo.pageContext!._renderOrder
   return { ...renderOrderOrigin, inc: getRenderOrderInc(renderOrderOrigin.userActionTimestamp) }
 }
