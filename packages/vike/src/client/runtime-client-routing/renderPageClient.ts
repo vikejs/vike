@@ -262,7 +262,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       logErrorClient(errExternalInfo.err, abortSignal)
       return
     }
-    // The error page itself threw => rendering the error page again can lead to infinite loop
+    // The error page is shown => we only log the value: if it comes from the error page, rendering the error page again would throw it again, in a loop
     const { previousPageContext } = globalObject
     if (
       previousPageContext &&
