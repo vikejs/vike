@@ -57,10 +57,9 @@ async function handleErrorExternal(
 
   initClientRouter()
 
-  errExternal = wrapFalsyError(errExternal) // A UI component can `throw null`
   await renderPageClient({
     errExternalInfo: {
-      errExternal,
+      errExternal: wrapFalsyError(errExternal), // A UI component can `throw null`
       pageContext: options.pageContext as ErrExternalInfo['pageContext'],
       userActionTimestamp: options.userActionTimestamp,
     },
