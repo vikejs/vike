@@ -8,7 +8,6 @@ import { hasProp } from '../../utils/hasProp.js'
 import { wrapFalsyError } from '../../utils/wrapFalsyError.js'
 import type { PageContextClient } from '../../types/PageContext.js'
 import '../assertEnvClient.js'
-
 assertClientRouting()
 
 /**
