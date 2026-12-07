@@ -142,7 +142,7 @@ type RenderArgs = {
 // An error thrown outside of Vike's hooks, passed via handleErrorExternal()
 type ErrExternalInfo = {
   err: unknown
-  pageContext: (PageContextClient & { _renderOrder: RenderOrder }) | undefined
+  pageContext: (PageContextClient & { _renderOrder: RenderOrder; _originalObject: unknown }) | undefined
   userActionTimestamp: number | undefined
 }
 
@@ -251,9 +251,15 @@ async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
     logErrorClient(err, abortSignal)
     return
   }
-  // The error page is shown => we only log the value: if it comes from the error page, rendering the error page again would throw it again, in a loop
+  // The error page is shown => we should update it with whatever the last error is, but we don't because otherwise we risk an infinite loop (when the error page itself throws an error)
   const { previousPageContext } = globalObject
-  if (previousPageContext && isErrorPage(previousPageContext.pageId, previousPageContext._globalContext._pageConfigs)) {
+  if (
+    previousPageContext &&
+    isErrorPage(previousPageContext.pageId, previousPageContext._globalContext._pageConfigs) &&
+    // The value may come from the error page: it comes from the error page, or from an action whose page we don't know
+    // - `pageContext` is the public proxy of the object that +onRenderClient received
+    (!errExternalInfo.pageContext || errExternalInfo.pageContext._originalObject === previousPageContext)
+  ) {
     logErrorClient(err, abortSignal)
     return
   }
