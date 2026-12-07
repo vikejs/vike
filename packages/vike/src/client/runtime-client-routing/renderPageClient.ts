@@ -122,6 +122,12 @@ type RenderOrder = {
   isHydration: boolean
 }
 
+type ErrExternalInfo = {
+  err: unknown
+  pageContext: (PageContextClient & { _renderOrder: RenderOrder }) | undefined
+  userActionTimestamp: number | undefined
+}
+
 type RenderArgs = {
   isHydration?: boolean // Is a misnomer for SPA pages (but the logic remains the same)
   isClientSideNavigation: boolean
@@ -136,11 +142,6 @@ type RenderArgs = {
   doNotReRenderIfSamePage?: boolean // Vike shouldn't re-render the page — let the user handle it, see initOnPopState.ts
   pageContextInitClient?: Record<string, unknown>
   errExternalInfo?: ErrExternalInfo // An error thrown outside of Vike's hooks, passed via handleErrorExternal()
-}
-type ErrExternalInfo = {
-  err: unknown
-  pageContext: (PageContextClient & { _renderOrder: RenderOrder }) | undefined
-  userActionTimestamp: number | undefined
 }
 async function renderPageClient(renderArgs: RenderArgs) {
   catchInfiniteLoop('renderPageClient()')
