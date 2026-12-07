@@ -1,6 +1,4 @@
 // ALWAYS READ THIS before using these components: make sure the JSDocs always match the docs website.
-// - <BetaWarning> => `@beta Breaking changes may occur at any time (even in a patch update).`
-// - <ExperimentalWarning> => `@experimental It can be removed at any time (even in a patch update).`
 
 export { BetaWarning }
 export { ExperimentalWarning }
