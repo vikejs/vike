@@ -144,11 +144,13 @@ type RenderArgs = {
   isHistoryNavigation?: true
   urlOriginal?: string
   overwriteLastHistoryEntry?: boolean
-  renderOrder?: RenderOrder // A redirect or rewrite continues the original navigation
+  renderOrder?: RenderOrder // A redirect or rewrite continues the original navigation — handleErrorExternal() passes createRenderOrderErrExternal()
   pageContextsAborted?: PageContextAborted[]
   doNotReRenderIfSamePage?: boolean // Vike shouldn't re-render the page — let the user handle it, see initOnPopState.ts
   pageContextInitClient?: Record<string, unknown>
 }
+
+type RenderArgsResolved = ReturnType<typeof resolveRenderArgs>
 
 // What a rendering shows: the page that routing found, or the error page of `err` (or what its `throw render()` or `throw redirect()` points to)
 type RenderTarget = { pageContextFromRoute: PageContextFromRoute } | { err: unknown }
@@ -160,36 +162,18 @@ type PageContextRendering = PageContextBegin &
 async function renderPageClient(renderArgs: RenderArgs) {
   catchInfiniteLoop('renderPageClient()')
 
-  const { isHydration = false, isBackwardNavigation = false, isHistoryNavigation = false } = renderArgs
+  const renderArgsResolved = resolveRenderArgs(renderArgs)
+  const { isHydration, isBackwardNavigation, isHistoryNavigation } = renderArgsResolved
 
-  if (
-    // Save client-side KBs
-    globalThis.__VIKE__IS_DEV
-  ) {
-    if (
-      // The assert() aren't true upon `throw redirect()` and `throw render()` during hydration
-      !renderArgs.pageContextsAborted?.length
-    ) {
-      assert(isHydration === !renderArgs.isClientSideNavigation) // Might change in the future
-      assert(isHydration === !renderArgs.isTriggeredByUserAction) // Might change in the future
-    }
-    // Ensure `isHydration: true` is set only once
-    if (isHydration) {
-      assert(!globalObject.isHydrationRenderCalled)
-      globalObject.isHydrationRenderCalled = true
-    }
-  }
-
-  const urlOriginal = renderArgs.urlOriginal ?? getCurrentUrl()
   // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
   const pageContext = await getPageContextBegin(
-    renderArgs,
+    renderArgsResolved,
     {
-      urlOriginal,
-      pageContextsAborted: renderArgs.pageContextsAborted ?? [],
-      _renderOrder: renderArgs.renderOrder ?? createRenderOrder(isHydration),
+      urlOriginal: renderArgsResolved.urlOriginal,
+      pageContextsAborted: renderArgsResolved.pageContextsAborted,
+      _renderOrder: renderArgsResolved.renderOrder,
       _abortController: new AbortController(),
-      _isUrlChange: urlOriginal !== getCurrentUrl(),
+      _isUrlChange: renderArgsResolved.isUrlChange,
     },
     isHydration,
     false,
@@ -241,7 +225,59 @@ async function renderPageClient(renderArgs: RenderArgs) {
     target = { err: errRouting }
   }
 
-  return await renderTarget(renderArgs, pageContext, target)
+  return await renderTarget(renderArgsResolved, pageContext, target)
+}
+
+function resolveRenderArgs(renderArgs: RenderArgs) {
+  const {
+    urlOriginal = getCurrentUrl(),
+    overwriteLastHistoryEntry = false,
+    isBackwardNavigation = false,
+    isHistoryNavigation = false,
+    doNotReRenderIfSamePage = false,
+    isHydration = false,
+    isClientSideNavigation,
+    isTriggeredByUserAction,
+    pageContextInitClient,
+    pageContextsAborted = [],
+    scrollTarget,
+  } = renderArgs
+  const renderOrder = renderArgs.renderOrder ?? createRenderOrder(isHydration)
+  const isUrlChange = urlOriginal !== getCurrentUrl()
+  if (
+    // Save client-side KBs
+    globalThis.__VIKE__IS_DEV
+  ) {
+    if (
+      // The assert() aren't true upon `throw redirect()` and `throw render()` during hydration, nor upon handleErrorExternal() (they all pass `renderOrder`)
+      !renderArgs.renderOrder
+    ) {
+      assert(isHydration === !isClientSideNavigation) // Might change in the future
+      assert(isHydration === !isTriggeredByUserAction) // Might change in the future
+    }
+    // Ensure `isHydration: true` is set only once
+    if (isHydration) {
+      assert(!globalObject.isHydrationRenderCalled)
+      globalObject.isHydrationRenderCalled = true
+    }
+  }
+  return {
+    urlOriginal,
+    overwriteLastHistoryEntry,
+    isBackwardNavigation,
+    isHistoryNavigation,
+    doNotReRenderIfSamePage,
+    isHydration,
+    isClientSideNavigation,
+    isTriggeredByUserAction,
+    pageContextInitClient,
+    pageContextsAborted,
+    scrollTarget,
+    renderOrder,
+    isUrlChange,
+    // The rendering of `throw redirect()` and `throw render()` resolves them anew (e.g. `urlOriginal` defaults to the URL at that time)
+    renderArgsUnresolved: renderArgs,
+  }
 }
 
 // Renders the error page of a value handed to handleErrorExternal(), or follows its `throw render()` or `throw redirect()`
@@ -249,20 +285,21 @@ async function renderPageClient(renderArgs: RenderArgs) {
 async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
   catchInfiniteLoop('renderErrorExternal()')
 
-  const renderArgs: RenderArgs = {
+  const renderArgs = resolveRenderArgs({
     isClientSideNavigation: false,
     isTriggeredByUserAction: false, // The error may not originate from a user action (e.g. a component that throws upon hydration)
     scrollTarget: { preserveScroll: false },
-  }
+    renderOrder: createRenderOrderErrExternal(errExternalInfo),
+  })
   // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
   const pageContext = await getPageContextBegin(
     renderArgs,
     {
-      urlOriginal: getCurrentUrl(),
-      pageContextsAborted: [],
-      _renderOrder: createRenderOrderErrExternal(errExternalInfo),
+      urlOriginal: renderArgs.urlOriginal,
+      pageContextsAborted: renderArgs.pageContextsAborted,
+      _renderOrder: renderArgs.renderOrder,
       _abortController: new AbortController(),
-      _isUrlChange: false,
+      _isUrlChange: renderArgs.isUrlChange,
     },
     false,
     false,
@@ -292,8 +329,8 @@ async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
 }
 
 // What all renderings share: concurrency handling, then rendering the page or the error page
-async function renderTarget(renderArgs: RenderArgs, pageContext: PageContextBegin, target: RenderTarget) {
-  const { isHydration = false, doNotReRenderIfSamePage = false } = renderArgs
+async function renderTarget(renderArgs: RenderArgsResolved, pageContext: PageContextBegin, target: RenderTarget) {
+  const { isHydration, doNotReRenderIfSamePage } = renderArgs
 
   // Handle concurrent renders
   // - ORDER: We call it ASAP, so that older renders notice ASAP that they're outdated
@@ -359,11 +396,11 @@ async function renderTarget(renderArgs: RenderArgs, pageContext: PageContextBegi
 
 // Renders the page that routing found
 async function renderPage(
-  renderArgs: RenderArgs,
+  renderArgs: RenderArgsResolved,
   pageContext: PageContextRendering,
   pageContextFromRoute: PageContextFromRoute,
 ) {
-  const { isHydration = false } = renderArgs
+  const { isHydration } = renderArgs
   const { _previousPageContextInternal: previousPageContext } = pageContext
   const onError = (err: unknown) => onRenderError(renderArgs, pageContext, err, false)
 
@@ -426,11 +463,11 @@ async function renderPage(
 // - Can be rendering the error page
 // - Can be rendering Vike's generic error page (if no error page is defined, or if the error page throws an error)
 async function onErrorHandler(
-  renderArgs: RenderArgs,
+  renderArgs: RenderArgsResolved,
   pageContextPage: PageContextRendering,
   args: { err: unknown; isLogged?: true },
 ) {
-  const { isHydration = false } = renderArgs
+  const { isHydration } = renderArgs
   const err = wrapFalsyError(args.err) // A user hook can `throw null`
   assert(err)
 
@@ -473,7 +510,7 @@ async function onErrorHandler(
 }
 
 async function renderErrorPage(
-  renderArgs: RenderArgs,
+  renderArgs: RenderArgsResolved,
   pageContext: PageContextRendering,
   args: { err: unknown },
   pageContextAbort: PageContextAbort | undefined,
@@ -505,11 +542,11 @@ async function renderErrorPage(
 
 // Loads the page (or the error page) and its pageContext from hooks, then renders it
 async function loadAndRenderPage(
-  renderArgs: RenderArgs,
+  renderArgs: RenderArgsResolved,
   pageContext: PageContextRendering & PageContextRouted,
   errorPage?: { err: unknown },
 ) {
-  const { isHydration = false } = renderArgs
+  const { isHydration } = renderArgs
   const { _abortIfOutdated: abortIfOutdated } = pageContext
   const onError = (err: unknown) => onRenderError(renderArgs, pageContext, err, !!errorPage)
 
@@ -602,7 +639,7 @@ async function loadAndRenderPage(
 }
 
 async function handleAbort(
-  renderArgs: RenderArgs,
+  renderArgs: RenderArgsResolved,
   err: ErrorAbort,
   pageContext: PageContextBegin,
 ): Promise<{ skip: true; pageContextAbort?: undefined } | { pageContextAbort: PageContextAbort; skip?: undefined }> {
@@ -626,7 +663,7 @@ async function handleAbort(
   // throw render('/some-url')
   if (pageContextAbort._urlRewrite) {
     await renderPageClient({
-      ...renderArgs,
+      ...renderArgs.renderArgsUnresolved,
       renderOrder,
       isHydration: false,
       scrollTarget: undefined,
@@ -644,7 +681,7 @@ async function handleAbort(
       return { skip: true }
     } else {
       await renderPageClient({
-        ...renderArgs,
+        ...renderArgs.renderArgsUnresolved,
         renderOrder,
         isHydration: false,
         scrollTarget: undefined,
@@ -661,7 +698,7 @@ async function handleAbort(
 }
 
 async function renderPageView(
-  renderArgs: RenderArgs,
+  renderArgs: RenderArgsResolved,
   pageContext: PageContextBeforeRenderClient &
     PageContextRendering & {
       urlPathname: string
@@ -669,7 +706,7 @@ async function renderPageView(
     } & PageContextRouted,
   isErrorPage?: { err?: unknown },
 ) {
-  const { overwriteLastHistoryEntry = false, isHydration = false } = renderArgs
+  const { overwriteLastHistoryEntry, isHydration } = renderArgs
   let { scrollTarget } = renderArgs
   const {
     urlOriginal,
@@ -787,7 +824,7 @@ async function renderPageView(
 // An error while rendering the page => render the error page
 // An error while rendering the error page => log it
 async function onRenderError(
-  renderArgs: RenderArgs,
+  renderArgs: RenderArgsResolved,
   pageContext: PageContextRendering,
   err: unknown,
   isErrorPage: boolean,
@@ -814,7 +851,7 @@ function logError(err: unknown, abortSignal: AbortSignal) {
 }
 
 async function getPageContextBegin(
-  renderArgs: RenderArgs,
+  renderArgs: RenderArgsResolved,
   // Same for all pageContext objects of a rendering: the page's and the error page's
   {
     urlOriginal,
@@ -833,8 +870,8 @@ async function getPageContextBegin(
   isErrorPage: boolean,
 ) {
   const {
-    isBackwardNavigation = false,
-    isHistoryNavigation = false,
+    isBackwardNavigation,
+    isHistoryNavigation,
     isClientSideNavigation,
     isTriggeredByUserAction,
     pageContextInitClient,
