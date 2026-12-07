@@ -1,6 +1,6 @@
 export { handleErrorExternal }
 
-import { renderErrorExternal } from './renderPageClient.js'
+import { renderErrorExternal, type ErrExternalInfo } from './renderPageClient.js'
 import { assertClientRouting } from '../../utils/assertRoutingType.js'
 import { initClientRouter } from './initClientRouter.js'
 import { assertUsage } from '../../utils/assert.js'
@@ -25,5 +25,9 @@ async function handleErrorExternal(
   const hasTimestamp = options?.timestamp !== undefined
   assertUsage(hasPageContext !== hasTimestamp, 'Pass either `pageContext` or `timestamp` to handleErrorExternal()')
   initClientRouter()
-  await renderErrorExternal({ err: errExternal, pageContext: options.pageContext, timestamp: options.timestamp })
+  await renderErrorExternal({
+    err: errExternal,
+    pageContext: options.pageContext as ErrExternalInfo['pageContext'],
+    timestamp: options.timestamp,
+  })
 }

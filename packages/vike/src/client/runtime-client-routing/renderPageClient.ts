@@ -5,6 +5,7 @@ export { getPageContextClient }
 export { createPageContextFromServer_experimentalRSC }
 export type { PageContextBegin }
 export type { PageContextInternalClientAfterRender }
+export type { ErrExternalInfo }
 
 import { assert, assertInfo, assertUsage, assertWarning } from '../../utils/assert.js'
 import { catchInfiniteLoop } from '../../utils/catchInfiniteLoop.js'
@@ -136,7 +137,12 @@ type RenderArgs = {
   doNotReRenderIfSamePage?: boolean // Vike shouldn't re-render the page — let the user handle it, see initOnPopState.ts
   pageContextInitClient?: Record<string, unknown>
 }
-type ErrExternalInfo = { err: unknown; pageContext: PageContextClient | undefined; timestamp: number | undefined } // An error thrown outside of Vike's hooks, passed to handleErrorExternal()
+// An error thrown outside of Vike's hooks, passed to handleErrorExternal()
+type ErrExternalInfo = {
+  err: unknown
+  pageContext: (PageContextClient & { _renderOrder: RenderOrder }) | undefined
+  timestamp: number | undefined
+}
 
 // A rendering, before it takes its place in the render order
 type RenderBegin = ReturnType<typeof createRender>
@@ -969,7 +975,7 @@ function createRenderOrderErrExternal(errExternalInfo: ErrExternalInfo): RenderO
   const renderOrderOrigin =
     errExternalInfo.timestamp !== undefined
       ? { timestamp: errExternalInfo.timestamp, inc: 0, isHydration: false }
-      : (errExternalInfo.pageContext as PageContextClient & { _renderOrder: RenderOrder })._renderOrder
+      : errExternalInfo.pageContext!._renderOrder
   // The next `inc`, so that the value supersedes its origin and the values handed over before it
   const { renderOrderLastCreated } = globalObject
   const inc =
