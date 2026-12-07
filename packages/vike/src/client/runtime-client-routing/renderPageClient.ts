@@ -854,12 +854,15 @@ function isNewerRender(renderOrder: RenderOrder, renderOrderOther: RenderOrder):
 }
 function createRenderOrder(isHydration: boolean): RenderOrder {
   const timestamp = performance.now()
-  if (isHydration) return { timestamp, inc: 0, isHydration: true }
+  return { timestamp, inc: getRenderOrderIncNext(timestamp), isHydration }
+}
+// The next `inc` of `timestamp`
+function getRenderOrderIncNext(timestamp: number): number {
   const { renderOrderIncLast } = globalObject
   const incLast = renderOrderIncLast.get(timestamp)
   const inc = incLast === undefined ? 0 : incLast + 1
   renderOrderIncLast.set(timestamp, inc)
-  return { timestamp, inc, isHydration: false }
+  return inc
 }
 
 // Fire `pageContext.abortSignal` of the previous page
