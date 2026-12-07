@@ -122,7 +122,7 @@ Paths below are relative to https://vike.dev (e.g. `/data-fetching` → https://
 ## Build, CLI & misc guides
 
 - /cli — `vike dev`/`build`/`preview`/`prerender`, `--host`/`--port`/`--mode`, `VIKE_CONFIG`/`VITE_CONFIG`, preferred over Vite CLI
-- /api — JS API: `dev()`/`build()`/`preview()`/`prerender()` (with `onPagePrerender()`), `getGlobalContext()`, custom build pipelines
+- /api — JS API: `dev()`/`build()`/`preview()`/`prerender()` (with `onPagePrerender()`, experimental), `getGlobalContext()`, custom build pipelines
 - /path-aliases — `resolve.alias` (vite.config) + `compilerOptions.paths` (tsconfig, define twice for TS) + `package.json#imports` (only if Node.js runs your server code directly, i.e. neither `+server.js` nor `+serverEntry.js`), `#root/` convention
 - /static-directory — `public/` assets copied to `dist/client/`, content-hash caching, large-asset build perf gotcha
 - /preloading — early hints (103) via `httpResponse.earlyHints`, `injectFilter()`, `+prefetchStaticAssets`, prod-only assets manifest

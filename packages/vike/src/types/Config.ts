@@ -553,7 +553,7 @@ type ConfigBuiltIn = {
   cacheControl?: string
 
   /**
-   * @beta Breaking changes may occur at any time (even in a patch update). See https://github.com/vikejs/vike/issues/2554
+   * @beta Breaking changes may occur at any time (even in a patch update).
    *
    * Add HTTP headers to the HTTP response.
    *
@@ -601,7 +601,7 @@ type ConfigBuiltIn = {
   root?: string
 
   /**
-   * @beta Breaking changes may occur at any time (even in a patch update). See https://github.com/vikejs/vike/issues/2665
+   * @beta Breaking changes may occur at any time (even in a patch update).
    *
    * Content Security Policy (CSP).
    *

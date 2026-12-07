@@ -1,5 +1,5 @@
 import { Link } from '@brillout/docpress'
-import { BetaWarning } from '../../components'
+import { ExperimentalWarning } from '../../components'
 
 You can programmatically trigger <Link href="/cli">CLI commands</Link> by using following functions:
  - <Link href="#dev" />
@@ -191,7 +191,7 @@ See:
   ```
   > See also: <Link href="/pageContext#lifecycle" />.
 - **`onPagePrerender()`**: control where/how HTML files are written.
-  <BetaWarning what={<>The <code>onPagePrerender()</code> parameter</>} />
+  <ExperimentalWarning what={<>The <code>onPagePrerender()</code> parameter</>}>Reach out to the Vike maintainers on GitHub before using it.</ExperimentalWarning>
   ```ts
   prerender({
     // If onPagePrerender() is set, then Vike won't create HTML files

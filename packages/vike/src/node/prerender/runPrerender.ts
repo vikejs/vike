@@ -138,7 +138,7 @@ type PrerenderOptions = ApiOptions & {
   /** Initial `pageContext` values */
   pageContextInit?: Record<string, unknown>
   /**
-   * @beta Breaking changes may occur at any time (even in a patch update).
+   * @experimental It can be removed at any time (even in a patch update). Reach out to the Vike maintainers on GitHub before using it.
    *
    * Control where/how HTML files are written.
    *

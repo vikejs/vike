@@ -122,7 +122,7 @@ type PageContextBuiltInCommon<Data> = PageContextConfig & {
   data: Data
 
   /**
-   * @beta Breaking changes may occur at any time (even in a patch update). See https://github.com/vikejs/vike/issues/2554
+   * @beta Breaking changes may occur at any time (even in a patch update).
    *
    * The HTTP response headers.
    *
@@ -260,7 +260,7 @@ type PageContextBuiltInServer<Data> = PageContextBuiltInCommon<Data> &
     globalContext: GlobalContextServer
 
     /**
-     * @beta Breaking changes may occur at any time (even in a patch update). See https://github.com/vikejs/vike/issues/2665
+     * @beta Breaking changes may occur at any time (even in a patch update).
      *
      * The CSP nonce.
      *
