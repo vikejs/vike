@@ -341,7 +341,7 @@ function testRun(
       expectBrowserError('Value of an older action')
     })
 
-    // An action (e.g. a call to the server) hands over its `redirect()` with the timestamp of when it started: the latest of the action and the navigation wins
+    // An action (e.g. a call to the server) hands over its `redirect()` with the `userActionTimestamp` of when it started, and the `pageContext` of its page: the latest of the action and the navigation wins
     test('handleErrorExternal() - the redirect() of an action that starts after a navigation wins', async () => {
       let releaseAbout!: () => void
       const aboutReleased = new Promise<void>((resolve) => (releaseAbout = resolve))

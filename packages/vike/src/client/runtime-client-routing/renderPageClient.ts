@@ -81,7 +81,7 @@ const globalObject = getGlobalObject<{
   reloadFrontend?: true
   renderOrderCurrent?: RenderOrder // The current render, used for abortIfOutdated()
   renderOrderLastCreated?: RenderOrder // The last created `renderOrder` object, only used for renderOrder.inc
-  renderOrderErrExternalIncLast: Map<number, number> // The last `inc` given to a value handed to handleErrorExternal(), per origin timestamp
+  renderOrderErrExternalIncLast: Map<number, number> // The last `inc` given to a value handed to handleErrorExternal(), per `userActionTimestamp` of its origin
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
   isHydrationRenderCalled?: true
@@ -116,8 +116,8 @@ type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
 /** For handling concurrent renders. (Which render is the newest one superseding the others.) */
 type RenderOrder = {
   /** The time when the render was initiated. (Ideally the time of the user action that triggered the render.) */
-  timestamp: number
-  /** Tie-breaker for renders with same `timestamp` */
+  userActionTimestamp: number
+  /** Tie-breaker for renders with same `userActionTimestamp` */
   inc: number
   /** Is the hydration render (or a render from `throw redirect()`/`throw render()` during hydration) */
   isHydration: boolean
@@ -141,7 +141,7 @@ type RenderArgs = {
 type ErrExternalInfo = {
   err: unknown
   pageContext: (PageContextClient & { _renderOrder: RenderOrder }) | undefined
-  timestamp: number | undefined
+  userActionTimestamp: number | undefined
 }
 async function renderPageClient(renderArgs: RenderArgs) {
   catchInfiniteLoop('renderPageClient()')
@@ -886,33 +886,36 @@ function handleConcurrency(abortController: AbortController, isHydration: boolea
   }
 }
 function isNewerRender(renderOrder: RenderOrder, renderOrderOther: RenderOrder): boolean {
-  // The hydration render is always considered the very first one: any other render (e.g. a navigation) is newer, even at a previous timestamp
+  // The hydration render is always considered the very first one: any other render (e.g. a navigation) is newer, even at a previous `userActionTimestamp`
   if (renderOrder.isHydration !== renderOrderOther.isHydration) return renderOrderOther.isHydration
   // The render initiated last is the newest
-  if (renderOrder.timestamp !== renderOrderOther.timestamp) return renderOrder.timestamp > renderOrderOther.timestamp
-  // Same timestamp => the render created last is the newest
+  if (renderOrder.userActionTimestamp !== renderOrderOther.userActionTimestamp)
+    return renderOrder.userActionTimestamp > renderOrderOther.userActionTimestamp
+  // Same userActionTimestamp => the render created last is the newest
   return renderOrder.inc > renderOrderOther.inc
 }
 function createRenderOrder(isHydration: boolean): RenderOrder {
-  const timestamp = performance.now()
-  if (isHydration) return { timestamp, inc: 0, isHydration: true }
+  const userActionTimestamp = performance.now()
+  if (isHydration) return { userActionTimestamp, inc: 0, isHydration: true }
   const { renderOrderLastCreated } = globalObject
-  const inc = renderOrderLastCreated?.timestamp === timestamp ? renderOrderLastCreated.inc + 1 : 0
-  const renderOrder = { timestamp, inc, isHydration: false }
+  const inc = renderOrderLastCreated?.userActionTimestamp === userActionTimestamp ? renderOrderLastCreated.inc + 1 : 0
+  const renderOrder = { userActionTimestamp, inc, isHydration: false }
   globalObject.renderOrderLastCreated = renderOrder
   return renderOrder
 }
 // A value handed to handleErrorExternal() continues the render (or the action) it originates from, like a redirect continues its navigation
 function createRenderOrderErrExternal(errExternalInfo: ErrExternalInfo): RenderOrder {
   const renderOrderOrigin =
-    errExternalInfo.timestamp !== undefined
-      ? { timestamp: errExternalInfo.timestamp, inc: 0, isHydration: false }
+    // The user action takes precedence over the page: it's the more precise origin
+    errExternalInfo.userActionTimestamp !== undefined
+      ? { userActionTimestamp: errExternalInfo.userActionTimestamp, inc: 0, isHydration: false }
       : errExternalInfo.pageContext!._renderOrder
   // The next `inc` of its origin, so that the value supersedes its origin and the values that its origin handed over before
   // - Not the next `inc` of renderOrderLastCreated, which can be a render of another origin
   const { renderOrderErrExternalIncLast } = globalObject
-  const inc = Math.max(renderOrderErrExternalIncLast.get(renderOrderOrigin.timestamp) ?? 0, renderOrderOrigin.inc) + 1
-  renderOrderErrExternalIncLast.set(renderOrderOrigin.timestamp, inc)
+  const { userActionTimestamp } = renderOrderOrigin
+  const inc = Math.max(renderOrderErrExternalIncLast.get(userActionTimestamp) ?? 0, renderOrderOrigin.inc) + 1
+  renderOrderErrExternalIncLast.set(userActionTimestamp, inc)
   return { ...renderOrderOrigin, inc }
 }
 
