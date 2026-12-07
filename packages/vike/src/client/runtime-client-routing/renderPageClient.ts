@@ -134,7 +134,7 @@ type RenderArgs = {
   pageContextsAborted?: PageContextAborted[]
   doNotReRenderIfSamePage?: boolean // Vike shouldn't re-render the page — let the user handle it, see initOnPopState.ts
   pageContextInitClient?: Record<string, unknown>
-  errExternalInfo?: ErrExternalInfo // An error thrown outside of Vike's hooks, passed to handleErrorExternal()
+  errExternalInfo?: ErrExternalInfo // An error thrown outside of Vike's hooks
 }
 type ErrExternalInfo = {
   err: unknown
