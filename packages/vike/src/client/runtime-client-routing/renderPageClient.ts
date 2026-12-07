@@ -254,10 +254,11 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // handleErrorExternal()
   // - ORDER: before any abortIfOutdated() call to make sure to log the error
   if (errExternalInfo) {
+    const { err } = errExternalInfo
     const abortSignal = errExternalInfo.pageContext?.abortSignal
     const { renderOrderCurrent } = globalObject
     if (renderOrderCurrent && isNewerRender(renderOrderCurrent, renderOrder)) {
-      logErrorClient(errExternalInfo.err, abortSignal)
+      logErrorClient(err, abortSignal)
       return
     }
     // The error page is shown => in principle we should update it with whatever the last error is, but we don't because otherwise we risk an infinite loop (when the error page itself throws an error)
@@ -271,10 +272,10 @@ async function renderPageClient(renderArgs: RenderArgs) {
         // Check whether the pageContext are equal. (We cannot use `errExternalInfo.pageContext === previousPageContext` because `errExternalInfo.pageContext` is the user-land proxy (not the original pageContext object.)
         errExternalInfo.pageContext.errorWhileRendering === previousPageContext.errorWhileRendering)
     ) {
-      logErrorClient(errExternalInfo.err, abortSignal)
+      logErrorClient(err, abortSignal)
       return
     }
-    logError(wrapFalsyError(errExternalInfo.err))
+    logError(err)
   }
 
   // Handle concurrent renders
