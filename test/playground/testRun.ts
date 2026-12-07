@@ -34,6 +34,7 @@ import { expect, fetchHtml, isCI, skip, test } from '@brillout/test-e2e'
 import { testOtherFrameworkNavigation } from './e2e-test'
 import { testGuardClientOnly } from './pages/guard-client-only/e2e-test'
 import { testContent } from './pages/content/e2e-test'
+import { testRouteGroup } from './pages/(group)/route-group/e2e-test'
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -72,6 +73,7 @@ function testRun(
   testStarWars()
   testStreamedValues()
   testContent({ isDev, rootDir })
+  testRouteGroup(isDev)
 }
 
 function testBuildFileNames(isDev: boolean) {
