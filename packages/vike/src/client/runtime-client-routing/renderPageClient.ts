@@ -245,8 +245,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // Fall back to Server Routing — https://vike.dev/deploy-sync
   // - ORDER:
   //   - After routing, so that `throw abort()` can cancel the navigation
-  //   - After handleConcurrency(), so that older renders are aborted
-  //   - Before the first real `await`: awaiting the hydration never ends if the hydration failed to fetch static assets, see showCurrentBrokenPage()
   if (globalObject.reloadFrontend && isInfiniteReloadLoopSafe(pageContextBeginCommon)) {
     fullPageLoad(urlOriginal) // No risk of infinite reload, thanks to isInfiniteReloadLoopSafe()
     return

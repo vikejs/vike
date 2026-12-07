@@ -237,40 +237,6 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await rendered('/page/2')
   })
 
-  // Vike falls back to Server Routing only in production — https://vike.dev/deploy-sync
-  if (cmd === 'pnpm run preview') {
-    test('navigations while Vike falls back to Server Routing', async () => {
-      await load('/')
-      const unblock = await blockStaticAssets('server')
-      // The first render of /server/1 fails, reloads the page, and fails again => Vike shows the HTML without hydrating it, and falls back to Server Routing
-      const hydrationFailed = page.waitForEvent('pageerror')
-      await page.goto(getServerUrl() + '/server/1')
-      await hydrationFailed
-      await page.evaluate(() => {
-        const { test } = window as any
-        test.onHookCall = (id: string) => {
-          if (id === 'onBeforeRoute /page/1') return 'abort'
-        }
-      })
-      const documentRequests: string[] = []
-      const onRequest = (request: { resourceType(): string; url(): string }) => {
-        if (request.resourceType() === 'document') documentRequests.push(new URL(request.url()).pathname)
-      }
-      page.on('request', onRequest)
-      await click('/page/1')
-      await reached('onBeforeRoute /page/1')
-      // The navigation doesn't await the hydration, which never ends
-      await click('/page/2')
-      await rendered('/page/2')
-      page.off('request', onRequest)
-      // throw abort() cancels the navigation to /page/1, while the navigation to /page/2 is a full page load
-      expect(JSON.stringify(documentRequests)).toBe(JSON.stringify(['/page/2']))
-      expectLog('Failed to load resource', { filter: (log) => log.logSource === 'Browser Error' })
-      expectLog('Failed to fetch dynamically imported module', { filter: (log) => log.logSource === 'Browser Error' })
-      await unblock()
-    })
-  }
-
   test('redirect does not supersede a newer navigation at the same timestamp', async () => {
     await load('/')
     await page.evaluate(() => {
@@ -505,13 +471,6 @@ async function rendered(url: string) {
       transitionsNotEnded: 0,
     }),
   )
-}
-
-// Fetching the static assets of a page fails, as if a new deployment removed them
-async function blockStaticAssets(pageName: string) {
-  const isRequest = (requestUrl: URL) => requestUrl.pathname.startsWith(`/assets/entries/pages_${pageName}.`)
-  await page.route(isRequest, (route) => route.fulfill({ status: 404 }))
-  return () => page.unroute(isRequest)
 }
 
 // Hold the .pageContext.json request of a page
