@@ -250,8 +250,9 @@ async function renderPageClient(renderArgs: RenderArgs) {
     errRouting = wrapFalsyError(err)
     logError(errRouting)
   }
+
+  // log handleErrorExternal()
   if (errExternalInfo) {
-    const { previousPageContext } = globalObject
     const abortSignal = errExternalInfo.pageContext?.abortSignal
     // A newer render replaces or has replaced the page that the value originates from, e.g. a navigation that started after that page or after the action that led to the value
     // - ORDER: right before handleConcurrency(), so that it also catches a navigation that started right before handleErrorExternal() was called
@@ -262,6 +263,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       return
     }
     // The error page itself threw => rendering the error page again can lead to infinite loop
+    const { previousPageContext } = globalObject
     if (
       previousPageContext &&
       isErrorPage(previousPageContext.pageId, previousPageContext._globalContext._pageConfigs)
