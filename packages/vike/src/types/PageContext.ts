@@ -178,11 +178,11 @@ type PageContextBuiltInCommon<Data> = PageContextConfig & {
    */
   pageId: string | null
 
-  /** @experimental https://github.com/vikejs/vike/issues/1268 */
+  /** @experimental It can be removed at any time (even in a patch update). https://github.com/vikejs/vike/issues/1268 */
   from: From
-  /** @experimental https://github.com/vikejs/vike/issues/1268 */
+  /** @experimental It can be removed at any time (even in a patch update). https://github.com/vikejs/vike/issues/1268 */
   source: Source
-  /** @experimental https://github.com/vikejs/vike/issues/1268 */
+  /** @experimental It can be removed at any time (even in a patch update). https://github.com/vikejs/vike/issues/1268 */
   sources: Sources
 
   /**
@@ -272,7 +272,7 @@ type PageContextBuiltInServer<Data> = PageContextBuiltInCommon<Data> &
     pageContextsAborted: Partial<PageContextServer<Data>>[]
 
     /**
-     * @experimental
+     * @experimental It can be removed at any time (even in a patch update).
      *
      * https://vike.dev/meta#vike-environments
      */
