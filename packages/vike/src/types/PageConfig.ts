@@ -101,12 +101,12 @@ type ConfigEnv = {
   production?: boolean
   /** Load value on the client-side only if the page uses Client Routing
    *
-   * @experimental
+   * @experimental It can be removed at any time (even in a patch update).
    */
   clientRoutingOnly?: boolean
   /** Load value in an additional Vike environment, e.g. `rsc`
    *
-   * @experimental
+   * @experimental It can be removed at any time (even in a patch update).
    *
    * https://vike.dev/meta#vike-environments
    */
