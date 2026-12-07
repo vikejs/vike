@@ -264,6 +264,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     const { previousPageContext } = globalObject
     if (
       previousPageContext &&
+      // The shown page is the error page
       isErrorPage(previousPageContext.pageId, previousPageContext._globalContext._pageConfigs) &&
       // The value may come from the error page: it's handed over with the error that the error page shows, or by an action whose page we don't know
       // - The error page rendered on the server-side doesn't have errorWhileRendering on the client-side, but it's the first page => all values come from it
