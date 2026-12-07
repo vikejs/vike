@@ -81,6 +81,7 @@ const globalObject = getGlobalObject<{
   reloadFrontend?: true
   renderOrderCurrent?: RenderOrder // The current render, used for abortIfOutdated()
   renderOrderLastCreated?: RenderOrder // The last created `renderOrder` object, only used for renderOrder.inc
+  renderOrderErrExternalIncLast: Map<number, number> // The last `inc` given to a value handed to handleErrorExternal(), per origin timestamp
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
   isHydrationRenderCalled?: true
@@ -100,6 +101,7 @@ const globalObject = getGlobalObject<{
     return {
       hydrationAwaitPromise,
       hydrationAwaitPromiseResolve,
+      renderOrderErrExternalIncLast: new Map(),
     }
   })(),
 )
@@ -906,15 +908,12 @@ function createRenderOrderErrExternal(errExternalInfo: ErrExternalInfo): RenderO
     errExternalInfo.timestamp !== undefined
       ? { timestamp: errExternalInfo.timestamp, inc: 0, isHydration: false }
       : errExternalInfo.pageContext!._renderOrder
-  // The next `inc`, so that the value supersedes its origin and the values handed over before it
-  const { renderOrderLastCreated } = globalObject
-  const inc =
-    (renderOrderLastCreated?.timestamp === renderOrderOrigin.timestamp
-      ? renderOrderLastCreated.inc
-      : renderOrderOrigin.inc) + 1
-  const renderOrder = { ...renderOrderOrigin, inc }
-  globalObject.renderOrderLastCreated = renderOrder
-  return renderOrder
+  // The next `inc` of its origin, so that the value supersedes its origin and the values that its origin handed over before
+  // - Not the next `inc` of renderOrderLastCreated, which can be a render of another origin
+  const { renderOrderErrExternalIncLast } = globalObject
+  const inc = Math.max(renderOrderErrExternalIncLast.get(renderOrderOrigin.timestamp) ?? 0, renderOrderOrigin.inc) + 1
+  renderOrderErrExternalIncLast.set(renderOrderOrigin.timestamp, inc)
+  return { ...renderOrderOrigin, inc }
 }
 
 // Fire `pageContext.abortSignal` of the previous page
