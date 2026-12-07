@@ -79,7 +79,7 @@ type PageContextInternalClientAfterRender = NonNullable<Awaited<ReturnType<typeo
 const globalObject = getGlobalObject<{
   reloadFrontend?: true
   renderOrderCurrent?: RenderOrder // The current render, used for abortIfOutdated()
-  renderOrderIncLast: Map<number, number> // The last `renderOrder.inc` per `renderOrder.userActionTimestamp`
+  renderOrderIncCounter: Map<number, number> // The last `renderOrder.inc` per `renderOrder.userActionTimestamp`
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
   isHydrationRenderCalled?: true
@@ -99,7 +99,7 @@ const globalObject = getGlobalObject<{
     return {
       hydrationAwaitPromise,
       hydrationAwaitPromiseResolve,
-      renderOrderIncLast: new Map(),
+      renderOrderIncCounter: new Map(),
     }
   })(),
 )
@@ -855,14 +855,14 @@ function isNewerRender(renderOrder: RenderOrder, renderOrderOther: RenderOrder):
 }
 function createRenderOrder(isHydration: boolean): RenderOrder {
   const userActionTimestamp = performance.now()
-  return { userActionTimestamp, inc: getRenderOrderIncNext(userActionTimestamp), isHydration }
+  return { userActionTimestamp, inc: getRenderOrderInc(userActionTimestamp), isHydration }
 }
 // The next `inc` for `userActionTimestamp`
-function getRenderOrderIncNext(userActionTimestamp: number): number {
-  const { renderOrderIncLast } = globalObject
-  const incLast = renderOrderIncLast.get(userActionTimestamp)
+function getRenderOrderInc(userActionTimestamp: number): number {
+  const { renderOrderIncCounter } = globalObject
+  const incLast = renderOrderIncCounter.get(userActionTimestamp)
   const inc = incLast === undefined ? 0 : incLast + 1
-  renderOrderIncLast.set(userActionTimestamp, inc)
+  renderOrderIncCounter.set(userActionTimestamp, inc)
   return inc
 }
 
