@@ -260,7 +260,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       logErrorClient(errExternalInfo.err, abortSignal)
       return
     }
-    // The error page is shown => we should update it with whatever the last error is, but we don't because otherwise we risk an infinite loop (when the error page itself throws an error)
+    // The error page is shown => in principle we should update it with whatever the last error is, but we don't because otherwise we risk an infinite loop (when the error page itself throws an error)
     const { previousPageContext } = globalObject
     if (
       previousPageContext &&
