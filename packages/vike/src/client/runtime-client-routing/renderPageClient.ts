@@ -81,8 +81,7 @@ type PageContextInternalClientAfterRender = NonNullable<Awaited<ReturnType<typeo
 const globalObject = getGlobalObject<{
   reloadFrontend?: true
   renderOrderCurrent?: RenderOrder // The current render, used for abortIfOutdated()
-  renderOrderLastCreated?: RenderOrder // The last created `renderOrder` object, only used for renderOrder.inc
-  renderOrderErrExternalIncLast: Map<number, number> // The last `inc` given to a value handed to handleErrorExternal(), per `userActionTimestamp` of its origin
+  renderOrderIncCounter: Map<number, number> // The last `renderOrder.inc` per `renderOrder.userActionTimestamp`
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
   isHydrationRenderCalled?: true
@@ -102,7 +101,7 @@ const globalObject = getGlobalObject<{
     return {
       hydrationAwaitPromise,
       hydrationAwaitPromiseResolve,
-      renderOrderErrExternalIncLast: new Map(),
+      renderOrderIncCounter: new Map(),
     }
   })(),
 )
@@ -142,7 +141,7 @@ type RenderArgs = {
 // An error thrown outside of Vike's hooks, passed via handleErrorExternal()
 type ErrExternalInfo = {
   err: unknown
-  pageContext: (PageContextClient & { _renderOrder: RenderOrder; _originalObject: unknown }) | undefined
+  pageContext: (PageContextClient & { _renderOrder: RenderOrder }) | undefined
   userActionTimestamp: number | undefined
 }
 
@@ -256,9 +255,10 @@ async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
   if (
     previousPageContext &&
     isErrorPage(previousPageContext.pageId, previousPageContext._globalContext._pageConfigs) &&
-    // The value may come from the error page: it comes from the error page, or from an action whose page we don't know
-    // - `pageContext` is the public proxy of the object that +onRenderClient received
-    (!errExternalInfo.pageContext || errExternalInfo.pageContext._originalObject === previousPageContext)
+    // The value may come from the error page: it's handed over with the error that the error page shows, or by an action whose page we don't know
+    // - The error page rendered on the server-side doesn't have errorWhileRendering on the client-side, but it's the first page => all values come from it
+    (!errExternalInfo.pageContext ||
+      errExternalInfo.pageContext.errorWhileRendering === previousPageContext.errorWhileRendering)
   ) {
     logErrorClient(err, abortSignal)
     return
@@ -973,12 +973,15 @@ function isNewerRender(renderOrder: RenderOrder, renderOrderOther: RenderOrder):
 }
 function createRenderOrder(isHydration: boolean): RenderOrder {
   const userActionTimestamp = performance.now()
-  if (isHydration) return { userActionTimestamp, inc: 0, isHydration: true }
-  const { renderOrderLastCreated } = globalObject
-  const inc = renderOrderLastCreated?.userActionTimestamp === userActionTimestamp ? renderOrderLastCreated.inc + 1 : 0
-  const renderOrder = { userActionTimestamp, inc, isHydration: false }
-  globalObject.renderOrderLastCreated = renderOrder
-  return renderOrder
+  return { userActionTimestamp, inc: getRenderOrderInc(userActionTimestamp), isHydration }
+}
+// The next `inc` for `userActionTimestamp`
+function getRenderOrderInc(userActionTimestamp: number): number {
+  const { renderOrderIncCounter } = globalObject
+  const incLast = renderOrderIncCounter.get(userActionTimestamp)
+  const inc = incLast === undefined ? 0 : incLast + 1
+  renderOrderIncCounter.set(userActionTimestamp, inc)
+  return inc
 }
 // A value handed to handleErrorExternal() continues the render (or the action) it originates from, like a redirect continues its navigation
 function createRenderOrderErrExternal(errExternalInfo: ErrExternalInfo): RenderOrder {
@@ -987,13 +990,8 @@ function createRenderOrderErrExternal(errExternalInfo: ErrExternalInfo): RenderO
     errExternalInfo.userActionTimestamp !== undefined
       ? { userActionTimestamp: errExternalInfo.userActionTimestamp, inc: 0, isHydration: false }
       : errExternalInfo.pageContext!._renderOrder
-  // The next `inc` of its origin, so that the value supersedes its origin and the values that its origin handed over before
-  // - Not the next `inc` of renderOrderLastCreated, which can be a render of another origin
-  const { renderOrderErrExternalIncLast } = globalObject
-  const inc =
-    Math.max(renderOrderErrExternalIncLast.get(renderOrderOrigin.userActionTimestamp) ?? 0, renderOrderOrigin.inc) + 1
-  renderOrderErrExternalIncLast.set(renderOrderOrigin.userActionTimestamp, inc)
-  return { ...renderOrderOrigin, inc }
+  // The next `inc` for its origin's `userActionTimestamp`, so that the value supersedes its origin and the values that its origin handed over before
+  return { ...renderOrderOrigin, inc: getRenderOrderInc(renderOrderOrigin.userActionTimestamp) }
 }
 
 // Fire `pageContext.abortSignal` of the previous page
