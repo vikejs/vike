@@ -179,8 +179,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
     }
   }
 
-  const pageContext = await beginRender(render)
-  if (!pageContext) return
+  // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
+  const pageContext = await getPageContextBegin(render.pageContextBeginCommon, isHydration, false)
 
   // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
   // - ORDER: we do it before routing, to provide a maximum of information to Route Functions and +onBeforeRoute
@@ -242,8 +242,6 @@ async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
     scrollTarget: { preserveScroll: false },
     renderOrder: createRenderOrderErrExternal(errExternalInfo),
   })
-
-  if (!(await beginRender(render))) return
 
   const { errExternal } = errExternalInfo
   if (isAbortSignalError(errExternal, errExternalInfo.pageContext?.abortSignal)) {
@@ -314,28 +312,25 @@ function createRender(renderArgs: RenderArgs) {
   }
 }
 
-// What all renderings do first
-async function beginRender(renderBegin: RenderBegin) {
-  const { urlOriginal, isHydration, pageContextBeginCommon } = renderBegin
-
-  if (globalObject.reloadFrontend && isInfiniteReloadLoopSafe(pageContextBeginCommon)) {
-    fullPageLoad(urlOriginal) // No risk of infinite reload, thanks to isInfiniteReloadLoopSafe()
-    return null
-  }
-
-  // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
-  return await getPageContextBegin(pageContextBeginCommon, isHydration, false)
-}
-
 // What all renderings share: concurrency handling, then rendering the page or the error page
 async function renderTarget(renderBegin: RenderBegin, target: RenderTarget) {
-  const { abortController, isHydration, doNotReRenderIfSamePage, renderOrder } = renderBegin
+  const { abortController, isHydration, doNotReRenderIfSamePage, renderOrder, urlOriginal, pageContextBeginCommon } =
+    renderBegin
 
   // Handle concurrent renders
   // - ORDER: We call it ASAP, so that older renders notice ASAP that they're outdated
   const concurrency = handleConcurrency(abortController, isHydration, renderOrder)
   const { abortIfOutdated } = concurrency
   if (abortIfOutdated()) return
+
+  // Deploy skew
+  // - Fall back to Server Routing — https://vike.dev/deploy-sync
+  // - ORDER:
+  //   - After routing, so that `throw abort()` can cancel the navigation
+  if (globalObject.reloadFrontend && isInfiniteReloadLoopSafe(pageContextBeginCommon)) {
+    fullPageLoad(urlOriginal) // No risk of infinite reload, thanks to isInfiniteReloadLoopSafe()
+    return
+  }
 
   // Await hydration (unless +hydrationCanBeAborted)
   if (!isHydration) {
