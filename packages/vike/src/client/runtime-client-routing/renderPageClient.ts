@@ -268,7 +268,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       isErrorPage(previousPageContext.pageId, previousPageContext._globalContext._pageConfigs) &&
       // The error originates from the shown error page
       (!errExternalInfo.pageContext ||
-        // We cannot use `errExternalInfo.pageContext === previousPageContext` because `errExternalInfo.pageContext` is the user-land proxy (not the original pageContext object)
+        // Check whether the pageContext are equal. (We cannot use `errExternalInfo.pageContext === previousPageContext` because `errExternalInfo.pageContext` is the user-land proxy (not the original pageContext object.)
         errExternalInfo.pageContext.errorWhileRendering === previousPageContext.errorWhileRendering)
     ) {
       logErrorClient(errExternalInfo.err, abortSignal)
