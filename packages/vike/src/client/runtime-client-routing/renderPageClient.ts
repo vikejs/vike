@@ -856,7 +856,7 @@ function createRenderOrder(isHydration: boolean): RenderOrder {
   const timestamp = performance.now()
   return { timestamp, inc: getRenderOrderIncNext(timestamp), isHydration }
 }
-// The next `inc` of `timestamp`
+// The next `inc` for `timestamp`
 function getRenderOrderIncNext(timestamp: number): number {
   const { renderOrderIncLast } = globalObject
   const incLast = renderOrderIncLast.get(timestamp)
