@@ -983,13 +983,13 @@ function getRenderOrderInc(userActionTimestamp: number): number {
   renderOrderIncCounter.set(userActionTimestamp, inc)
   return inc
 }
-// A value handed to handleErrorExternal() continues the render (or the action) it originates from, like a redirect continues its navigation
 function createRenderOrderErrExternal(errExternalInfo: ErrExternalInfo): RenderOrder {
   const renderOrderOrigin =
-    // The user action takes precedence over the page: it's the more precise origin
     errExternalInfo.userActionTimestamp !== undefined
-      ? { userActionTimestamp: errExternalInfo.userActionTimestamp, inc: 0, isHydration: false }
-      : errExternalInfo.pageContext!._renderOrder
+      ? // The user action takes precedence over the page: it's the more precise timestamp
+        { userActionTimestamp: errExternalInfo.userActionTimestamp, inc: 0, isHydration: false }
+      : // A value handed to handleErrorExternal() continues the render it originates from, like a `throw redirect` continues its render
+        errExternalInfo.pageContext!._renderOrder
   // The next `inc` for its origin's `userActionTimestamp`, so that the value supersedes its origin and the values that its origin handed over before
   return { ...renderOrderOrigin, inc: getRenderOrderInc(renderOrderOrigin.userActionTimestamp) }
 }
