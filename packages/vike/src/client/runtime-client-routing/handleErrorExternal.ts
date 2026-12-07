@@ -1,10 +1,8 @@
 // On a high-level, upon a handleErrorExternal() call:
-// 1. If the error is caused by firing the `pageContext.abortSignal` of the page it originates from => ignore it
-// 2. Log the error (unless it's a `throw render()`/`throw redirect()`)
-// 3. If a newer render replaced the page (or the user action) it originates from (as per `renderOrder`) => nothing to do
-// 4. Otherwise, if the error page is shown and the error may originate from it => nothing to do (to avoid an infinite loop)
-// 5. Otherwise, if the error is a `throw render()`/`throw redirect()` => apply it
-// 6. Otherwise, render the error page
+// 1. If the page the error originates from isn't the current page anymore (e.g. the user navigated away) => nothing to do
+// 2. Otherwise, if the error is a `throw render()`/`throw redirect()` => apply it
+// 3. Otherwise, render the error page
+// The error is always logged (unless it's a `throw render()`/`throw redirect()`).
 
 export { handleErrorExternal }
 
