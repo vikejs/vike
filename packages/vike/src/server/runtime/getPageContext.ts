@@ -17,7 +17,12 @@ type GetPageContextParams = Parameters<typeof getPageContext>[0]
  */
 function getPageContext<PageContext = PageContextClient | PageContextServer>({
   asyncHook,
-}: { asyncHook?: boolean } = {}): null | PageContext {
+}: {
+  /**
+   * @experimental It can be removed at any time (even in a patch update). We discourage using it, see https://vike.dev/getPageContext
+   */
+  asyncHook?: boolean
+} = {}): null | PageContext {
   assertWarning(
     !asyncHook,
     `${pc.cyan('getPageContext({ asyncHook: true })')} is discouraged, see https://vike.dev/getPageContext`,

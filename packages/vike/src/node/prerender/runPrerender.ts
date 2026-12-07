@@ -137,7 +137,13 @@ type PageContext = Awaited<ReturnType<typeof createPageContextPrerendering>> & {
 type PrerenderOptions = ApiOptions & {
   /** Initial `pageContext` values */
   pageContextInit?: Record<string, unknown>
-  /** @experimental Don't use without having talked to a vike maintainer. */
+  /**
+   * @beta Breaking changes may occur at any time (even in a patch update).
+   *
+   * Control where/how HTML files are written.
+   *
+   * https://vike.dev/api#prerender
+   */
   onPagePrerender?: Function
 
   // TO-DO/next-major-release: remove

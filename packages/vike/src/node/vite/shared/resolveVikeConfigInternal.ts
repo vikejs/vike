@@ -156,6 +156,8 @@ async function getVikeConfigInternal(
 // - Like getGlobalContext() and getGlobalContextSync() — make getVikeConfig() async and provide a getVikeConfigSync() while discourage using it
 // Public usage
 /**
+ * @beta Breaking changes may occur at any time (even in a patch update).
+ *
  * Get all the information Vike knows about the app in your Vite plugin.
  *
  * https://vike.dev/getVikeConfig

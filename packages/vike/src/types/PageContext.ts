@@ -122,9 +122,11 @@ type PageContextBuiltInCommon<Data> = PageContextConfig & {
   data: Data
 
   /**
+   * @beta Breaking changes may occur at any time (even in a patch update).
+   *
    * The HTTP response headers.
    *
-   * https://vike.dev/headers#response
+   * https://vike.dev/headersResponse
    */
   headersResponse: Headers
 
@@ -258,6 +260,8 @@ type PageContextBuiltInServer<Data> = PageContextBuiltInCommon<Data> &
     globalContext: GlobalContextServer
 
     /**
+     * @beta Breaking changes may occur at any time (even in a patch update).
+     *
      * The CSP nonce.
      *
      * https://vike.dev/csp
@@ -265,6 +269,8 @@ type PageContextBuiltInServer<Data> = PageContextBuiltInCommon<Data> &
     cspNonce: string | null
 
     /**
+     * @experimental It can be removed at any time (even in a patch update). Reach out to the Vike maintainers on GitHub before using it.
+     *
      * List of previous `pageContext` aborted by `throw redirect()` or `throw render()` that led to the final rendered page.
      *
      * https://vike.dev/pageContext#pageContextsAborted
@@ -272,7 +278,7 @@ type PageContextBuiltInServer<Data> = PageContextBuiltInCommon<Data> &
     pageContextsAborted: Partial<PageContextServer<Data>>[]
 
     /**
-     * @experimental It can be removed at any time (even in a patch update).
+     * @beta Breaking changes may occur at any time (even in a patch update).
      *
      * https://vike.dev/meta#vike-environments
      */
@@ -356,6 +362,8 @@ type PageContextBuiltInClientWithClientRouting<Data> = Partial<PageContextBuiltI
      */
     abortSignal: AbortSignal
     /**
+     * @experimental It can be removed at any time (even in a patch update). Reach out to the Vike maintainers on GitHub before using it.
+     *
      * List of previous `pageContext` aborted by `throw redirect()` or `throw render()` that led to the final rendered page.
      *
      * https://vike.dev/pageContext#pageContextsAborted
