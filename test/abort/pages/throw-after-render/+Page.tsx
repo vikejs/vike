@@ -13,10 +13,7 @@ function Page() {
   const pageContext = usePageContext()
   const [shouldThrow, setShouldThrow] = useState(false)
   useEffect(() => {
-    if (location.search === '?throw-on-leave') {
-      // The page throws once a navigation aborts it
-      pageContext.abortSignal.addEventListener('abort', () => setShouldThrow(true))
-    } else if (location.search === '?hand-over-on-leave') {
+    if (location.search === '?hand-over-on-leave') {
       // The page hands over an error and a redirect() once a navigation aborts it
       pageContext.abortSignal.addEventListener('abort', () => {
         handleErrorExternal(new Error('Thrown after render'), { pageContext: pageContext as PageContextClient })
@@ -32,12 +29,6 @@ function Page() {
       <h1>Throw after render</h1>
       <button id="throw" onClick={() => setShouldThrow(true)}>
         Throw
-      </button>
-      <button
-        id="redirect-about"
-        onClick={() => handleErrorExternal(redirect('/about'), { pageContext: pageContext as PageContextClient })}
-      >
-        Hand over redirect() with the pageContext of this page
       </button>
       <button
         id="navigate-and-redirect"
@@ -79,7 +70,5 @@ function Page() {
 
 function getThrown() {
   if (location.search === '?render-url') return render('/does-not-exist')
-  if (location.search === '?render-about') return render('/about')
-  if (location.search === '?render-404') return render(404)
   return new Error('Thrown after render')
 }
