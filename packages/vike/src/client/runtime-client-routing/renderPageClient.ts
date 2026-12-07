@@ -269,7 +269,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
       // The error originates from the shown error page
       (!errExternalInfo.pageContext ||
         // We cannot use `errExternalInfo.pageContext === previousPageContext` because `errExternalInfo.pageContext` is the user-land proxy (not the original pageContext object)
-        // An error page rendered on the server-side doesn't have errorWhileRendering on the client-side, but it's the first page => the value comes from it
         errExternalInfo.pageContext.errorWhileRendering === previousPageContext.errorWhileRendering)
     ) {
       logErrorClient(errExternalInfo.err, abortSignal)
