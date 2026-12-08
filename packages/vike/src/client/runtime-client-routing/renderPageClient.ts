@@ -208,7 +208,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     objectAssign(pageContext, pageContextSerialized)
     // TO-DO/pageContext-prefetch: remove or change, because this only makes sense for a pre-rendered page
     populatePageContextPrefetchCache(pageContext, { pageContextFromHooksServer: pageContextSerialized })
-    // The first page is shown before it's rendered
+    // The hydration render is the only render that is considered shown before its +onRenderClient is called
     globalObject.renderShown = { pageId: pageContext.pageId, renderOrder }
     globalObject.renderShownAwaitPromiseResolve()
   }
