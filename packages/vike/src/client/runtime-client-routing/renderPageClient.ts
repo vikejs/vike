@@ -746,13 +746,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
   }
 }
 
-// https://vike.dev/pageContext#previousPageContext
-function setPreviousPageContext(pageContext: { previousPageContext: PageContextPreviousPublic | null }) {
-  const { pageContextRendered } = globalObject
-  pageContext.previousPageContext = pageContextRendered ? getPageContextPublicClient(pageContextRendered) : null
-  return pageContextRendered
-}
-
 async function getPageContextBegin(
   {
     urlOriginal,
@@ -784,7 +777,6 @@ async function getPageContextBegin(
     _isTriggeredByUserAction,
     isHydration,
     isErrorPage,
-    // Set by setPreviousPageContext()
     previousPageContext: null as PageContextPreviousPublic | null,
     pageContextsAborted,
     abortSignal,
@@ -809,6 +801,13 @@ async function getPageContextBegin(
     objectAssign(pageContext, pageContextAddendumAbort)
   }
   return pageContext
+}
+
+function setPreviousPageContext(pageContext: { previousPageContext: PageContextPreviousPublic | null }) {
+  const { pageContextRendered } = globalObject
+  // https://vike.dev/pageContext#previousPageContext
+  pageContext.previousPageContext = pageContextRendered ? getPageContextPublicClient(pageContextRendered) : null
+  return pageContextRendered
 }
 
 // For Vike tests (but also potentially for Vike users)
