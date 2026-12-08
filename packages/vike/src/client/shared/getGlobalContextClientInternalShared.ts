@@ -75,7 +75,7 @@ async function getGlobalContextClientInternalShared() {
   return globalContext
 }
 
-// The sync part of globalContext: the +onCreateGlobalContext() hooks may still be running, see awaitOnCreateGlobalContextHooks()
+// Sync: the +onCreateGlobalContext() hooks may still be running, see awaitOnCreateGlobalContextHooks()
 function getGlobalContextClientInternalSharedSync() {
   const { globalContext } = globalObject
   // Set synchronously by setVirtualFileExportsGlobalEntry() which is called when the client runtime starts

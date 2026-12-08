@@ -9,7 +9,7 @@ import '../assertEnvClient.js'
 
 type GlobalContextClientInternal = ReturnType<typeof getGlobalContextClientInternal>
 
-// The sync part of globalContext: the client-side +onCreateGlobalContext() hooks may still be running, see awaitOnCreateGlobalContextHooks()
+// Sync: the +onCreateGlobalContext() hooks may still be running, see awaitOnCreateGlobalContextHooks()
 function getGlobalContextClientInternal() {
   const globalContext = getGlobalContextClientInternalSharedSync()
   objectAssign(globalContext, addGlobalContext(globalContext))
