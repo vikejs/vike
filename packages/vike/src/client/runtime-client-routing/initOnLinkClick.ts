@@ -53,6 +53,7 @@ async function onLinkClick(ev: MouseEvent) {
   })
   isSync = false
   if (isNotVikeUrl) return
+
   ev.preventDefault()
   await renderPromise
 }
