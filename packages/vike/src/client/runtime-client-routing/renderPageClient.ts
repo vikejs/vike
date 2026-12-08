@@ -193,7 +193,9 @@ async function renderPageClient(renderArgs: RenderArgs) {
     abortSignal: abortController.signal,
   }
 
-  // Wait until the hydration render sets `globalObject.renderShown`
+  // Wait until `globalObject.renderShown` is set, so that doNotReRenderIfSamePage can compare this render with the shown page (see below)
+  // - Only a navigation that starts before the hydration render knows its pageId waits (e.g. a click while the global context loads in development)
+  // - It doesn't delay rendering: the navigation awaits the hydration later anyway
   if (!isHydration && !globalObject.renderShown) await globalObject.hydrationStartPromise
 
   // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
