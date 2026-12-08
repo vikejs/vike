@@ -264,7 +264,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     doNotReRenderIfSamePage &&
     pageContextFromRoute?.pageId === pageContextShown.pageId &&
     // Either the shown page is rendered, or it's the first page and its render can still be pending
-    // - Once the first render is aborted (`pageContextShown.abortSignal.aborted`), it can't render the first page anymore (so this render renders it instead)
+    // - Once the first render is aborted (`pageContextShown.abortSignal.aborted`), it can't render the first page anymore (so we let this render render the first page instead)
     (pageContextShown._isRendered || !pageContextShown.abortSignal.aborted)
   ) {
     // The shown page stays shown: its render becomes as new as this render
