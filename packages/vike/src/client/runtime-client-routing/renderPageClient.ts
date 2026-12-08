@@ -94,8 +94,7 @@ const globalObject = getGlobalObject<{
   // The pageContext of the last/current render
   // - Set early: as soon as the render is routed, always (unlike `pageContextShown`)
   // - Used for https://vike.dev/getPageContextClient
-  // - TO-DO/after-merge: rename to `pageContextLastRender`
-  currentPageContext?: Record<string, unknown>
+  pageContextLastRender?: Record<string, unknown>
   hydrationAwaitPromise: Promise<void>
   hydrationAwaitPromiseResolve: () => void
 }>(
@@ -284,7 +283,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // The shown page stays shown: its render becomes as new as this render
     Object.assign(pageContextShown._renderOrder, renderOrder)
     // getPageContextClient() should return the shown page, not any previous render that this render might have superseded
-    globalObject.currentPageContext = pageContextShown
+    globalObject.pageContextLastRender = pageContextShown
     // Skip Vike's rendering; let the user handle the navigation
     return
   }
@@ -362,7 +361,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     }
     assert(hasProp(pageContext, 'pageId', 'string')) // Help TS
 
-    globalObject.currentPageContext = pageContext
+    globalObject.pageContextLastRender = pageContext
     addLinkPrefetchHandlers_unwatch()
 
     // onPageTransitionStart()
@@ -532,7 +531,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       pageId: errorPageId,
       routeParams: {},
     })
-    globalObject.currentPageContext = pageContext
+    globalObject.pageContextLastRender = pageContext
 
     // throw render(statusCode)
     if (pageContextAbort) {
@@ -672,7 +671,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     }
     objectAssign(pageContext, { _isRendered: true as const })
     globalObject.pageContextShown = pageContext
-    globalObject.currentPageContext = pageContext // Already set when this render was routed, but it's overridden when a skipped navigation (doNotReRenderIfSamePage) has since set it to the shown page
+    globalObject.pageContextLastRender = pageContext // Already set when this render was routed, but it's overridden when a skipped navigation (doNotReRenderIfSamePage) has since set it to the shown page
     // There should never be concurrent onRenderClient() calls
     assert(globalObject.onRenderClientPreviousPromise === undefined)
     setOnRenderClientCalled()
@@ -969,7 +968,7 @@ function areKeysEqual(key1: string | string[], key2: string | string[]): boolean
  * https://vike.dev/getPageContextClient
  */
 function getPageContextClient(): PageContextClient | null {
-  const pageContext = globalObject.currentPageContext
+  const pageContext = globalObject.pageContextLastRender
   if (!pageContext) return null
   return getPageContextPublicClient(pageContext as any) as any
 }
@@ -997,11 +996,11 @@ function createPageContextFromServer_experimentalRSC(
   // As a navigation's, unless the answer is the error page's
   objectAssign(pageContextNew, { isErrorPage: false })
   objectAssign(pageContextNew, pageContextFromServerCopy)
-  // A navigation reads pageContextShown when it starts, sets currentPageContext after routing, and sets pageContextShown when it renders
-  if (globalObject.currentPageContext === globalObject.pageContextShown) {
-    globalObject.currentPageContext = pageContextNew
+  // A navigation reads pageContextShown when it starts, sets pageContextLastRender after routing, and sets pageContextShown when it renders
+  if (globalObject.pageContextLastRender === globalObject.pageContextShown) {
+    globalObject.pageContextLastRender = pageContextNew
   } else {
-    globalObject.currentPageContext!.previousPageContext = getPageContextPublicClient(pageContextNew as any)
+    globalObject.pageContextLastRender!.previousPageContext = getPageContextPublicClient(pageContextNew as any)
   }
   // Keeps the shown render's `_renderOrder` (forkPageContext() is a shallow copy) but not its `_isRendered: false` (if called during the hydration)
   objectAssign(pageContextNew, { _isRendered: true as const })
