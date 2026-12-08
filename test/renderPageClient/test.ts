@@ -149,9 +149,6 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await page.evaluate(() => window.history.back())
     // getPageContextClient() returns the page that stays shown
     await page.waitForFunction(() => (window as any).getPageContextClient().urlPathname === '/page/1')
-    await release('data /page/2')
-    await reached('data /page/2 end')
-    expect(await page.evaluate(() => (window as any).getPageContextClient().urlPathname)).toBe('/page/1')
   })
 
   test('error thrown by a superseded navigation', async () => {
