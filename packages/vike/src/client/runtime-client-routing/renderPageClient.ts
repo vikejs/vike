@@ -258,7 +258,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
   if (abortIfOutdated()) return
 
   // doNotReRenderIfSamePage
-  // - ORDER: no `await` since handleConcurrency() — otherwise the shown render may see itself as outdated before it becomes as new as this render
   const { pageContextShown } = globalObject
   assert(pageContextShown)
   if (
