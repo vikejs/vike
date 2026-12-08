@@ -203,12 +203,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
   // Handle concurrent renders
   // - ORDER: We call it ASAP, so that older renders notice ASAP that they're outdated
-  const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled } = handleConcurrency(
-    abortController,
-    isHydration,
-    renderOrder,
-  )
-  if (abortIfOutdated()) return
+  const concurrencyHandler = handleConcurrency(abortController, isHydration, renderOrder)
+  if (concurrencyHandler.abortIfOutdated()) return
 
   // Deploy skew
   // - Fall back to Server Routing — https://vike.dev/deploy-sync
@@ -222,7 +218,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // Await hydration (unless +hydrationCanBeAborted)
   if (!isHydration) {
     await globalObject.hydrationAwaitPromise
-    if (abortIfOutdated()) return
+    if (concurrencyHandler.abortIfOutdated()) return
   }
 
   // pageContext.previousPageContext
@@ -256,7 +252,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
     // Await previous +onRenderClient (to ensure no concurrent +onRenderClient calls)
     await globalObject.onRenderClientPreviousPromise
-    if (abortIfOutdated()) return
+    if (concurrencyHandler.abortIfOutdated()) return
 
     // Handle routing result
     // - ORDER: cannot be done earlier, because rendering the error page must be done after awaiting the previous +onRenderClient (just like any other render)
@@ -312,13 +308,13 @@ async function renderPageClient(renderArgs: RenderArgs) {
           await onError(err)
           return
         }
-        if (abortIfOutdated()) return
+        if (concurrencyHandler.abortIfOutdated()) return
       }
     }
 
-    const res = await loadPageConfigsLazyClientSideAndExecHook(pageContext, abortIfOutdated)
+    const res = await loadPageConfigsLazyClientSideAndExecHook(pageContext, concurrencyHandler.abortIfOutdated)
     /* Already called inside loadPageConfigsLazyClientSideAndExecHook()
-    if (abortIfOutdated()) return
+    if (concurrencyHandler.abortIfOutdated()) return
     */
     if (res.skip) return
     if ('err' in res) {
@@ -331,7 +327,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // Set global hydrationCanBeAborted
     // - ORDER: ASAP but can only be done after loadPageConfigsLazyClientSideAndExecHook()
     if (pageContext.exports.hydrationCanBeAborted) {
-      setHydrationCanBeAborted()
+      concurrencyHandler.setHydrationCanBeAborted()
     } else {
       if (globalThis.__VIKE__IS_DEV) {
         assertWarning(
@@ -342,7 +338,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       }
     }
     // There wasn't any `await` but the abortIfOutdated() return value may have changed because we called setHydrationCanBeAborted()
-    if (abortIfOutdated()) return
+    if (concurrencyHandler.abortIfOutdated()) return
 
     // Get pageContext from hooks (fetched from server, and/or directly called on the client-side)
     if (isHydration) {
@@ -354,7 +350,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
         await onError(err)
         return
       }
-      if (abortIfOutdated()) return
+      if (concurrencyHandler.abortIfOutdated()) return
       updateType(pageContext, pageContextAugmented)
 
       // Render page view
@@ -377,7 +373,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
           return
         }
       }
-      if (abortIfOutdated()) return
+      if (concurrencyHandler.abortIfOutdated()) return
       assert(!('urlOriginal' in pageContextFromHooksServer)) // TO-DO/eventually: create helper assertPageContextFromHook()
       objectAssign(pageContext, pageContextFromHooksServer)
 
@@ -389,7 +385,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
         await onError(err)
         return
       }
-      if (abortIfOutdated()) return
+      if (concurrencyHandler.abortIfOutdated()) return
       updateType(pageContext, pageContextFromHooksClient)
 
       return await renderPageView(pageContext)
@@ -405,14 +401,14 @@ async function renderPageClient(renderArgs: RenderArgs) {
     assert(err)
 
     // The first render failed, thus it doesn't hydrate the page anymore: a navigation can now supersede it
-    if (isHydration) setHydrationCanBeAborted()
+    if (isHydration) concurrencyHandler.setHydrationCanBeAborted()
 
     // Logging
     if (!args.isLogged) logError(err)
 
     // pageContext
     const pageContext = await getPageContextBegin(pageContextBeginCommon, false, true)
-    if (abortIfOutdated()) return
+    if (concurrencyHandler.abortIfOutdated()) return
     objectAssign(pageContext, {
       errorWhileRendering: err,
     })
@@ -479,9 +475,9 @@ async function renderPageClient(renderArgs: RenderArgs) {
       assertInfo(false, `Rendering error page ${errorPageId}`, { onlyOnce: false })
     }
 
-    const res = await loadPageConfigsLazyClientSideAndExecHook(pageContext, abortIfOutdated)
+    const res = await loadPageConfigsLazyClientSideAndExecHook(pageContext, concurrencyHandler.abortIfOutdated)
     /* Already called inside loadPageConfigsLazyClientSideAndExecHook()
-    if (abortIfOutdated()) return
+    if (concurrencyHandler.abortIfOutdated()) return
     */
     if (res.skip) return
     if ('err' in res) {
@@ -500,7 +496,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       onError(err)
       return
     }
-    if (abortIfOutdated()) return
+    if (concurrencyHandler.abortIfOutdated()) return
     assert(!('urlOriginal' in pageContextFromHooksServer)) // TO-DO/eventually: create helper assertPageContextFromHook()
     objectAssign(pageContext, pageContextFromHooksServer)
 
@@ -511,7 +507,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       onError(err)
       return
     }
-    if (abortIfOutdated()) return
+    if (concurrencyHandler.abortIfOutdated()) return
     updateType(pageContext, pageContextFromHooksClient)
 
     await renderPageView(pageContext, args)
@@ -604,7 +600,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     globalObject.previousPageContext = pageContext
     // There should never be concurrent onRenderClient() calls
     assert(globalObject.onRenderClientPreviousPromise === undefined)
-    setOnRenderClientCalled()
+    concurrencyHandler.setOnRenderClientCalled()
     const onRenderClientPromise = (async () => {
       let onRenderClientError: unknown
       try {
@@ -625,7 +621,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       if (!isErrorPage) return
     }
     /* We don't abort in order to ensure that onHydrationEnd() is called: we abort only after onHydrationEnd() is called.
-    if (abortIfOutdated()) return
+    if (concurrencyHandler.abortIfOutdated()) return
     */
 
     // onHydrationEnd()
@@ -636,11 +632,11 @@ async function renderPageClient(renderArgs: RenderArgs) {
         await onError(err)
         if (!isErrorPage) return
       }
-      if (abortIfOutdated()) return
+      if (concurrencyHandler.abortIfOutdated()) return
     }
 
     // We purposely abort *after* onHydrationEnd() is called (see comment above).
-    if (abortIfOutdated()) return
+    if (concurrencyHandler.abortIfOutdated()) return
 
     // onPageTransitionEnd()
     if (globalObject.isTransitioning) {
@@ -653,7 +649,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
         await onError(err)
         if (!isErrorPage) return
       }
-      if (abortIfOutdated()) return
+      if (concurrencyHandler.abortIfOutdated()) return
     }
 
     if (!scrollTarget && previousPageContext) {
