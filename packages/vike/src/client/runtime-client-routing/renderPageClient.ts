@@ -260,11 +260,12 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // doNotReRenderIfSamePage
   const { pageContextShown } = globalObject
   assert(pageContextShown)
+  // Once its render is aborted, it can't render the shown page anymore: its hooks were told to stop (pageContext.abortSignal)
+  const isShownPageRenderedOrRendering = pageContextShown._isRendered || !pageContextShown.abortSignal.aborted
   if (
     doNotReRenderIfSamePage &&
     pageContextFromRoute?.pageId === pageContextShown.pageId &&
-    // Once the first render is aborted, nothing renders the first page anymore
-    (pageContextShown._isRendered || !pageContextShown.abortSignal.aborted)
+    isShownPageRenderedOrRendering
   ) {
     // The shown page stays shown: its render becomes as new as this render
     Object.assign(pageContextShown._renderOrder, renderOrder)
