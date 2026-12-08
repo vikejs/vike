@@ -162,7 +162,7 @@ async function prefetch(
   })
   url = normalizeUrlArgument(url, 'prefetch')
 
-  const pageContextLink = await getPageContextLink(url)
+  const pageContextLink = getPageContextLink(url)
   if (!pageContextLink?.pageId) {
     assertWarning(false, `[prefetch(url)] ${pc.string(url)} ${noRouteMatch}`, {
       showStackTrace: true,
@@ -272,7 +272,7 @@ async function prefetchOnEvent(linkTag: HTMLAnchorElement, event: 'hover' | 'vie
 
   const urlOfLink = linkTag.getAttribute('href')!
 
-  const pageContextLink = await getPageContextLink(urlOfLink)
+  const pageContextLink = getPageContextLink(urlOfLink)
   if (!pageContextLink?.pageId) return
   assert(hasProp(pageContextLink, 'pageId', 'string')) // help TypeScript
   if (!isClientSideRoutable(pageContextLink.pageId, pageContextLink)) return
@@ -301,9 +301,8 @@ function isExpired(found: PrefetchedPageContext) {
   return Date.now() - found.resultFetchedAt > found.resultMaxAge
 }
 
-async function getPageContextLink(urlOfLink: string) {
-  // If creating globalContext failed, we still prefetch: a navigation then does a full page load, which benefits from the prefetched static assets
-  const { globalContext } = await getGlobalContextClientInternal()
+function getPageContextLink(urlOfLink: string) {
+  const globalContext = getGlobalContextClientInternal()
   const pageContextLink = createPageContextClient(urlOfLink, globalContext)
   // https://vike.dev/pageContext#isPrefetch
   objectAssign(pageContextLink, { isPrefetch: true as const })

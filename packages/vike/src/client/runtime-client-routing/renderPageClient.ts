@@ -33,6 +33,7 @@ import {
 } from './getPageContextFromHooks.js'
 import { createPageContextClient, type PageContextCreatedClient } from './createPageContextClient.js'
 import { getGlobalContextClientInternal, type GlobalContextClientInternal } from './getGlobalContextClientInternal.js'
+import { awaitOnCreateGlobalContextHooks } from '../shared/getGlobalContextClientInternalShared.js'
 import {
   addLinkPrefetchHandlers,
   addLinkPrefetchHandlers_unwatch,
@@ -172,15 +173,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     }
   }
 
-  // ASYNC: it's truly async
-  // - It waits until the client-side +onCreateGlobalContext() hooks are done (they can be async, also in production)
-  // - Only once at page start (then it isn't really async anymore)
-  // - It should stay async:
-  //   - The user's authentication state (e.g. awaiting Firebase's onAuthStateChanged())
-  //   - An SDK initialized before the first render (e.g. vike-react-sentry initializes Sentry, so that errors thrown by the first render are reported)
-  //   - Feature flags or translations fetched before the first render
-  // - If creating globalContext failed (e.g. a +onCreateGlobalContext() hook threw an error), then `globalContext` is the globalContext as is
-  const { globalContext, errGlobalContext } = await getGlobalContextClientInternal()
+  const globalContext = getGlobalContextClientInternal()
 
   const abortController = new AbortController()
   const pageContextBeginCommon = {
@@ -251,12 +244,11 @@ async function renderPageClient(renderArgs: RenderArgs) {
   )
   if (abortIfOutdated()) return
 
-  // Fall back to Server Routing
-  // - Upon deploy skew — https://vike.dev/deploy-sync
-  // - If creating globalContext failed — the full page load creates globalContext anew
+  // Deploy skew
+  // - Fall back to Server Routing — https://vike.dev/deploy-sync
   // - ORDER:
   //   - After routing, so that `throw abort()` can cancel the navigation
-  if ((globalObject.reloadFrontend || errGlobalContext) && isInfiniteReloadLoopSafe(pageContextBeginCommon)) {
+  if (globalObject.reloadFrontend && isInfiniteReloadLoopSafe(pageContextBeginCommon)) {
     fullPageLoad(urlOriginal) // No risk of infinite reload, thanks to isInfiniteReloadLoopSafe()
     return
   }
@@ -302,13 +294,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // Await previous +onRenderClient (to ensure no concurrent +onRenderClient calls)
     await globalObject.onRenderClientPreviousPromise
     if (abortIfOutdated()) return
-
-    // Creating globalContext failed (e.g. a +onCreateGlobalContext() hook threw an error)
-    // - ORDER: cannot be done earlier, because rendering the error page must be done after awaiting the previous +onRenderClient (just like any other render)
-    if (errGlobalContext) {
-      await onErrorHandler({ err: errGlobalContext })
-      return
-    }
 
     // Handle routing result
     // - ORDER: cannot be done earlier, because rendering the error page must be done after awaiting the previous +onRenderClient (just like any other render)
@@ -1011,6 +996,31 @@ async function loadPageConfigsLazyClientSideAndExecHook<
     return { err }
   }
   objectAssign(pageContext, pageContextAddendum!)
+
+  // Wait until the client-side +onCreateGlobalContext hooks are done (they can be async, also in production)
+  // - Only once at page start (then it isn't really async anymore)
+  // - +onCreateGlobalContext are async:
+  //   - The user's authentication state (e.g. awaiting Firebase's onAuthStateChanged())
+  //   - An SDK initialized before the first render (e.g. vike-react-sentry initializes Sentry, so that errors thrown by the first render are reported)
+  //   - Feature flags or translations fetched before the first render
+  // - ORDER:
+  //   - As late as possible, so that the +onCreateGlobalContext hooks run in parallel with routing and loading the page's code
+  //   - Before calling the first hook that isn't a routing hook (+onCreatePageContext), so that all hooks get the whole globalContext — except routing hooks (+route and +onBeforeRoute), which get the sync part of globalContext
+  //   - onPageTransitionStart() is called earlier but only after the first render is done, i.e. after the +onCreateGlobalContext hooks are done
+  try {
+    await awaitOnCreateGlobalContextHooks()
+  } catch (err_) {
+    // Creating globalContext failed (e.g. a +onCreateGlobalContext hook threw an error)
+    if (abortIfOutdated()) return { skip: true }
+    // Navigation => full page load, which creates globalContext anew
+    if (isInfiniteReloadLoopSafe(pageContext)) {
+      fullPageLoad(pageContext.urlOriginal) // No risk of infinite reload, thanks to isInfiniteReloadLoopSafe()
+      return { skip: true }
+    }
+    // Hydration => render the error page, which uses globalContext as is
+    if (!pageContext.isErrorPage) return { err: err_ }
+  }
+  if (abortIfOutdated()) return { skip: true }
 
   try {
     await execHook('onCreatePageContext', pageContext, getPageContextPublicClient)
