@@ -175,6 +175,10 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // ASYNC: it's truly async
   // - It waits until the client-side +onCreateGlobalContext() hooks are done (they can be async, also in production)
   // - Only once at page start (then it isn't really async anymore)
+  // - It should stay async: the page's hooks and rendering need what these hooks set up, for example:
+  //   - The user's authentication state (e.g. awaiting Firebase's onAuthStateChanged())
+  //   - An SDK initialized before the first render (e.g. vike-react-sentry initializes Sentry, so that errors thrown by the first render are reported)
+  //   - Feature flags or translations fetched before the first render
   const globalContext = await getGlobalContextClientInternal()
 
   const abortController = new AbortController()
