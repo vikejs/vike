@@ -83,7 +83,7 @@ function getGlobalContextClientInternalSharedSync() {
   return globalContext as Awaited<ReturnType<typeof getGlobalContextClientInternalShared>>
 }
 
-// The async part of globalContext: waits until the client-side +onCreateGlobalContext() hooks are done
+// Wait until all client-side +onCreateGlobalContext() hooks are done (they can be async)
 async function awaitOnCreateGlobalContextHooks() {
   await getGlobalContextClientInternalShared()
 }
