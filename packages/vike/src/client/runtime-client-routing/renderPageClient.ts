@@ -65,7 +65,7 @@ import type { PageContextConfig } from '../../shared-server-client/getPageFiles.
 import { setPageContextCurrent } from './getPageContextCurrent.js'
 import { getRouteStringParameterList } from '../../shared-server-client/route/resolveRouteString.js'
 import { getCurrentUrl } from '../shared/getCurrentUrl.js'
-import type { PageContextClient, PageContextInternalClient } from '../../types/PageContext.js'
+import type { PageContextClient } from '../../types/PageContext.js'
 import { execHookList, execHook } from '../../shared-server-client/hooks/execHook.js'
 import { type PageContextPublicClient, getPageContextPublicClient } from './getPageContextPublicClient.js'
 import { getHooksFromPageContextNew } from '../../shared-server-client/hooks/getHook.js'
@@ -91,8 +91,6 @@ const globalObject = getGlobalObject<{
   shownPage?:
     | { pageContext: PageContextRendered; isRendered: true }
     | { pageContext: PageContextBegin & { pageId: string }; isRendered: false }
-  renderedPageContext?: PageContextInternalClient &
-    PageContext_loadPageConfigsLazyClientSide & { previousPageContext: PageContextRendered | null }
   currentPageContext?: Record<string, unknown>
   hydrationAwaitPromise: Promise<void>
   hydrationAwaitPromiseResolve: () => void
@@ -653,7 +651,10 @@ async function renderPageClient(renderArgs: RenderArgs) {
       changeUrl(urlOriginal, overwriteLastHistoryEntry)
     }
     {
-      const previousPageContextBefore = globalObject.renderedPageContext?.previousPageContext
+      const previousPageContextBefore = globalObject.shownPage?.pageContext.previousPageContext as
+        | { previousPageContext: unknown }
+        | null
+        | undefined
       // Remove previousPageContext of past pages (otherwise all the past pageContext are kept in memory)
       if (previousPageContextBefore) previousPageContextBefore.previousPageContext = null
     }
@@ -737,8 +738,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // Add link prefetch handlers
     addLinkPrefetchHandlers_watch()
     addLinkPrefetchHandlers()
-
-    globalObject.renderedPageContext = pageContext
 
     stampFinished(urlOriginal)
 
@@ -1143,7 +1142,7 @@ function isPageReload(): boolean {
 // [HMR] If error page is shown => re-render whole page
 if (import.meta.env.DEV && import.meta.hot)
   import.meta.hot.on('vite:afterUpdate', () => {
-    const pageContext = globalObject.renderedPageContext
+    const pageContext = globalObject.shownPage?.pageContext
     if (pageContext?.pageId && isErrorPage(pageContext.pageId, pageContext._globalContext._pageConfigs)) {
       renderPageClient({
         isClientSideNavigation: true,
