@@ -138,19 +138,20 @@ type RenderArgs = {
 async function renderPageClient(renderArgs: RenderArgs) {
   catchInfiniteLoop('renderPageClient()')
 
+  const renderArgsResolved = resolveRenderArgs(renderArgs)
   const {
-    urlOriginal = getCurrentUrl(),
-    overwriteLastHistoryEntry = false,
-    isBackwardNavigation = false,
-    isHistoryNavigation = false,
-    doNotReRenderIfSamePage = false,
-    isHydration = false,
+    urlOriginal,
+    overwriteLastHistoryEntry,
+    isBackwardNavigation,
+    isHistoryNavigation,
+    doNotReRenderIfSamePage,
+    isHydration,
     isClientSideNavigation,
     isTriggeredByUserAction,
     pageContextInitClient,
-    pageContextsAborted = [],
-  } = renderArgs
-  const renderOrder = renderArgs.renderOrder ?? createRenderOrder(isHydration)
+    pageContextsAborted,
+    renderOrder,
+  } = renderArgsResolved
   let { scrollTarget } = renderArgs
   const isUrlChange = urlOriginal !== getCurrentUrl()
   if (
@@ -195,7 +196,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   //   - More precisely: we must do the routing before calling handleConcurrency() which updates globalObject.renderOrderCurrent
   //     - Otherwise, updating globalObject.renderOrderCurrent means aborting the previous render, but we shouldn't abort it as long as this render can be cancelled
   //   - doNotReRenderIfSamePage isn't like `throw abort()`: it *doesn't* cancel the render (it just says that the page shouldn't be rendered by Vike, but the page *is* shown and isn't cancelled)
-  const resRoute = routePage(pageContext, isHydration, isHistoryNavigation, isBackwardNavigation)
+  const resRoute = routePage(pageContext, renderArgsResolved)
   if (resRoute.skip) return
   const { pageContextFromRoute, errRouting } = resRoute
   if (errRouting) logError(errRouting)
@@ -691,6 +692,31 @@ async function renderPageClient(renderArgs: RenderArgs) {
   }
 }
 
+type RenderArgsResolved = ReturnType<typeof resolveRenderArgs>
+function resolveRenderArgs(renderArgs: RenderArgs) {
+  const {
+    urlOriginal = getCurrentUrl(),
+    overwriteLastHistoryEntry = false,
+    isBackwardNavigation = false,
+    isHistoryNavigation = false,
+    doNotReRenderIfSamePage = false,
+    isHydration = false,
+    pageContextsAborted = [],
+  } = renderArgs
+  const renderOrder = renderArgs.renderOrder ?? createRenderOrder(isHydration)
+  return {
+    ...renderArgs,
+    urlOriginal,
+    overwriteLastHistoryEntry,
+    isBackwardNavigation,
+    isHistoryNavigation,
+    doNotReRenderIfSamePage,
+    isHydration,
+    pageContextsAborted,
+    renderOrder,
+  }
+}
+
 async function getPageContextBegin(
   {
     urlOriginal,
@@ -768,9 +794,7 @@ async function getPageContextBegin(
 
 function routePage(
   pageContext: PageContextBegin,
-  isHydration: boolean,
-  isHistoryNavigation: boolean,
-  isBackwardNavigation: boolean | null,
+  { isHydration, isHistoryNavigation, isBackwardNavigation }: RenderArgsResolved,
 ) {
   try {
     return { pageContextFromRoute: route(pageContext) }
