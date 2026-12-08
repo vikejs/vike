@@ -117,6 +117,7 @@ type PageContextRendered = { pageId: string } & PageContextConfig &
   PageContextCreatedClient &
   PageContextPublicClient
 type PageContextRouted = { pageId: string; routeParams: Record<string, string> }
+type PageContextPreviousPublic = ReturnType<typeof getPageContextPublicClient<PageContextRendered>>
 
 type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
 
@@ -217,8 +218,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
   // pageContext.previousPageContext
   // - ORDER: right before routing — routing and handleConcurrency() are synchronous, and the renders that handleConcurrency() outdates cannot render anymore, thus it's the page this render replaces (unless the first page is rendered while this render awaits the hydration, see below)
-  let previousPageContext = globalObject.pageContextRendered
-  pageContext.previousPageContext = previousPageContext ? getPageContextPublicClient(previousPageContext) : null
+  let previousPageContext = setPreviousPageContext(pageContext)
 
   // Route
   // - We must also run it upon hydration to call the onBeforeRoute() hook, which is needed for i18n URL locale extraction.
@@ -289,10 +289,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     await globalObject.hydrationAwaitPromise
     if (abortIfOutdated()) return
     // The first page may have been rendered meanwhile
-    if (!previousPageContext && globalObject.pageContextRendered) {
-      previousPageContext = globalObject.pageContextRendered
-      pageContext.previousPageContext = getPageContextPublicClient(previousPageContext)
-    }
+    if (!previousPageContext) previousPageContext = setPreviousPageContext(pageContext)
   }
 
   return await renderPageNominal()
@@ -467,6 +464,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // pageContext
     const pageContext = await getPageContextBegin(pageContextBeginCommon, false, true)
     if (abortIfOutdated()) return
+    // The page shown when the error occurs
+    setPreviousPageContext(pageContext)
     objectAssign(pageContext, {
       errorWhileRendering: err,
     })
@@ -747,6 +746,13 @@ async function renderPageClient(renderArgs: RenderArgs) {
   }
 }
 
+// https://vike.dev/pageContext#previousPageContext
+function setPreviousPageContext(pageContext: { previousPageContext: PageContextPreviousPublic | null }) {
+  const { pageContextRendered } = globalObject
+  pageContext.previousPageContext = pageContextRendered ? getPageContextPublicClient(pageContextRendered) : null
+  return pageContextRendered
+}
+
 async function getPageContextBegin(
   {
     urlOriginal,
@@ -770,10 +776,6 @@ async function getPageContextBegin(
   isHydration: boolean,
   isErrorPage: boolean,
 ) {
-  // The page shown when the error occurs (error page), or a default that renderPageClient() sets again right before routing
-  const previousPageContext = globalObject.pageContextRendered
-    ? getPageContextPublicClient(globalObject.pageContextRendered)
-    : null
   const pageContext = await createPageContextClient(urlOriginal)
   objectAssign(pageContext, {
     isBackwardNavigation,
@@ -782,7 +784,8 @@ async function getPageContextBegin(
     _isTriggeredByUserAction,
     isHydration,
     isErrorPage,
-    previousPageContext,
+    // Set by setPreviousPageContext()
+    previousPageContext: null as PageContextPreviousPublic | null,
     pageContextsAborted,
     abortSignal,
     ...pageContextInitClient,
