@@ -2,6 +2,7 @@ export { optimizeDeps }
 export { resolveOptimizeDeps }
 
 import type { ResolvedConfig, UserConfig } from 'vite'
+import { escapePath } from 'tinyglobby'
 import { assert } from '../../../../utils/assert.js'
 import { createDebug } from '../../../../utils/debug.js'
 import { deepEqual } from '../../../../utils/deepEqual.js'
@@ -169,15 +170,18 @@ function getPageDeps(
 
   const addEntry = (e: string, isForClientSide: boolean, definedAt?: DefinedAtFilePath) => {
     assert(e)
-    // optimizeDeps.entries expects filesystem absolute paths
     assert(isVirtualFileId(e) || isFilePathAbsoluteFilesystem(e))
 
     if (isExcluded(e, isForClientSide, definedAt)) return
 
+    // optimizeDeps.entries expects globs => escape the file path, otherwise for example the folder `pages/(group)/` is interpreted as a glob pattern that doesn't match itself
+    // https://github.com/vikejs/vike/issues/3852
+    const entry = isVirtualFileId(e) ? e : escapePath(e)
+
     if (isForClientSide) {
-      entriesClient.push(e)
+      entriesClient.push(entry)
     } else {
-      entriesServer.push(e)
+      entriesServer.push(entry)
     }
   }
   const addInclude = (e: string, isForClientSide: boolean, definedAt?: DefinedAtFilePath) => {
