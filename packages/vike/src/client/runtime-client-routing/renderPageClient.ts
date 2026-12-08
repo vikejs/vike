@@ -151,7 +151,6 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
     pageContextsAborted,
     renderOrder,
   } = renderArgsResolved
-  const isUrlChange = urlOriginal !== getCurrentUrl()
   if (
     // Save client-side KBs
     globalThis.__VIKE__IS_DEV
@@ -354,7 +353,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
       updateType(pageContext, pageContextAugmented)
 
       // Render page view
-      return await renderPageView(pageContext, concurrency, previousPageContext, isUrlChange, onError)
+      return await renderPageView(pageContext, concurrency, previousPageContext, onError)
     } else {
       // Fetch pageContext from server-side hooks
       let pageContextFromHooksServer: PageContextFromHooksServer
@@ -388,7 +387,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
       if (concurrency.abortIfOutdated()) return
       updateType(pageContext, pageContextFromHooksClient)
 
-      return await renderPageView(pageContext, concurrency, previousPageContext, isUrlChange, onError)
+      return await renderPageView(pageContext, concurrency, previousPageContext, onError)
     }
   }
 
@@ -510,7 +509,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
     if (concurrency.abortIfOutdated()) return
     updateType(pageContext, pageContextFromHooksClient)
 
-    await renderPageView(pageContext, concurrency, previousPageContext, isUrlChange, onError, args)
+    await renderPageView(pageContext, concurrency, previousPageContext, onError, args)
   }
 
   async function handleAbort(
@@ -583,6 +582,7 @@ function resolveRenderArgs(renderArgsUnresolved: RenderArgsUnresolved) {
     pageContextsAborted = [],
   } = renderArgsUnresolved
   const renderOrder = renderArgsUnresolved.renderOrder ?? createRenderOrder(isHydration)
+  const isUrlChange = urlOriginal !== getCurrentUrl()
   return {
     ...renderArgsUnresolved,
     urlOriginal,
@@ -593,6 +593,7 @@ function resolveRenderArgs(renderArgsUnresolved: RenderArgsUnresolved) {
     isHydration,
     pageContextsAborted,
     renderOrder,
+    isUrlChange,
   }
 }
 
@@ -712,11 +713,10 @@ async function renderPageView(
     } & PageContextRouted,
   concurrency: ConcurrencyHandler,
   previousPageContext: PreviousPageContext | undefined,
-  isUrlChange: boolean,
   onError: (err: unknown) => void | Promise<void>,
   isErrorPage?: { err?: unknown },
 ) {
-  const { isHydration, urlOriginal, overwriteLastHistoryEntry } = pageContext._renderArgsResolved
+  const { isHydration, urlOriginal, overwriteLastHistoryEntry, isUrlChange } = pageContext._renderArgsResolved
   let { scrollTarget } = pageContext._renderArgsResolved
 
   if (
