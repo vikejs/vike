@@ -310,12 +310,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   if (!isHydration) assert(previousPageContext)
   */
 
-  try {
-    return await renderPageNominal()
-  } finally {
-    // The first render ended without rendering the first page (e.g. its error page failed): nothing renders the first page anymore
-    if (isHydration && !globalObject.pageContextShown!._isRendered) abortController.abort()
-  }
+  return await renderPageNominal()
 
   async function renderPageNominal() {
     const onError = async (err: unknown) => {

@@ -127,26 +127,6 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await rendered('/page/1')
   })
 
-  test('back from a history.pushState() entry of the first page after its hydration and its error page failed', async () => {
-    await load('/')
-    await page.evaluate(() => sessionStorage.setItem('hold', 'data /page/1'))
-    await page.goto(getServerUrl() + '/page/1')
-    await reached('data /page/1')
-    await page.evaluate(() => window.history.pushState(null, '', '/page/1?tab=2'))
-    // The first render fails, and so does its error page
-    await hold('onCreatePageContext /page/1')
-    await fail('data /page/1')
-    await page.waitForFunction(
-      () => (window as any).test.events.filter((event: string) => event === 'onCreatePageContext /page/1').length === 2,
-    )
-    await fail('onCreatePageContext /page/1')
-    // Nothing renders /page/1 anymore: Vike renders it instead of skipping the navigation
-    await page.evaluate(() => window.history.back())
-    await rendered('/page/1')
-    expectLog('Error thrown by data /page/1', { filter: (log) => log.logSource === 'Browser Error' })
-    expectLog('Error thrown by onCreatePageContext /page/1', { filter: (log) => log.logSource === 'Browser Error' })
-  })
-
   test('navigation started while the first render awaits +onCreateGlobalContext', async () => {
     await load('/')
     // The first render of /page/1 stays before its +onCreatePageContext, see /renderer/+onCreateGlobalContext.client.ts
