@@ -208,7 +208,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     populatePageContextPrefetchCache(pageContext, { pageContextFromHooksServer: pageContextSerialized })
 
     // The hydration render is the only render that is considered shown before its +onRenderClient is called
-    // - ORDER: no `await` before this — initClientRouter() calls renderPageClient() synchronously, thus `globalObject.pageContextShown` is set before any navigation starts
+    // - initClientRouter() calls `renderPageClient({ isHydration: true })` synchronously, thus `globalObject.pageContextShown` is set before any navigation starts
     assert(!globalObject.pageContextShown) // `isHydration: true` is set only once
     objectAssign(pageContext, { _isRendered: false as const })
     globalObject.pageContextShown = pageContext
