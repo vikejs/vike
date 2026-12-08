@@ -258,6 +258,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
   }
 
   // pageContext.previousPageContext
+  // - ORDER: after awaiting hydration (otherwise the previousPageContext pointing to the hydration render is `undefined` if hydration didn't start yet)
+  // - TO-DO/eventually: let the hydration render set globalObject.previousPageContext as soon as its renderPageClient() is called, then remove this (getPageContextBegin() already sets pageContext.previousPageContext)
   const { previousPageContext } = globalObject
   pageContext.previousPageContext = previousPageContext ? getPageContextPublicClient(previousPageContext) : null
 
@@ -269,6 +271,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     }
 
     // doNotReRenderIfSamePage
+    // - ORDER: after setting `previousPageContext` (it's needed, see logic below)
     const isSamePage =
       pageContextFromRoute?.pageId &&
       previousPageContext?.pageId &&
@@ -283,7 +286,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // Fire `pageContext.abortSignal` of the previous page
     // - ORDER:
     //   - ASAP (good to save unused work like network calls => good for performance)
-    //   - After the doNotReRenderIfSamePage check: the shown page stays, thus its `pageContext.abortSignal` mustn't fire
+    //   - After `doNotReRenderIfSamePage`: the shown page stays, thus its `pageContext.abortSignal` mustn't fire
     abortPreviousNavigation(abortController)
 
     // Await previous +onRenderClient (to ensure no concurrent +onRenderClient calls)
@@ -837,7 +840,7 @@ function handleConcurrency(abortController: AbortController, isHydration: boolea
     // Nothing renders this navigation anymore => we fire `pageContext.abortSignal`
     // - Only until +onRenderClient was called:
     //   - Before +onRenderClient, this navigation is aborted (via `if (abortIfOutdated()) return`) and didn't render the new page (the old page is still fully rendered) => always fire `pageContext.abortSignal`
-    //   - After +onRenderClient, the new page may already be shown (the old page is fully replaced) and should stay shown in case the newer navigation (that supersedes this navigation) is cancelled (e.g. `throw abort()`) => we let the abortPreviousNavigation() call of the newer navigation fire `pageContext.abortSignal` instead of firing it here
+    //   - After +onRenderClient, the new page may already be shown (the old page is fully replaced) and should stay shown in case the newer navigation (that supersedes this navigation) ends up not replacing it (`doNotReRenderIfSamePage`) => we let the abortPreviousNavigation() call of the newer navigation fire `pageContext.abortSignal` instead of firing it here
     if (isOutdated && !onRenderClientCalled) abortController.abort() // i.e. fire pageContext.abortSignal
     return isOutdated
   }
