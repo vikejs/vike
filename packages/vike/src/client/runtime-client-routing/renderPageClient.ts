@@ -93,7 +93,7 @@ const globalObject = getGlobalObject<{
     | { pageContext: PageContextRendered; isRendered: true }
     | { pageContext: PageContextBegin & { pageId: string }; isRendered: false }
   // The page that is being rendered or shown — https://vike.dev/getPageContextClient
-  // - TO-DO/after-merge: rename to `pageContextBeingRendered`
+  // - TO-DO/after-merge: rename to `pageContextLastRendering`
   currentPageContext?: Record<string, unknown>
   hydrationAwaitPromise: Promise<void>
   hydrationAwaitPromiseResolve: () => void
