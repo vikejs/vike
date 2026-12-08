@@ -141,7 +141,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
   const renderArgsResolved = resolveRenderArgs(renderArgs)
   const {
     urlOriginal,
-    overwriteLastHistoryEntry,
     isBackwardNavigation,
     isHistoryNavigation,
     doNotReRenderIfSamePage,
@@ -152,7 +151,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
     pageContextsAborted,
     renderOrder,
   } = renderArgsResolved
-  let { scrollTarget } = renderArgs
   const isUrlChange = urlOriginal !== getCurrentUrl()
   if (
     // Save client-side KBs
@@ -354,7 +352,14 @@ async function renderPageClient(renderArgs: RenderArgs) {
       updateType(pageContext, pageContextAugmented)
 
       // Render page view
-      return await renderPageView(pageContext)
+      return await renderPageView(
+        pageContext,
+        renderArgsResolved,
+        concurrencyHandler,
+        previousPageContext,
+        isUrlChange,
+        onError,
+      )
     } else {
       // Fetch pageContext from server-side hooks
       let pageContextFromHooksServer: PageContextFromHooksServer
@@ -388,7 +393,14 @@ async function renderPageClient(renderArgs: RenderArgs) {
       if (concurrencyHandler.abortIfOutdated()) return
       updateType(pageContext, pageContextFromHooksClient)
 
-      return await renderPageView(pageContext)
+      return await renderPageView(
+        pageContext,
+        renderArgsResolved,
+        concurrencyHandler,
+        previousPageContext,
+        isUrlChange,
+        onError,
+      )
     }
   }
 
@@ -510,7 +522,15 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (concurrencyHandler.abortIfOutdated()) return
     updateType(pageContext, pageContextFromHooksClient)
 
-    await renderPageView(pageContext, args)
+    await renderPageView(
+      pageContext,
+      renderArgsResolved,
+      concurrencyHandler,
+      previousPageContext,
+      isUrlChange,
+      onError,
+      args,
+    )
   }
 
   async function handleAbort(
@@ -568,123 +588,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
     // throw render(statusCode)
     return { pageContextAbort }
-  }
-
-  async function renderPageView(
-    pageContext: PageContextBeforeRenderClient &
-      PageContextBegin & {
-        urlPathname: string
-        _hasPageContextFromServer: boolean
-      } & PageContextRouted,
-    isErrorPage?: { err?: unknown },
-  ) {
-    const onError = async (err: unknown) => {
-      if (!isErrorPage) {
-        await onErrorHandler({ err })
-      } else {
-        logErrorClient(err, abortController.signal)
-      }
-    }
-
-    if (
-      // We shouldn't undo a URL change made while the page loads (e.g. a hash link)
-      isUrlChange
-    ) {
-      changeUrl(urlOriginal, overwriteLastHistoryEntry)
-    }
-    {
-      const previousPageContextBefore = globalObject.renderedPageContext?.previousPageContext
-      // Remove previousPageContext of past pages (otherwise all the past pageContext are kept in memory)
-      if (previousPageContextBefore) previousPageContextBefore.previousPageContext = null
-    }
-    globalObject.previousPageContext = pageContext
-    // There should never be concurrent onRenderClient() calls
-    assert(globalObject.onRenderClientPreviousPromise === undefined)
-    concurrencyHandler.setOnRenderClientCalled()
-    const onRenderClientPromise = (async () => {
-      let onRenderClientError: unknown
-      try {
-        await execHookOnRenderClient(pageContext, getPageContextPublicClient)
-      } catch (err) {
-        err = wrapFalsyError(err) // +onRenderClient can `throw null`
-        assert(err)
-        onRenderClientError = err
-      }
-      globalObject.onRenderClientPreviousPromise = undefined
-      globalObject.isFirstRenderDone = true
-      return onRenderClientError
-    })()
-    globalObject.onRenderClientPreviousPromise = onRenderClientPromise
-    const onRenderClientError = await onRenderClientPromise
-    if (onRenderClientError) {
-      await onError(onRenderClientError)
-      if (!isErrorPage) return
-    }
-    /* We don't abort in order to ensure that onHydrationEnd() is called: we abort only after onHydrationEnd() is called.
-    if (concurrencyHandler.abortIfOutdated()) return
-    */
-
-    // onHydrationEnd()
-    if (isHydration && !onRenderClientError) {
-      try {
-        await execHook('onHydrationEnd', pageContext, getPageContextPublicClient)
-      } catch (err) {
-        await onError(err)
-        if (!isErrorPage) return
-      }
-      if (concurrencyHandler.abortIfOutdated()) return
-    }
-
-    // We purposely abort *after* onHydrationEnd() is called (see comment above).
-    if (concurrencyHandler.abortIfOutdated()) return
-
-    // onPageTransitionEnd()
-    if (globalObject.isTransitioning) {
-      globalObject.isTransitioning = undefined
-      assert(previousPageContext)
-      const hooks = getHooksFromPageContextNew('onPageTransitionEnd', previousPageContext)
-      try {
-        await execHookList(hooks, pageContext, getPageContextPublicClient)
-      } catch (err) {
-        await onError(err)
-        if (!isErrorPage) return
-      }
-      if (concurrencyHandler.abortIfOutdated()) return
-    }
-
-    if (!scrollTarget && previousPageContext) {
-      const keepScrollPositionPrev = getKeepScrollPositionSetting(previousPageContext)
-      const keepScrollPositionNext = getKeepScrollPositionSetting(pageContext)
-      if (
-        keepScrollPositionNext !== false &&
-        keepScrollPositionPrev !== false &&
-        areKeysEqual(keepScrollPositionNext, keepScrollPositionPrev)
-      ) {
-        scrollTarget = { preserveScroll: true }
-      }
-    }
-
-    // Page scrolling
-    setScrollPosition(scrollTarget, urlOriginal)
-    if (isScrollPosition(scrollTarget)) {
-      // Restore window.history.state.vike.scrollPosition (in case scrolling occurred during rendering)
-      saveScrollPosition(scrollTarget)
-    }
-    scrollRestoration_initialRenderIsDone()
-
-    if (pageContext._hasPageContextFromServer) setPageContextInitIsPassedToClient(pageContext)
-
-    // Add link prefetch handlers
-    addLinkPrefetchHandlers_watch()
-    addLinkPrefetchHandlers()
-
-    globalObject.renderedPageContext = pageContext
-
-    stampFinished(urlOriginal)
-
-    globalObject.hydrationAwaitPromiseResolve()
-
-    return pageContext
   }
 }
 
@@ -817,6 +720,123 @@ function routePage(
   }
 }
 
+async function renderPageView(
+  pageContext: PageContextBeforeRenderClient &
+    PageContextBegin & {
+      urlPathname: string
+      _hasPageContextFromServer: boolean
+    } & PageContextRouted,
+  renderArgsResolved: RenderArgsResolved,
+  concurrencyHandler: ConcurrencyHandler,
+  previousPageContext: PreviousPageContext | undefined,
+  isUrlChange: boolean,
+  onError: (err: unknown) => void | Promise<void>,
+  isErrorPage?: { err?: unknown },
+) {
+  const { isHydration, urlOriginal, overwriteLastHistoryEntry } = renderArgsResolved
+  let { scrollTarget } = renderArgsResolved
+
+  if (
+    // We shouldn't undo a URL change made while the page loads (e.g. a hash link)
+    isUrlChange
+  ) {
+    changeUrl(urlOriginal, overwriteLastHistoryEntry)
+  }
+  {
+    const previousPageContextBefore = globalObject.renderedPageContext?.previousPageContext
+    // Remove previousPageContext of past pages (otherwise all the past pageContext are kept in memory)
+    if (previousPageContextBefore) previousPageContextBefore.previousPageContext = null
+  }
+  globalObject.previousPageContext = pageContext
+  // There should never be concurrent onRenderClient() calls
+  assert(globalObject.onRenderClientPreviousPromise === undefined)
+  concurrencyHandler.setOnRenderClientCalled()
+  const onRenderClientPromise = (async () => {
+    let onRenderClientError: unknown
+    try {
+      await execHookOnRenderClient(pageContext, getPageContextPublicClient)
+    } catch (err) {
+      err = wrapFalsyError(err) // +onRenderClient can `throw null`
+      assert(err)
+      onRenderClientError = err
+    }
+    globalObject.onRenderClientPreviousPromise = undefined
+    globalObject.isFirstRenderDone = true
+    return onRenderClientError
+  })()
+  globalObject.onRenderClientPreviousPromise = onRenderClientPromise
+  const onRenderClientError = await onRenderClientPromise
+  if (onRenderClientError) {
+    await onError(onRenderClientError)
+    if (!isErrorPage) return
+  }
+  /* We don't abort in order to ensure that onHydrationEnd() is called: we abort only after onHydrationEnd() is called.
+  if (concurrencyHandler.abortIfOutdated()) return
+  */
+
+  // onHydrationEnd()
+  if (isHydration && !onRenderClientError) {
+    try {
+      await execHook('onHydrationEnd', pageContext, getPageContextPublicClient)
+    } catch (err) {
+      await onError(err)
+      if (!isErrorPage) return
+    }
+    if (concurrencyHandler.abortIfOutdated()) return
+  }
+
+  // We purposely abort *after* onHydrationEnd() is called (see comment above).
+  if (concurrencyHandler.abortIfOutdated()) return
+
+  // onPageTransitionEnd()
+  if (globalObject.isTransitioning) {
+    globalObject.isTransitioning = undefined
+    assert(previousPageContext)
+    const hooks = getHooksFromPageContextNew('onPageTransitionEnd', previousPageContext)
+    try {
+      await execHookList(hooks, pageContext, getPageContextPublicClient)
+    } catch (err) {
+      await onError(err)
+      if (!isErrorPage) return
+    }
+    if (concurrencyHandler.abortIfOutdated()) return
+  }
+
+  if (!scrollTarget && previousPageContext) {
+    const keepScrollPositionPrev = getKeepScrollPositionSetting(previousPageContext)
+    const keepScrollPositionNext = getKeepScrollPositionSetting(pageContext)
+    if (
+      keepScrollPositionNext !== false &&
+      keepScrollPositionPrev !== false &&
+      areKeysEqual(keepScrollPositionNext, keepScrollPositionPrev)
+    ) {
+      scrollTarget = { preserveScroll: true }
+    }
+  }
+
+  // Page scrolling
+  setScrollPosition(scrollTarget, urlOriginal)
+  if (isScrollPosition(scrollTarget)) {
+    // Restore window.history.state.vike.scrollPosition (in case scrolling occurred during rendering)
+    saveScrollPosition(scrollTarget)
+  }
+  scrollRestoration_initialRenderIsDone()
+
+  if (pageContext._hasPageContextFromServer) setPageContextInitIsPassedToClient(pageContext)
+
+  // Add link prefetch handlers
+  addLinkPrefetchHandlers_watch()
+  addLinkPrefetchHandlers()
+
+  globalObject.renderedPageContext = pageContext
+
+  stampFinished(urlOriginal)
+
+  globalObject.hydrationAwaitPromiseResolve()
+
+  return pageContext
+}
+
 // For Vike tests (but also potentially for Vike users)
 // https://github.com/vikejs/vike/blob/ffbc5cf16407bcc075f414447e50d997c87c0c94/test/playground/pages/nested-layout/e2e-test.ts#L59
 function stampFinished(urlOriginal: string) {
@@ -840,6 +860,7 @@ function reloadFrontendUponUserAction(err: unknown, logError: boolean) {
   )
 }
 
+type ConcurrencyHandler = ReturnType<typeof handleConcurrency>
 function handleConcurrency(abortController: AbortController, isHydration: boolean, renderOrder: RenderOrder) {
   const { renderOrderCurrent } = globalObject
   if (!renderOrderCurrent || isNewerRender(renderOrder, renderOrderCurrent)) {
