@@ -185,7 +185,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
     abortSignal: abortController.signal,
   }
 
-  // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
+  // NOT-REALLY-ASYNC: see comments in getPageContextBegin()
   const pageContext = await getPageContextBegin(pageContextBeginCommon, isHydration, false)
 
   // Route
@@ -629,6 +629,7 @@ async function getPageContextBegin(
   const previousPageContext = globalObject.previousPageContext
     ? getPageContextPublicClient(globalObject.previousPageContext)
     : null
+  // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
   const pageContext = await createPageContextClient(urlOriginal)
   objectAssign(pageContext, {
     isBackwardNavigation,
