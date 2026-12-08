@@ -279,7 +279,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // - Fall back to Server Routing — https://vike.dev/deploy-sync
   // - ORDER:
   //   - After routing, so that `throw abort()` can cancel the navigation
-  //   - After doNotReRenderIfSamePage, because Vike doesn't render anything then (and a full page load would override the user's own handling of the navigation)
+  //   - After doNotReRenderIfSamePage (a full page load would override the user's own handling of the navigation)
   if (globalObject.reloadFrontend && isInfiniteReloadLoopSafe(pageContextBeginCommon)) {
     fullPageLoad(urlOriginal) // No risk of infinite reload, thanks to isInfiniteReloadLoopSafe()
     return
