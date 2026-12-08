@@ -779,10 +779,12 @@ function getPageContextBegin(
     previousPageContext: null as PageContextPreviousPublic | null,
     pageContextsAborted,
     abortSignal,
+  })
+  setPreviousPageContext(pageContext)
+  objectAssign(pageContext, {
     ...pageContextInitClient,
     _renderOrder,
   })
-  setPreviousPageContext(pageContext)
 
   // TO-DO/next-major-release: remove
   Object.defineProperty(pageContext, '_previousPageContext', {
