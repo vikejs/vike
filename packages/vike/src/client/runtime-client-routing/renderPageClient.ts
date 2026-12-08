@@ -111,7 +111,7 @@ const globalObject = getGlobalObject<{
     }
   })(),
 )
-type PageContextRendered = { pageId: string } & PageContextConfig &
+type PageContextRendered = PageContextConfig &
   PageContextRouted &
   PageContextCreatedClient &
   PageContextPublicClient & { _renderOrder: RenderOrder }
