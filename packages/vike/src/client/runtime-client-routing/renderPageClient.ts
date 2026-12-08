@@ -509,7 +509,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
     if (concurrency.abortIfOutdated()) return
     updateType(pageContext, pageContextFromHooksClient)
 
-    await renderPageView(pageContext, concurrency, previousPageContext, onError, args)
+    await renderPageView(pageContext, concurrency, previousPageContext, onError)
   }
 
   async function handleAbort(
@@ -645,6 +645,7 @@ async function getPageContextBegin(
     _renderOrder,
     _renderArgsUnresolved,
     _renderArgsResolved,
+    _isErrorPage: isErrorPage,
   })
 
   // TO-DO/next-major-release: remove
@@ -715,7 +716,6 @@ async function renderPageView(
   concurrency: ConcurrencyHandler,
   previousPageContext: PreviousPageContext | undefined,
   onError: (err: unknown) => void | Promise<void>,
-  isErrorPage?: { err?: unknown },
 ) {
   const { isHydration, urlOriginal, overwriteLastHistoryEntry, isUrlChange } = pageContext._renderArgsResolved
   let { scrollTarget } = pageContext._renderArgsResolved
@@ -752,7 +752,7 @@ async function renderPageView(
   const onRenderClientError = await onRenderClientPromise
   if (onRenderClientError) {
     await onError(onRenderClientError)
-    if (!isErrorPage) return
+    if (!pageContext._isErrorPage) return
   }
   /* We don't abort in order to ensure that onHydrationEnd() is called: we abort only after onHydrationEnd() is called.
   if (concurrency.abortIfOutdated()) return
@@ -764,7 +764,7 @@ async function renderPageView(
       await execHook('onHydrationEnd', pageContext, getPageContextPublicClient)
     } catch (err) {
       await onError(err)
-      if (!isErrorPage) return
+      if (!pageContext._isErrorPage) return
     }
     if (concurrency.abortIfOutdated()) return
   }
@@ -781,7 +781,7 @@ async function renderPageView(
       await execHookList(hooks, pageContext, getPageContextPublicClient)
     } catch (err) {
       await onError(err)
-      if (!isErrorPage) return
+      if (!pageContext._isErrorPage) return
     }
     if (concurrency.abortIfOutdated()) return
   }
