@@ -186,9 +186,11 @@ async function renderPageClient(renderArgs: RenderArgs) {
     abortSignal: abortController.signal,
   }
 
-  // Async: it waits until the client-side +onCreateGlobalContext() hooks are done (they can be async, also in production), so that the page's hooks and rendering see what they set on globalContext
-  // - Once globalContext is created, it only awaits microtasks (until HMR re-creates globalContext in development)
+  // ASYNC: it's truly async
+  // - It waits until the client-side +onCreateGlobalContext() hooks are done (they can be async, also in production)
+  // - Only once at page start (i.e. before the hydrating render, then it isn't really async anymore)
   const globalContext = await getGlobalContextClientInternal()
+
   const pageContext = getPageContextBegin(pageContextBeginCommon, globalContext, isHydration, false)
 
   // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
