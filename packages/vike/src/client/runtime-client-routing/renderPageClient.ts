@@ -215,10 +215,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
     globalObject.shownPage = { pageContext, isRendered: false }
   }
 
-  // pageContext.previousPageContext
-  // - It's the page this render replaces: there's no `await` until handleConcurrency(), and the renders it outdates cannot render anymore (unless the first page is rendered while this render awaits the hydration, see below)
-  let previousPageContext = setPreviousPageContext(pageContext)
-
   // Route
   // - We must also run it upon hydration to call the onBeforeRoute() hook, which is needed for i18n URL locale extraction.
   // - ORDER: We *must* do the routing before we handle concurrency
@@ -289,9 +285,11 @@ async function renderPageClient(renderArgs: RenderArgs) {
   if (!isHydration) {
     await globalObject.hydrationAwaitPromise
     if (abortIfOutdated()) return
-    // `previousPageContext` might have changed meanwhile (e.g. the first page got rendered)
-    previousPageContext = setPreviousPageContext(pageContext)
   }
+
+  // The page this render replaces — the renders that handleConcurrency() outdated cannot render anymore
+  // - getPageContextBegin() already set pageContext.previousPageContext for routing hooks, but the first page might have been rendered meanwhile
+  const previousPageContext = setPreviousPageContext(pageContext)
   /* Not true if the hydration was aborted (i.e. +hydrationCanBeAborted or it fails)
   assert(previousPageContext || isHydration)
   */
@@ -471,7 +469,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
     objectAssign(pageContext, {
       errorWhileRendering: err,
     })
-    setPreviousPageContext(pageContext)
 
     // throw redirect()/render()
     let pageContextAbort: undefined | PageContextAbort
@@ -788,6 +785,7 @@ function getPageContextBegin(
     ...pageContextInitClient,
     _renderOrder,
   })
+  setPreviousPageContext(pageContext)
 
   // TO-DO/next-major-release: remove
   Object.defineProperty(pageContext, '_previousPageContext', {
