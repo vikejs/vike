@@ -198,14 +198,15 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
   const pageContext = getPageContextBegin(pageContextBeginCommon, globalContext, isHydration, false)
 
-  // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
-  // - ORDER: we do it before routing, to provide a maximum of information to Route Functions and +onBeforeRoute
   if (isHydration) {
+    // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
+    // - ORDER: we do it before routing, to provide a maximum of information to Route Functions and +onBeforeRoute
     const pageContextSerialized = getPageContextFromHooksServer_firstRender(pageContext.abortSignal)
     assert(!('urlOriginal' in pageContextSerialized)) // TO-DO/eventually: create helper assertPageContextFromHook()
     objectAssign(pageContext, pageContextSerialized)
     // TO-DO/pageContext-prefetch: remove or change, because this only makes sense for a pre-rendered page
     populatePageContextPrefetchCache(pageContext, { pageContextFromHooksServer: pageContextSerialized })
+
     // The hydration render is the only render that is considered shown before its +onRenderClient is called
     // - ORDER: no `await` before this — initClientRouter() calls renderPageClient() synchronously, thus `globalObject.pageContextShown` is set before any navigation starts
     assert(!globalObject.pageContextShown) // `isHydration: true` is set only once
