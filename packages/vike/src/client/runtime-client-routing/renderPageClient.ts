@@ -85,7 +85,6 @@ const globalObject = getGlobalObject<{
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
   isHydrationRenderCalled?: true
-  isFirstRenderDone?: true // Isn't necessarily hydrating (when +hydrationCanBeAborted)
   isTransitioning?: true
   // The currently shown page:
   // - Before any +onRenderClient call: the HTML rendered on the server (the hydration render)
@@ -355,8 +354,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     addLinkPrefetchHandlers_unwatch()
 
     // onPageTransitionStart()
-    if (globalObject.isFirstRenderDone) {
-      assert(previousPageContext)
+    if (previousPageContext) {
       // We use the hook of the previous page in order to be able to call onPageTransitionStart() before fetching the files of the next page.
       // https://github.com/vikejs/vike/issues/1560
       // We call it after routing so that it isn't called when Vike doesn't render the next page (e.g. `doNotReRenderIfSamePage`).
@@ -675,7 +673,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
         onRenderClientError = err
       }
       globalObject.onRenderClientPreviousPromise = undefined
-      globalObject.isFirstRenderDone = true
       return onRenderClientError
     })()
     globalObject.onRenderClientPreviousPromise = onRenderClientPromise
