@@ -323,6 +323,8 @@ See also: <Link href="/onBeforeRoute#throw-abort" />.
 
 Upon client-side page navigation, you can use `pageContext.previousPageContext` to access the `pageContext` of the previous page. See <Link href="#lifecycle" />.
 
+It's `null` as long as no page has been rendered on the client-side yet. For example upon <Link href="/hydration">hydration</Link>, and in `+onBeforeRoute()` and Route Functions of a navigation that starts while the first page is still hydrating. (Its other hooks are called after the hydration, unless the navigation aborts it, see <Link href="/hydrationCanBeAborted" />.)
+
 <Prop id="abortSignal" />
 
 An [`AbortSignal`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal) when the user leaves the page, i.e. Vike fires `pageContext.abortSignal` when:
