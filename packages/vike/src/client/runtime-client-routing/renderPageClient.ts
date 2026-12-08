@@ -188,17 +188,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
   const pageContext = await getPageContextBegin(pageContextBeginCommon, isHydration, false)
 
-  // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
-  // - ORDER: we do it before routing, to provide a maximum of information to Route Functions and +onBeforeRoute
-  if (isHydration) {
-    // NOT-REALLY-ASYNC: it's only async once for `await import('./streamedValues.js')` (and only if needed)
-    const pageContextSerialized = await getPageContextFromHooksServer_firstRender(pageContext.abortSignal)
-    assert(!('urlOriginal' in pageContextSerialized)) // TO-DO/eventually: create helper assertPageContextFromHook()
-    objectAssign(pageContext, pageContextSerialized)
-    // TO-DO/pageContext-prefetch: remove or change, because this only makes sense for a pre-rendered page
-    populatePageContextPrefetchCache(pageContext, { pageContextFromHooksServer: pageContextSerialized })
-  }
-
   // Route
   // - We must also run it upon hydration to call the onBeforeRoute() hook, which is needed for i18n URL locale extraction.
   // - ORDER: We *must* do the routing before we handle concurrency
@@ -784,6 +773,18 @@ async function getPageContextBegin(
     assert(!pageContextAddendumAbort || !('urlOriginal' in pageContextAddendumAbort))
     objectAssign(pageContext, pageContextAddendumAbort)
   }
+
+  // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
+  // - ORDER: we do it before routing, to provide a maximum of information to Route Functions and +onBeforeRoute
+  if (isHydration) {
+    // NOT-REALLY-ASYNC: it's only async once for `await import('./streamedValues.js')` (and only if needed)
+    const pageContextSerialized = await getPageContextFromHooksServer_firstRender(abortSignal)
+    assert(!('urlOriginal' in pageContextSerialized)) // TO-DO/eventually: create helper assertPageContextFromHook()
+    objectAssign(pageContext, pageContextSerialized)
+    // TO-DO/pageContext-prefetch: remove or change, because this only makes sense for a pre-rendered page
+    populatePageContextPrefetchCache(pageContext, { pageContextFromHooksServer: pageContextSerialized })
+  }
+
   return pageContext
 }
 
