@@ -5,6 +5,7 @@ export { setVirtualFileExportsGlobalEntry }
 
 // Internal usage
 export { getGlobalContextClientInternalShared }
+export { getGlobalContextClientInternalSharedSync }
 
 import {
   createGlobalContextShared,
@@ -65,12 +66,18 @@ async function getGlobalContextClientInternalShared() {
     },
   )
   globalObject.globalContextPromise = globalContextPromise
+  // getGlobalContext() can now await globalContextPromise (and thus also rejects if creating globalContext fails)
+  globalObject.globalContextInitialPromiseResolve()
   const globalContext = await globalContextPromise
   assert(globalObject.globalContext === globalContext)
-  globalObject.globalContextInitialPromiseResolve()
 
   // Return
   return globalContext
+}
+
+// The globalContext as is, even if creating it failed (e.g. a +onCreateGlobalContext() hook threw an error) — it's `undefined` only if creating it failed before it was set
+function getGlobalContextClientInternalSharedSync() {
+  return globalObject.globalContext as Awaited<ReturnType<typeof getGlobalContextClientInternalShared>> | undefined
 }
 
 // Return type `never` because it's the type of the server-side getGlobalContext() that is publicly exposed
@@ -95,6 +102,7 @@ async function setVirtualFileExportsGlobalEntry(virtualFileExportsGlobalEntry: u
     delete globalObject.globalContextPromise
     globalObject.virtualFileExportsGlobalEntry = virtualFileExportsGlobalEntry
     // Eagerly call +onCreateGlobalContext() hooks
-    await getGlobalContextClientInternalShared()
+    // - We swallow the error: it's handled by whoever awaits globalContext (e.g. renderPageClient() renders the error page)
+    await getGlobalContextClientInternalShared().catch(() => {})
   }
 }

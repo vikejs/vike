@@ -179,7 +179,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
   //   - The user's authentication state (e.g. awaiting Firebase's onAuthStateChanged())
   //   - An SDK initialized before the first render (e.g. vike-react-sentry initializes Sentry, so that errors thrown by the first render are reported)
   //   - Feature flags or translations fetched before the first render
-  const globalContext = await getGlobalContextClientInternal()
+  // - If creating globalContext failed (e.g. a +onCreateGlobalContext() hook threw an error), then `globalContext` is the globalContext as is
+  const { globalContext, errGlobalContext } = await getGlobalContextClientInternal()
 
   const abortController = new AbortController()
   const pageContextBeginCommon = {
@@ -250,11 +251,12 @@ async function renderPageClient(renderArgs: RenderArgs) {
   )
   if (abortIfOutdated()) return
 
-  // Deploy skew
-  // - Fall back to Server Routing — https://vike.dev/deploy-sync
+  // Fall back to Server Routing
+  // - Upon deploy skew — https://vike.dev/deploy-sync
+  // - If creating globalContext failed — the full page load creates globalContext anew
   // - ORDER:
   //   - After routing, so that `throw abort()` can cancel the navigation
-  if (globalObject.reloadFrontend && isInfiniteReloadLoopSafe(pageContextBeginCommon)) {
+  if ((globalObject.reloadFrontend || errGlobalContext) && isInfiniteReloadLoopSafe(pageContextBeginCommon)) {
     fullPageLoad(urlOriginal) // No risk of infinite reload, thanks to isInfiniteReloadLoopSafe()
     return
   }
@@ -300,6 +302,13 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // Await previous +onRenderClient (to ensure no concurrent +onRenderClient calls)
     await globalObject.onRenderClientPreviousPromise
     if (abortIfOutdated()) return
+
+    // Creating globalContext failed (e.g. a +onCreateGlobalContext() hook threw an error)
+    // - ORDER: cannot be done earlier, because rendering the error page must be done after awaiting the previous +onRenderClient (just like any other render)
+    if (errGlobalContext) {
+      await onErrorHandler({ err: errGlobalContext })
+      return
+    }
 
     // Handle routing result
     // - ORDER: cannot be done earlier, because rendering the error page must be done after awaiting the previous +onRenderClient (just like any other render)

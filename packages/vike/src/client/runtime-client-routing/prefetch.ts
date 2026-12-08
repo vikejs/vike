@@ -302,7 +302,8 @@ function isExpired(found: PrefetchedPageContext) {
 }
 
 async function getPageContextLink(urlOfLink: string) {
-  const globalContext = await getGlobalContextClientInternal()
+  // If creating globalContext failed, we still prefetch: a navigation then does a full page load, which benefits from the prefetched static assets
+  const { globalContext } = await getGlobalContextClientInternal()
   const pageContextLink = createPageContextClient(urlOfLink, globalContext)
   // https://vike.dev/pageContext#isPrefetch
   objectAssign(pageContextLink, { isPrefetch: true as const })
