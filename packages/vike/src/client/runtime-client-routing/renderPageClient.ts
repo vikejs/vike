@@ -664,7 +664,7 @@ async function getPageContextBegin(
   // - ORDER: we do it before routing, to provide a maximum of information to Route Functions and +onBeforeRoute
   if (isHydration) {
     // NOT-REALLY-ASYNC: it's only async once for `await import('./streamedValues.js')` (and only if needed)
-    const pageContextSerialized = await getPageContextFromHooksServer_firstRender(abortSignal)
+    const pageContextSerialized = await getPageContextFromHooksServer_firstRender(pageContext.abortSignal)
     assert(!('urlOriginal' in pageContextSerialized)) // TO-DO/eventually: create helper assertPageContextFromHook()
     objectAssign(pageContext, pageContextSerialized)
     // TO-DO/pageContext-prefetch: remove or change, because this only makes sense for a pre-rendered page
