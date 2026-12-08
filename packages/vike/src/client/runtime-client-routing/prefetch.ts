@@ -28,7 +28,7 @@ import {
 } from './prefetch/getPrefetchSettings.js'
 import pc from '@brillout/picocolors'
 import { normalizeUrlArgument } from './normalizeUrlArgument.js'
-import type { GlobalContextClientInternal } from './getGlobalContextClientInternal.js'
+import { getGlobalContextClientInternal, type GlobalContextClientInternal } from './getGlobalContextClientInternal.js'
 import '../assertEnvClient.js'
 
 assertClientRouting()
@@ -302,7 +302,8 @@ function isExpired(found: PrefetchedPageContext) {
 }
 
 async function getPageContextLink(urlOfLink: string) {
-  const pageContextLink = await createPageContextClient(urlOfLink)
+  const globalContext = await getGlobalContextClientInternal()
+  const pageContextLink = createPageContextClient(urlOfLink, globalContext)
   // https://vike.dev/pageContext#isPrefetch
   objectAssign(pageContextLink, { isPrefetch: true as const })
 
