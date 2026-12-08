@@ -291,7 +291,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // The first page may have been rendered meanwhile
     if (!previousPageContext) previousPageContext = setPreviousPageContext(pageContext)
   }
-  /* Not true if the first page has +hydrationCanBeAborted or if the first render fails: hydrationAwaitPromise is then resolved before +onRenderClient is called
+  /* Not true if the hydration was aborted (i.e. +hydrationCanBeAborted or it fails)
   assert(previousPageContext)
   */
 
