@@ -87,14 +87,12 @@ const globalObject = getGlobalObject<{
   isFirstRenderDone?: true // Isn't necessarily hydrating (when +hydrationCanBeAborted)
   isTransitioning?: true
   // The currently shown page:
-  // - Before any +onRenderClient call: the HTML rendered on the server (the hydration render)
+  // - Before any +onRenderClient call: the HTML rendered on the server (the hydration render, with `_isRendered: false`)
   // - Then: the last render that called +onRenderClient
   //   - It's the previous page of the next render — https://vike.dev/pageContext#previousPageContext
-  shownPage?:
-    | { pageContext: PageContextRendered; isRendered: true }
-    | { pageContext: PageContextBegin & { pageId: string }; isRendered: false }
+  pageContextShown?: PageContextRendered | (PageContextBegin & { pageId: string; _isRendered: false })
   // The pageContext of the last render
-  // - Set early: always as soon as it it's routed (unlike `shownPage`)
+  // - Set early: always as soon as it it's routed (unlike `pageContextShown`)
   // - Used for https://vike.dev/getPageContextClient
   // - TO-DO/after-merge: rename to `pageContextLastRender`
   currentPageContext?: Record<string, unknown>
@@ -116,6 +114,7 @@ type PageContextRendered = PageContextConfig &
   PageContextCreatedClient &
   PageContextPublicClient & {
     _renderOrder: RenderOrder
+    _isRendered: true
     // The public type is `{ pageId: string } | null` but it's a whole pageContext
     previousPageContext: { previousPageContext: unknown } | null
   }
@@ -206,9 +205,10 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // TO-DO/pageContext-prefetch: remove or change, because this only makes sense for a pre-rendered page
     populatePageContextPrefetchCache(pageContext, { pageContextFromHooksServer: pageContextSerialized })
     // The hydration render is the only render that is considered shown before its +onRenderClient is called
-    // - ORDER: no `await` before this — initClientRouter() calls renderPageClient() synchronously, thus `globalObject.shownPage` is set before any navigation starts
-    assert(!globalObject.shownPage) // `isHydration: true` is set only once
-    globalObject.shownPage = { pageContext, isRendered: false }
+    // - ORDER: no `await` before this — initClientRouter() calls renderPageClient() synchronously, thus `globalObject.pageContextShown` is set before any navigation starts
+    assert(!globalObject.pageContextShown) // `isHydration: true` is set only once
+    objectAssign(pageContext, { _isRendered: false as const })
+    globalObject.pageContextShown = pageContext
   }
 
   // Route
@@ -256,18 +256,18 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
   // doNotReRenderIfSamePage
   // - ORDER: no `await` since handleConcurrency() — otherwise the shown render may see itself as outdated before it becomes as new as this render
-  const { shownPage } = globalObject
-  assert(shownPage)
+  const { pageContextShown } = globalObject
+  assert(pageContextShown)
   if (
     doNotReRenderIfSamePage &&
-    pageContextFromRoute?.pageId === shownPage.pageContext.pageId &&
+    pageContextFromRoute?.pageId === pageContextShown.pageId &&
     // Once the first render is aborted, nothing renders the first page anymore
-    (shownPage.isRendered || !shownPage.pageContext.abortSignal.aborted)
+    (pageContextShown._isRendered || !pageContextShown.abortSignal.aborted)
   ) {
     // The shown page stays shown: its render becomes as new as this render
-    Object.assign(shownPage.pageContext._renderOrder, renderOrder)
+    Object.assign(pageContextShown._renderOrder, renderOrder)
     // getPageContextClient() returns the shown page, not a render that this render supersedes
-    globalObject.currentPageContext = shownPage.pageContext
+    globalObject.currentPageContext = pageContextShown
     // Skip Vike's rendering; let the user handle the navigation
     return
   }
@@ -651,11 +651,12 @@ async function renderPageClient(renderArgs: RenderArgs) {
       changeUrl(urlOriginal, overwriteLastHistoryEntry)
     }
     {
-      const previousPageContextBefore = globalObject.shownPage!.pageContext.previousPageContext
+      const previousPageContextBefore = globalObject.pageContextShown!.previousPageContext
       // Remove previousPageContext of past pages (otherwise all the past pageContext are kept in memory)
       if (previousPageContextBefore) previousPageContextBefore.previousPageContext = null
     }
-    globalObject.shownPage = { pageContext, isRendered: true }
+    objectAssign(pageContext, { _isRendered: true as const })
+    globalObject.pageContextShown = pageContext
     // Already set, unless doNotReRenderIfSamePage reset it to the shown page while this render's error page was pending (the error page shares the render of the failed page)
     globalObject.currentPageContext = pageContext
     // There should never be concurrent onRenderClient() calls
@@ -811,8 +812,8 @@ function getPageContextBegin(
 }
 
 function setPreviousPageContext(pageContext: { previousPageContext: PageContextPreviousPublic | null }) {
-  const { shownPage } = globalObject
-  const pageContextRendered = shownPage?.isRendered ? shownPage.pageContext : null
+  const { pageContextShown } = globalObject
+  const pageContextRendered = pageContextShown?._isRendered ? pageContextShown : null
   // https://vike.dev/pageContext#previousPageContext
   pageContext.previousPageContext = pageContextRendered ? getPageContextPublicClient(pageContextRendered) : null
   return pageContextRendered
@@ -984,14 +985,15 @@ function createPageContextFromServer_experimentalRSC(
   // As a navigation's, unless the answer is the error page's
   objectAssign(pageContextNew, { isErrorPage: false })
   objectAssign(pageContextNew, pageContextFromServerCopy)
-  // A navigation reads shownPage when it starts, sets currentPageContext after routing, and sets shownPage when it renders
-  if (globalObject.currentPageContext === globalObject.shownPage?.pageContext) {
+  // A navigation reads pageContextShown when it starts, sets currentPageContext after routing, and sets pageContextShown when it renders
+  if (globalObject.currentPageContext === globalObject.pageContextShown) {
     globalObject.currentPageContext = pageContextNew
   } else {
     globalObject.currentPageContext!.previousPageContext = getPageContextPublicClient(pageContextNew as any)
   }
-  // Keeps the shown render's `_renderOrder` (forkPageContext() is a shallow copy)
-  globalObject.shownPage = { pageContext: pageContextNew as PageContextRendered, isRendered: true }
+  // Keeps the shown render's `_renderOrder` (forkPageContext() is a shallow copy) but not its `_isRendered: false` (if called during the hydration)
+  objectAssign(pageContextNew, { _isRendered: true as const })
+  globalObject.pageContextShown = pageContextNew as PageContextRendered
   return getPageContextPublicClient(pageContextNew as any) as any
 }
 
@@ -1158,7 +1160,7 @@ function isPageReload(): boolean {
 // [HMR] If error page is shown => re-render whole page
 if (import.meta.env.DEV && import.meta.hot)
   import.meta.hot.on('vite:afterUpdate', () => {
-    const pageContext = globalObject.shownPage?.pageContext
+    const pageContext = globalObject.pageContextShown
     if (pageContext && isErrorPage(pageContext.pageId, pageContext._globalContext._pageConfigs)) {
       renderPageClient({
         isClientSideNavigation: true,
