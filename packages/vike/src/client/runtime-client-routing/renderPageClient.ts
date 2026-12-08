@@ -91,8 +91,8 @@ const globalObject = getGlobalObject<{
   // - Then: it's the pageContext of the last render that called +onRenderClient
   //   - It's the previous page of the next render — https://vike.dev/pageContext#previousPageContext
   pageContextShown?: PageContextRendered | (PageContextBegin & { pageId: string; _isRendered: false })
-  // The pageContext of the last render
-  // - Set early: always as soon as it's routed (unlike `pageContextShown`)
+  // The pageContext of the last/current render
+  // - Set early: as soon as the render is routed, always (unlike `pageContextShown`)
   // - Used for https://vike.dev/getPageContextClient
   // - TO-DO/after-merge: rename to `pageContextLastRender`
   currentPageContext?: Record<string, unknown>
