@@ -94,7 +94,7 @@ const globalObject = getGlobalObject<{
     | { pageContext: PageContextRendered; isRendered: true }
     | { pageContext: PageContextBegin & { pageId: string }; isRendered: false }
   // The pageContext of the last render
-  // - Set early: as soon as it it's routed (unlike `shownPage`)
+  // - Set early: always as soon as it it's routed (unlike `shownPage`)
   // - Used for https://vike.dev/getPageContextClient
   // - TO-DO/after-merge: rename to `pageContextLastRender`
   currentPageContext?: Record<string, unknown>
