@@ -367,7 +367,7 @@ async function renderTarget(renderArgs: RenderArgsResolved, pageContext: PageCon
   // Render the error page
   // - ORDER: cannot be done earlier, because rendering the error page must be done after awaiting the previous +onRenderClient (just like any other render)
   if ('err' in target) {
-    await onErrorHandler(renderArgs, pageContext, { err: target.err, isLogged: true })
+    await onErrorHandler(renderArgs, pageContext, target.err)
     return
   }
 
@@ -438,24 +438,15 @@ async function renderPage(
   return await loadAndRenderPage(renderArgs, pageContext)
 }
 
-// When the normal page threw an error:
+// When the normal page threw an error (the caller wraps and logs it):
 // - Can be a URL rewrite upon `throw render('/some-url')`
 // - Can be rendering the error page
 // - Can be rendering Vike's generic error page (if no error page is defined, or if the error page throws an error)
-async function onErrorHandler(
-  renderArgs: RenderArgsResolved,
-  pageContextPage: PageContextRendering,
-  args: { err: unknown; isLogged?: true },
-) {
+async function onErrorHandler(renderArgs: RenderArgsResolved, pageContextPage: PageContextRendering, err: unknown) {
   const { isHydration } = renderArgs
-  const err = wrapFalsyError(args.err) // A user hook can `throw null`
-  assert(err)
 
   // The first render failed, thus it doesn't hydrate the page anymore: a navigation can now supersede it
   if (isHydration) pageContextPage._setHydrationCanBeAborted()
-
-  // Logging
-  if (!args.isLogged) logError(err, renderArgs.abortController.signal)
 
   // pageContext
   const pageContext = await getPageContextBegin(renderArgs, true)
@@ -808,7 +799,9 @@ async function onRenderError(
   isErrorPage: boolean,
 ) {
   if (!isErrorPage) {
-    await onErrorHandler(renderArgs, pageContext, { err })
+    err = wrapFalsyError(err) // A user hook can `throw null`
+    logError(err, renderArgs.abortController.signal)
+    await onErrorHandler(renderArgs, pageContext, err)
   } else {
     /* When we can't render the error page, we prefer showing a blank page over letting the server-side try, because otherwise we risk running into an infinite reload loop
     fullPageLoad(urlOriginal)
