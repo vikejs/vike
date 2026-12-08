@@ -258,6 +258,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   }
 
   // pageContext.previousPageContext
+    // - ORDER: after awaiting hydration (otherwise the previousPageContext pointing the hydration render can be `undefined` if hydration didn't start yet)
   const { previousPageContext } = globalObject
   pageContext.previousPageContext = previousPageContext ? getPageContextPublicClient(previousPageContext) : null
 
@@ -269,6 +270,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     }
 
     // doNotReRenderIfSamePage
+    // - ORDER: after setting `previousPageContext` (it's needed, see logic below)
     const isSamePage =
       pageContextFromRoute?.pageId &&
       previousPageContext?.pageId &&
@@ -283,7 +285,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // Fire `pageContext.abortSignal` of the previous page
     // - ORDER:
     //   - ASAP (good to save unused work like network calls => good for performance)
-    //   - After the doNotReRenderIfSamePage check: the shown page stays, thus its `pageContext.abortSignal` mustn't fire
+    //   - After `doNotReRenderIfSamePage`: the shown page stays, thus its `pageContext.abortSignal` mustn't fire
     abortPreviousNavigation(abortController)
 
     // Await previous +onRenderClient (to ensure no concurrent +onRenderClient calls)
