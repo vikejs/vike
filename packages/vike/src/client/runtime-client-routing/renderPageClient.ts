@@ -980,7 +980,7 @@ function createPageContextFromServer_experimentalRSC(
   // As a navigation's, unless the answer is the error page's
   objectAssign(pageContextNew, { isErrorPage: false })
   objectAssign(pageContextNew, pageContextFromServerCopy)
-  // A navigation reads shownPage right before routing, sets currentPageContext after routing, and sets shownPage when it renders
+  // A navigation reads shownPage when it starts, sets currentPageContext after routing, and sets shownPage when it renders
   if (globalObject.currentPageContext === globalObject.shownPage?.pageContext) {
     globalObject.currentPageContext = pageContextNew
   } else {
