@@ -115,8 +115,10 @@ type PageContextRendered = PageContextConfig &
   PageContextPublicClient & {
     _renderOrder: RenderOrder
     _isRendered: true
-    // `pageContext.previousPageContext.previousPageContext`
-    previousPageContext: { previousPageContext: unknown } | null
+    previousPageContext: null | {
+      // `pageContext.previousPageContext.previousPageContext`
+      previousPageContext: unknown
+    }
   }
 type PageContextRouted = { pageId: string; routeParams: Record<string, string> }
 type PageContextPreviousPublic = ReturnType<typeof getPageContextPublicClient<PageContextRendered>>
