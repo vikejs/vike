@@ -269,7 +269,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   ) {
     // The shown page stays shown: its render becomes as new as this render
     Object.assign(pageContextShown._renderOrder, renderOrder)
-    // getPageContextClient() returns the shown page, not a render that this render supersedes
+    // getPageContextClient() returns the shown page, not any previous render that this render might have superseded
     globalObject.currentPageContext = pageContextShown
     // Skip Vike's rendering; let the user handle the navigation
     return
