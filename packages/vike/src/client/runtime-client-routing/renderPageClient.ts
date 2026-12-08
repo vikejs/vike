@@ -276,6 +276,11 @@ function resolveRenderArgs(renderArgsUnresolved: RenderArgs) {
 async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
   catchInfiniteLoop('renderErrorExternal()')
 
+  const { errExternal } = errExternalInfo
+  if (isAbortSignalError(errExternal, errExternalInfo.pageContext?.abortSignal)) {
+    return
+  }
+
   const renderArgs = resolveRenderArgs({
     isClientSideNavigation: false,
     isTriggeredByUserAction: false, // The error may not originate from a user action (e.g. a component that throws upon hydration)
@@ -285,10 +290,6 @@ async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
   // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
   const pageContext = await getPageContextBegin(renderArgs, false)
 
-  const { errExternal } = errExternalInfo
-  if (isAbortSignalError(errExternal, errExternalInfo.pageContext?.abortSignal)) {
-    return
-  }
   // ORDER: before renderTarget() to make sure to log the error (a newer render may supersede this rendering, e.g. a navigation that started after the page or the action the value originates from)
   logError(errExternal, renderArgs.abortController.signal)
   // The error page is shown => in principle we should update it with whatever the last error is, but we don't because otherwise we risk an infinite loop (when the error page itself throws an error)
