@@ -190,10 +190,10 @@ async function renderPageClient(renderArgs: RenderArgs) {
     pageContextsAborted,
     isClientSideNavigation,
     _isTriggeredByUserAction: isTriggeredByUserAction,
+    _renderOrder: renderOrder,
     pageContextInitClient,
     // https://vike.dev/pageContext#abortSignal
     abortSignal: abortController.signal,
-    _renderOrder: renderOrder,
   }
 
   const pageContext = getPageContextBegin(pageContextBeginCommon, globalContext, isHydration, false)
@@ -755,9 +755,9 @@ function getPageContextBegin(
     pageContextsAborted,
     isClientSideNavigation,
     _isTriggeredByUserAction,
+    _renderOrder,
     pageContextInitClient,
     abortSignal,
-    _renderOrder,
   }: {
     urlOriginal: string
     isBackwardNavigation: boolean | null
@@ -765,9 +765,9 @@ function getPageContextBegin(
     pageContextsAborted: PageContextAborted[]
     isClientSideNavigation: boolean
     _isTriggeredByUserAction: boolean
+    _renderOrder: RenderOrder
     pageContextInitClient: Record<string, unknown> | undefined
     abortSignal: AbortSignal
-    _renderOrder: RenderOrder
   },
   globalContext: GlobalContextClientInternal,
   isHydration: boolean,
@@ -784,8 +784,8 @@ function getPageContextBegin(
     previousPageContext: null as PageContextPreviousPublic | null,
     pageContextsAborted,
     abortSignal,
-    _renderOrder,
     ...pageContextInitClient,
+    _renderOrder,
   })
 
   // TO-DO/next-major-release: remove
