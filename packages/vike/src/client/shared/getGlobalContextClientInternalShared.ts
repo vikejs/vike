@@ -89,7 +89,7 @@ async function awaitOnCreateGlobalContextHooks() {
     await getGlobalContextClientInternalShared()
   } catch {
     // - Already logged at setVirtualFileExportsGlobalEntry
-    // - The caller (renderPageClient() or hydrate() of Server Routing) continues with globalContext as is
+    // - The caller (e.g. `renderPageClient()`) continues with globalContext as is (without async globalContext properties)
   }
 }
 
