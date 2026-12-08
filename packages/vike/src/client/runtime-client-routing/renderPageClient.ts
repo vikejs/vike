@@ -1004,9 +1004,9 @@ async function loadPageConfigsLazyClientSideAndExecHook<
   //   - An SDK initialized before the first render (e.g. vike-react-sentry initializes Sentry, so that errors thrown by the first render are reported)
   //   - Feature flags or translations fetched before the first render
   // - ORDER:
-  //   - As late as possible, so that the +onCreateGlobalContext() hooks run in parallel with routing and loading the page's code
+  //   - As late as possible, so that the +onCreateGlobalContext hooks run in parallel with routing and loading the page's code
   //   - Before calling the first hook that isn't a routing hook (+onCreatePageContext), so that all hooks get the whole globalContext — except routing hooks (+route and +onBeforeRoute), which get the sync part of globalContext
-  //   - onPageTransitionStart() is called earlier but only after the first render is done, i.e. after the +onCreateGlobalContext() hooks are done
+  //   - onPageTransitionStart() is called earlier but only after the first render is done, i.e. after the +onCreateGlobalContext hooks are done
   await awaitOnCreateGlobalContextHooks()
   if (abortIfOutdated()) return { skip: true }
 
