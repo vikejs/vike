@@ -174,7 +174,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
   // ASYNC: it's truly async
   // - It waits until the client-side +onCreateGlobalContext() hooks are done (they can be async, also in production)
-  // - Only once at page start (i.e. before the hydrating render, then it isn't really async anymore)
+  // - Only once at page start (then it isn't really async anymore)
   const globalContext = await getGlobalContextClientInternal()
 
   const abortController = new AbortController()
