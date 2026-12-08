@@ -135,10 +135,10 @@ type RenderArgs = {
   doNotReRenderIfSamePage?: boolean // Vike shouldn't re-render the page — let the user handle it, see initOnPopState.ts
   pageContextInitClient?: Record<string, unknown>
 }
-async function renderPageClient(renderArgs: RenderArgs) {
+async function renderPageClient(renderArgsUnresolved: RenderArgs) {
   catchInfiniteLoop('renderPageClient()')
 
-  const renderArgsResolved = resolveRenderArgs(renderArgs)
+  const renderArgsResolved = resolveRenderArgs(renderArgsUnresolved)
   const {
     urlOriginal,
     isBackwardNavigation,
@@ -548,7 +548,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // throw render('/some-url')
     if (pageContextAbort._urlRewrite) {
       await renderPageClient({
-        ...renderArgs,
+        ...renderArgsUnresolved,
         renderOrder,
         isHydration: false,
         scrollTarget: undefined,
@@ -566,7 +566,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
         return { skip: true }
       } else {
         await renderPageClient({
-          ...renderArgs,
+          ...renderArgsUnresolved,
           renderOrder,
           isHydration: false,
           scrollTarget: undefined,
@@ -584,7 +584,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
 }
 
 type RenderArgsResolved = ReturnType<typeof resolveRenderArgs>
-function resolveRenderArgs(renderArgs: RenderArgs) {
+function resolveRenderArgs(renderArgsUnresolved: RenderArgs) {
   const {
     urlOriginal = getCurrentUrl(),
     overwriteLastHistoryEntry = false,
@@ -593,10 +593,10 @@ function resolveRenderArgs(renderArgs: RenderArgs) {
     doNotReRenderIfSamePage = false,
     isHydration = false,
     pageContextsAborted = [],
-  } = renderArgs
-  const renderOrder = renderArgs.renderOrder ?? createRenderOrder(isHydration)
+  } = renderArgsUnresolved
+  const renderOrder = renderArgsUnresolved.renderOrder ?? createRenderOrder(isHydration)
   return {
-    ...renderArgs,
+    ...renderArgsUnresolved,
     urlOriginal,
     overwriteLastHistoryEntry,
     isBackwardNavigation,
