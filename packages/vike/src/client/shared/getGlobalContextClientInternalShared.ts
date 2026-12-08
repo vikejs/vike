@@ -118,7 +118,7 @@ async function setVirtualFileExportsGlobalEntry(virtualFileExportsGlobalEntry: u
     try {
       await getGlobalContextClientInternalShared()
     } catch (err) {
-      // createGlobalContextShared() rejected, e.g. because a +onCreateGlobalContext() hook threw an error
+      // +onCreateGlobalContext threw an error
       // - We log the error here, once: awaitOnCreateGlobalContextHooks() swallows it
       console.error(err)
     }
