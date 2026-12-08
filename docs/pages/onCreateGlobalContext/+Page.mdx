@@ -45,6 +45,8 @@ export async function onCreateGlobalContext(globalContext: GlobalContextClient) 
 
 See <Link href="/globalContext#lifecycle" /> to understand when `onCreateGlobalContext()` is called.
 
+> On the client-side, Vike awaits `onCreateGlobalContext()` before calling the hooks of the page (e.g. <Link href="/onCreatePageContext" noBreadcrumb /> and <Link href="/data" noBreadcrumb />), but not before routing: <Link href="/route-function">Route Functions</Link> and <Link href="/onBeforeRoute" noBreadcrumb /> can be called before an async `onCreateGlobalContext()` is done.
+
 See also:
 - <Link href="/onCreatePageContext" />
 

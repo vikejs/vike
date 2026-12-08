@@ -86,9 +86,9 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     expect(await page.evaluate(() => (window as any).test.previousUrls['data /page/2'])).toBe('/hydration/1')
   })
 
-  test('navigation started before the first render routes', async () => {
+  test('navigation started while the first render awaits +onCreateGlobalContext', async () => {
     await load('/')
-    // The first render of /page/1 stays before its routing, see /renderer/+onCreateGlobalContext.client.ts
+    // The first render of /page/1 stays before its +onCreatePageContext, see /renderer/+onCreateGlobalContext.client.ts
     await page.evaluate(() => sessionStorage.setItem('holdGlobalContext', '1'))
     await page.goto(getServerUrl() + '/page/1')
     await page.waitForFunction(() => typeof (window as any).releaseGlobalContext === 'function')
@@ -96,6 +96,13 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await page.evaluate(() => (window as any).releaseGlobalContext())
     // The user's click supersedes the first render
     await rendered('/page/2')
+    // Routing doesn't await +onCreateGlobalContext(), but +onCreatePageContext does
+    const events: string[] = await page.evaluate(() => (window as any).test.events)
+    const order = ['onBeforeRoute /page/1', 'onCreateGlobalContext end', 'onCreatePageContext /page/1'].map((id) =>
+      events.indexOf(id),
+    )
+    expect(JSON.stringify(order)).toBe(JSON.stringify([...order].sort((a, b) => a - b)))
+    expect(order.includes(-1)).toBe(false)
   })
 
   test('back navigation while a navigation is pending', async () => {

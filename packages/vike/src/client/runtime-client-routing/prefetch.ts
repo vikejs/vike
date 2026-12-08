@@ -302,7 +302,7 @@ function isExpired(found: PrefetchedPageContext) {
 }
 
 async function getPageContextLink(urlOfLink: string) {
-  const globalContext = await getGlobalContextClientInternal()
+  const globalContext = getGlobalContextClientInternal()
   const pageContextLink = createPageContextClient(urlOfLink, globalContext)
   // https://vike.dev/pageContext#isPrefetch
   objectAssign(pageContextLink, { isPrefetch: true as const })
