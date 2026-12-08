@@ -83,7 +83,32 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await click('/page/2')
     await release('data /hydration/1')
     await rendered('/page/2')
-    expect(await page.evaluate(() => (window as any).test.previousUrls['data /page/2'])).toBe('/hydration/1')
+    const previousUrls = await page.evaluate(() => (window as any).test.previousUrls)
+    // Already upon routing, before the navigation waits for the hydration
+    expect(previousUrls['onBeforeRoute /page/2']).toBe('/hydration/1')
+    expect(previousUrls['data /page/2']).toBe('/hydration/1')
+  })
+
+  test('back to a history.pushState() entry of the same page while the first page is hydrating', async () => {
+    await load('/')
+    await page.evaluate(() => sessionStorage.setItem('hold', 'data /page/1'))
+    await page.goto(getServerUrl() + '/page/1')
+    await reached('data /page/1')
+    // The app handles back/forward navigation between the history entries it created with history.pushState() — https://vike.dev/navigate#history-pushstate
+    await page.evaluate(() => {
+      window.history.pushState(null, '', '/page/1?tab=2')
+      window.history.back()
+    })
+    await page.waitForFunction(
+      () => (window as any).test.events.filter((event: string) => event === 'onBeforeRoute /page/1').length === 2,
+    )
+    // Vike skips the navigation: it doesn't supersede the first render, even though /page/1 sets +hydrationCanBeAborted to true
+    await release('data /page/1')
+    await rendered('/page/1')
+    const events: string[] = await page.evaluate(() => (window as any).test.events)
+    expect(JSON.stringify(events.filter((event) => event.startsWith('data /page/1')))).toBe(
+      JSON.stringify(['data /page/1', 'data /page/1 end']),
+    )
   })
 
   test('navigation started before the first render routes', async () => {

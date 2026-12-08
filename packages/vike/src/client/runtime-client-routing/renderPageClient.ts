@@ -251,36 +251,35 @@ async function renderPageClient(renderArgs: RenderArgs) {
     return
   }
 
+  // pageContext.previousPageContext
+  // - ORDER: no `await` since handleConcurrency() — the renders it outdated cannot render anymore, thus `globalObject.previousPageContext` is the page this render replaces (the first render sets it already before rendering, see below)
+  const { previousPageContext } = globalObject
+  pageContext.previousPageContext = previousPageContext ? getPageContextPublicClient(previousPageContext) : null
+
+  // doNotReRenderIfSamePage
+  // - ORDER: no `await` since handleConcurrency() — otherwise the render of the shown page may see itself as outdated before it becomes as new as this render
+  const isSamePage =
+    pageContextFromRoute?.pageId &&
+    previousPageContext?.pageId &&
+    pageContextFromRoute.pageId === previousPageContext.pageId
+  if (doNotReRenderIfSamePage && isSamePage) {
+    // The shown page stays shown: it becomes as new as this render
+    Object.assign(previousPageContext!._renderOrder, renderOrder)
+    // Skip's Vike's rendering; let the user handle the navigation
+    return
+  }
+
   // Await hydration (unless +hydrationCanBeAborted)
   if (!isHydration) {
     await globalObject.hydrationAwaitPromise
     if (abortIfOutdated()) return
   }
 
-  // pageContext.previousPageContext
-  // - ORDER: after awaiting hydration (otherwise the previousPageContext pointing to the hydration render is `undefined` if hydration didn't start yet)
-  // - TO-DO/eventually: let the hydration render set globalObject.previousPageContext as soon as its renderPageClient() is called, then remove this (getPageContextBegin() already sets pageContext.previousPageContext)
-  const { previousPageContext } = globalObject
-  pageContext.previousPageContext = previousPageContext ? getPageContextPublicClient(previousPageContext) : null
-
   return await renderPageNominal()
 
   async function renderPageNominal() {
     const onError = async (err: unknown) => {
       await onErrorHandler({ err })
-    }
-
-    // doNotReRenderIfSamePage
-    // - ORDER: after setting `previousPageContext` (it's needed, see logic below)
-    const isSamePage =
-      pageContextFromRoute?.pageId &&
-      previousPageContext?.pageId &&
-      pageContextFromRoute.pageId === previousPageContext.pageId
-    if (doNotReRenderIfSamePage && isSamePage) {
-      // The shown page stays shown: it becomes as new as this render
-      Object.assign(previousPageContext!._renderOrder, renderOrder)
-      // Skip's Vike's rendering; let the user handle the navigation
-      return
     }
 
     // Fire `pageContext.abortSignal` of the previous page
@@ -307,6 +306,10 @@ async function renderPageClient(renderArgs: RenderArgs) {
       const { pageId: _, routeParams: __, ...rest } = pageContextFromRoute
       objectAssign(pageContext, rest)
       assert(hasProp(pageContext, 'routeParams', 'string{}')) // Help TS
+      // The first page is the previous page of any navigation, already before +onRenderClient (no other page was shown before it)
+      // - Its config is loaded later (onto this same object)
+      // - ORDER: after setting the pageContext properties set by onBeforeRoute(), because getPageContextPublicClient() resolves getters (e.g. the `pageContext.urlPathname` getter which depends on `pageContext.urlLogical`)
+      globalObject.previousPageContext = pageContext as typeof pageContext & PreviousPageContext
     } else {
       objectAssign(pageContext, pageContextFromRoute)
       // 404 page
@@ -889,6 +892,8 @@ function abortPreviousNavigation(abortControllerNew: AbortController) {
 function getKeepScrollPositionSetting(
   pageContext: PageContextPublicClient & PageContextRouted,
 ): false | string | string[] {
+  // The config of the first page isn't loaded if its render failed before loading it
+  if (!pageContext.from) return false
   const c = pageContext.from.configsStandard.keepScrollPosition
   if (!c) return false
   let val = c.value
