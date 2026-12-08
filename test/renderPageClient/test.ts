@@ -111,6 +111,21 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     )
   })
 
+  test('back to a history.pushState() entry of the first page after its hydration was aborted', async () => {
+    await load('/')
+    await page.evaluate(() => sessionStorage.setItem('hold', 'data /page/1'))
+    await page.goto(getServerUrl() + '/page/1')
+    await reached('data /page/1')
+    await page.evaluate(() => window.history.pushState(null, '', '/page/1?tab=2'))
+    await hold('data /page/2')
+    await click('/page/2')
+    // The navigation to /page/2 aborts the first render (/page/1 sets +hydrationCanBeAborted to true)
+    await reached('data /page/1 aborted')
+    // Nothing renders /page/1 anymore: Vike renders it instead of skipping the navigation
+    await page.evaluate(() => window.history.back())
+    await rendered('/page/1')
+  })
+
   test('navigation started while the first render awaits +onCreateGlobalContext', async () => {
     await load('/')
     // The first render of /page/1 stays before its +onCreatePageContext, see /renderer/+onCreateGlobalContext.client.ts

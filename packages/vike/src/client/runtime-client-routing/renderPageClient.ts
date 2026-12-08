@@ -262,7 +262,12 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // - ORDER: no `await` since handleConcurrency() — otherwise the shown render may see itself as outdated before it becomes as new as this render
   const { shownPage } = globalObject
   assert(shownPage)
-  if (doNotReRenderIfSamePage && pageContextFromRoute?.pageId === shownPage.pageContext.pageId) {
+  if (
+    doNotReRenderIfSamePage &&
+    pageContextFromRoute?.pageId === shownPage.pageContext.pageId &&
+    // Once the first render is aborted, nothing renders the first page anymore
+    (shownPage.isRendered || !shownPage.pageContext.abortSignal.aborted)
+  ) {
     // The shown page stays shown: its render becomes as new as this render
     Object.assign(shownPage.pageContext._renderOrder, renderOrder)
     // getPageContextClient() returns the shown page, not a render that this render supersedes
