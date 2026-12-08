@@ -4,6 +4,7 @@ export { getGlobalContextSerializedInHtml }
 import { parse } from '@brillout/json-serializer/parse'
 import { assert, assertUsage } from '../../utils/assert.js'
 import { hasProp } from '../../utils/hasProp.js'
+import { parsePageContextHtml } from './streamedValues.js'
 import { htmlElementId_globalContext, htmlElementId_pageContext } from '../../shared-server-client/htmlElementIds.js'
 import '../assertEnvClient.js'
 
@@ -12,16 +13,14 @@ import '../assertEnvClient.js'
 // 2. <script id="vike_pageContext" type="application/json"> is neither async nor defer
 // See https://github.com/vikejs/vike/pull/1271
 
-async function getPageContextSerializedInHtml(
-  abortSignal?: AbortSignal,
-): Promise<{ pageId: string; routeParams: Record<string, string> }> {
+function getPageContextSerializedInHtml(abortSignal?: AbortSignal): {
+  pageId: string
+  routeParams: Record<string, string>
+} {
   const pageContextJson = findJson(htmlElementId_pageContext)
   // A pageContext always serializes as `{…}`, so an array means streamed values https://vike.dev/passToClient#streaming
   const pageContextSerializedInHtml =
-    pageContextJson[0] === '['
-      ? // TO-DO/eventually: find a way to remove the dynamic import as it significantly slows down hydration (it delays hydration by one network round-trip)
-        (await import('./streamedValues.js')).parsePageContextHtml(pageContextJson, abortSignal)
-      : parse(pageContextJson)
+    pageContextJson[0] === '[' ? parsePageContextHtml(pageContextJson, abortSignal) : parse(pageContextJson)
   assert(hasProp(pageContextSerializedInHtml, 'pageId', 'string'))
   assert(hasProp(pageContextSerializedInHtml, 'routeParams', 'string{}'))
   return pageContextSerializedInHtml

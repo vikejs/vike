@@ -32,6 +32,8 @@ import {
   processPageContextFromServer,
 } from './getPageContextFromHooks.js'
 import { createPageContextClient, type PageContextCreatedClient } from './createPageContextClient.js'
+import { getGlobalContextClientInternal, type GlobalContextClientInternal } from './getGlobalContextClientInternal.js'
+import { awaitOnCreateGlobalContextHooks } from '../shared/getGlobalContextClientInternalShared.js'
 import {
   addLinkPrefetchHandlers,
   addLinkPrefetchHandlers_unwatch,
@@ -121,7 +123,7 @@ type PageContextRendered = { pageId: string } & PageContextConfig &
 type PageContextRouted = { pageId: string; routeParams: Record<string, string> }
 type PageContextPreviousPublic = ReturnType<typeof getPageContextPublicClient<PageContextRendered>>
 
-type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
+type PageContextBegin = ReturnType<typeof getPageContextBegin>
 
 /** For handling concurrent renders. (Which render is the newest one superseding the others.) */
 type RenderOrder = {
@@ -183,6 +185,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
     }
   }
 
+  const globalContext = getGlobalContextClientInternal()
+
   const abortController = new AbortController()
   const pageContextBeginCommon = {
     urlOriginal,
@@ -202,14 +206,12 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // - It doesn't delay rendering: the navigation awaits the hydration later anyway
   if (!isHydration && !globalObject.shownPage) await globalObject.hydrationStartPromise
 
-  // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
-  const pageContext = await getPageContextBegin(pageContextBeginCommon, isHydration, false)
+  const pageContext = getPageContextBegin(pageContextBeginCommon, globalContext, isHydration, false)
 
   // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
   // - ORDER: we do it before routing, to provide a maximum of information to Route Functions and +onBeforeRoute
   if (isHydration) {
-    // NOT-REALLY-ASYNC: it's only async once for `await import('./streamedValues.js')` (and only if needed)
-    const pageContextSerialized = await getPageContextFromHooksServer_firstRender(pageContext.abortSignal)
+    const pageContextSerialized = getPageContextFromHooksServer_firstRender(pageContext.abortSignal)
     assert(!('urlOriginal' in pageContextSerialized)) // TO-DO/eventually: create helper assertPageContextFromHook()
     objectAssign(pageContext, pageContextSerialized)
     // TO-DO/pageContext-prefetch: remove or change, because this only makes sense for a pre-rendered page
@@ -470,7 +472,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (!args.isLogged) logError(err)
 
     // pageContext
-    const pageContext = await getPageContextBegin(pageContextBeginCommon, false, true)
+    const pageContext = getPageContextBegin(pageContextBeginCommon, globalContext, false, true)
     if (abortIfOutdated()) return
     objectAssign(pageContext, {
       errorWhileRendering: err,
@@ -755,7 +757,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   }
 }
 
-async function getPageContextBegin(
+function getPageContextBegin(
   {
     urlOriginal,
     isBackwardNavigation,
@@ -777,10 +779,11 @@ async function getPageContextBegin(
     abortSignal: AbortSignal
     _renderOrder: RenderOrder
   },
+  globalContext: GlobalContextClientInternal,
   isHydration: boolean,
   isErrorPage: boolean,
 ) {
-  const pageContext = await createPageContextClient(urlOriginal)
+  const pageContext = createPageContextClient(urlOriginal, globalContext)
   objectAssign(pageContext, {
     isBackwardNavigation,
     isHistoryNavigation,
@@ -1027,6 +1030,19 @@ async function loadPageConfigsLazyClientSideAndExecHook<
     return { err }
   }
   objectAssign(pageContext, pageContextAddendum!)
+
+  // Wait until the client-side +onCreateGlobalContext hooks are done (they can be async, also in production)
+  // - Only once at page start (then it isn't really async anymore)
+  // - +onCreateGlobalContext are async:
+  //   - The user's authentication state (e.g. awaiting Firebase's onAuthStateChanged())
+  //   - An SDK initialized before the first render (e.g. vike-react-sentry initializes Sentry, so that errors thrown by the first render are reported)
+  //   - Feature flags or translations fetched before the first render
+  // - ORDER:
+  //   - As late as possible, so that the +onCreateGlobalContext hooks run in parallel with routing and loading the page's code
+  //   - Before calling the first hook that isn't a routing hook (+onCreatePageContext), so that all hooks get the whole globalContext — except routing hooks (+route and +onBeforeRoute), which get the sync part of globalContext
+  //   - onPageTransitionStart() is called earlier but only after the first render is done, i.e. after the +onCreateGlobalContext hooks are done
+  await awaitOnCreateGlobalContextHooks()
+  if (abortIfOutdated()) return { skip: true }
 
   try {
     await execHook('onCreatePageContext', pageContext, getPageContextPublicClient)
