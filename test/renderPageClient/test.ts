@@ -135,6 +135,22 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await expectEvent('data /page/2 aborted')
   })
 
+  test('back to a history.pushState() entry of the shown page while a navigation is pending', async () => {
+    await load('/page/1')
+    await page.evaluate(() => window.history.pushState(null, '', '/page/1?tab=2'))
+    await hold('data /page/2')
+    await click('/page/2')
+    await reached('data /page/2')
+    expect(await page.evaluate(() => (window as any).getPageContextClient().urlPathname)).toBe('/page/2')
+    // Vike skips the navigation (the app handles it — https://vike.dev/navigate#history-pushstate), and it supersedes the navigation to /page/2
+    await page.evaluate(() => window.history.back())
+    // getPageContextClient() returns the page that stays shown
+    await page.waitForFunction(() => (window as any).getPageContextClient().urlPathname === '/page/1')
+    await release('data /page/2')
+    await reached('data /page/2 end')
+    expect(await page.evaluate(() => (window as any).getPageContextClient().urlPathname)).toBe('/page/1')
+  })
+
   test('error thrown by a superseded navigation', async () => {
     await load('/')
     await hold('data /page/1')
