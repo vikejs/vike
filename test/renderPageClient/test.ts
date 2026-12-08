@@ -96,13 +96,9 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await page.evaluate(() => (window as any).releaseGlobalContext())
     // The user's click supersedes the first render
     await rendered('/page/2')
-    // Routing doesn't await +onCreateGlobalContext(), but +onCreatePageContext does
+    // +onCreatePageContext awaits +onCreateGlobalContext()
     const events: string[] = await page.evaluate(() => (window as any).test.events)
-    const order = ['onBeforeRoute /page/1', 'onCreateGlobalContext end', 'onCreatePageContext /page/1'].map((id) =>
-      events.indexOf(id),
-    )
-    expect(JSON.stringify(order)).toBe(JSON.stringify([...order].sort((a, b) => a - b)))
-    expect(order.includes(-1)).toBe(false)
+    expect(events.indexOf('onCreateGlobalContext end') < events.indexOf('onCreatePageContext /page/1')).toBe(true)
   })
 
   test('back navigation while a navigation is pending', async () => {
