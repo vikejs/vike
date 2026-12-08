@@ -672,7 +672,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     }
     objectAssign(pageContext, { _isRendered: true as const })
     globalObject.pageContextShown = pageContext
-    globalObject.currentPageContext = pageContext // Already set when this render was routed, but it's overriden when a skipped navigation (doNotReRenderIfSamePage) has since set it to the shown page
+    globalObject.currentPageContext = pageContext // Already set when this render was routed, but it's overridden when a skipped navigation (doNotReRenderIfSamePage) has since set it to the shown page
     // There should never be concurrent onRenderClient() calls
     assert(globalObject.onRenderClientPreviousPromise === undefined)
     setOnRenderClientCalled()
