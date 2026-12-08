@@ -265,8 +265,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
   if (doNotReRenderIfSamePage && pageContextFromRoute?.pageId === shownPage.pageContext.pageId) {
     // The shown page stays shown: its render becomes as new as this render
     Object.assign(shownPage.pageContext._renderOrder, renderOrder)
-    // getPageContextClient() returns the shown page, not a render that this render supersedes (if the shown page isn't rendered yet, then renderPageView() sets it)
-    if (shownPage.isRendered) globalObject.currentPageContext = shownPage.pageContext
+    // getPageContextClient() returns the shown page, not a render that this render supersedes
+    globalObject.currentPageContext = shownPage.pageContext
     // Skip's Vike's rendering; let the user handle the navigation
     return
   }
@@ -657,8 +657,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
       if (previousPageContextBefore) previousPageContextBefore.previousPageContext = null
     }
     globalObject.shownPage = { pageContext, isRendered: true }
-    // Already set, unless this render was superseded and then became the newest again (doNotReRenderIfSamePage)
-    globalObject.currentPageContext = pageContext
     // There should never be concurrent onRenderClient() calls
     assert(globalObject.onRenderClientPreviousPromise === undefined)
     setOnRenderClientCalled()
