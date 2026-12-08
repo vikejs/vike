@@ -672,11 +672,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     }
     objectAssign(pageContext, { _isRendered: true as const })
     globalObject.pageContextShown = pageContext
-    // Already set when this render was routed, unless a skipped navigation (doNotReRenderIfSamePage) has since set it to the shown page. For example:
-    // - The +onRenderClient() hook of /about throws, so this render renders the error page instead.
-    // - Meanwhile, the user goes back from a history.pushState() entry of /about: Vike skips that navigation and sets currentPageContext to the pageContext of /about (the shown page).
-    // - This render goes on (the error page shares the render of /about) and renders the error page: currentPageContext must now be the error page's pageContext.
-    globalObject.currentPageContext = pageContext
+    globalObject.currentPageContext = pageContext // Already set when this render was routed, unless a skipped navigation (doNotReRenderIfSamePage) has since set it to the shown page. For example:
     // There should never be concurrent onRenderClient() calls
     assert(globalObject.onRenderClientPreviousPromise === undefined)
     setOnRenderClientCalled()
