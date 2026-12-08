@@ -89,7 +89,9 @@ const globalObject = getGlobalObject<{
   pageContextRendered?: PageContextRendered
   renderedPageContext?: PageContextInternalClient &
     PageContext_loadPageConfigsLazyClientSide & { previousPageContext: PageContextRendered | null }
-  // The render that owns the screen: the first render from the start (it's shown before it's rendered), then each render from its +onRenderClient call
+  // The render of the page that is currently displayed, used by doNotReRenderIfSamePage:
+  // - The last render that called +onRenderClient
+  // - Before that: the first render, because its page is displayed before +onRenderClient is called (it's the HTML rendered on the server-side)
   renderShown?: { pageId: string; renderOrder: RenderOrder }
   currentPageContext?: Record<string, unknown>
   hydrationAwaitPromise: Promise<void>
