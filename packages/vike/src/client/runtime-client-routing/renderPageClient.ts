@@ -100,18 +100,13 @@ const globalObject = getGlobalObject<{
   currentPageContext?: Record<string, unknown>
   hydrationAwaitPromise: Promise<void>
   hydrationAwaitPromiseResolve: () => void
-  hydrationStartPromise: Promise<void>
-  hydrationStartPromiseResolve: () => void
 }>(
   'renderPageClient.ts',
   (() => {
     const { promise: hydrationAwaitPromise, resolve: hydrationAwaitPromiseResolve } = genPromise()
-    const { promise: hydrationStartPromise, resolve: hydrationStartPromiseResolve } = genPromise()
     return {
       hydrationAwaitPromise,
       hydrationAwaitPromiseResolve,
-      hydrationStartPromise,
-      hydrationStartPromiseResolve,
       renderOrderIncCounter: new Map(),
     }
   })(),
@@ -201,11 +196,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
     _renderOrder: renderOrder,
   }
 
-  // Wait until `globalObject.shownPage` is set, so that doNotReRenderIfSamePage can compare this render with the shown page (see below)
-  // - Only a navigation that starts before the hydration render knows its pageId waits (e.g. a click while the global context loads in development)
-  // - It doesn't delay rendering: the navigation awaits the hydration later anyway
-  if (!isHydration && !globalObject.shownPage) await globalObject.hydrationStartPromise
-
   const pageContext = getPageContextBegin(pageContextBeginCommon, globalContext, isHydration, false)
 
   // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
@@ -217,12 +207,12 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // TO-DO/pageContext-prefetch: remove or change, because this only makes sense for a pre-rendered page
     populatePageContextPrefetchCache(pageContext, { pageContextFromHooksServer: pageContextSerialized })
     // The hydration render is the only render that is considered shown before its +onRenderClient is called
+    // - ORDER: no `await` before this — initClientRouter() calls renderPageClient() synchronously, thus `globalObject.shownPage` is set before any navigation starts
     globalObject.shownPage = { pageContext, isRendered: false }
-    globalObject.hydrationStartPromiseResolve()
   }
 
   // pageContext.previousPageContext
-  // - ORDER: right before routing — routing and handleConcurrency() are synchronous, and the renders that handleConcurrency() outdates cannot render anymore, thus it's the page this render replaces (unless the first page is rendered while this render awaits the hydration, see below)
+  // - It's the page this render replaces: there's no `await` until handleConcurrency(), and the renders it outdates cannot render anymore (unless the first page is rendered while this render awaits the hydration, see below)
   let previousPageContext = setPreviousPageContext(pageContext)
 
   // Route
