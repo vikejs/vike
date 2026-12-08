@@ -288,7 +288,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   if (!isHydration) {
     await globalObject.hydrationAwaitPromise
     if (abortIfOutdated()) return
-    // The first page may have been rendered meanwhile
+    // `previousPageContext` might be available now
     if (!previousPageContext) previousPageContext = setPreviousPageContext(pageContext)
   }
   /* Not true if the hydration was aborted (i.e. +hydrationCanBeAborted or it fails)
