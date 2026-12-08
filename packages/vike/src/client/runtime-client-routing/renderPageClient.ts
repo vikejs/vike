@@ -237,7 +237,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
     logError(errRouting)
   }
 
-  // Link click => skip URLs that don't match the route of a Vike page (or route to a Vike page that isn't client-side routable, e.g. HTML-only)
+  // Link click => skip URLs that don't match a Vike route
+  // - Also Vike pages that aren't client-side routable, e.g. HTML-only
   if (
     onNotVikeUrl &&
     // `pageContextFromRoute` isn't defined if routing threw (e.g. `throw redirect()` or a bug in a Route Function) => Vike handles the error (and intercepts the link)
