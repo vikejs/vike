@@ -237,6 +237,20 @@ async function renderPageClient(renderArgs: RenderArgs) {
     logError(errRouting)
   }
 
+  // Link click => the browser does the full page load if the URL isn't rendered on the client-side (e.g. it doesn't match any page, it's a Server Routing page, or deploy skew)
+  // - ORDER:
+  //   - Before the first `await`, because the link click handler calls `ev.preventDefault()` synchronously
+  //   - Before handleConcurrency(), because Vike leaves the click to the browser: a pending navigation isn't superseded (if the browser keeps the page, e.g. upon a file download, the pending navigation finishes normally)
+  if (
+    skipLinkInterception &&
+    (globalObject.reloadFrontend ||
+      (pageContextFromRoute &&
+        (!pageContextFromRoute.pageId || !isClientSideRoutable(pageContextFromRoute.pageId, pageContext))))
+  ) {
+    skipLinkInterception()
+    return
+  }
+
   // Handle concurrent renders
   // - ORDER: We call it ASAP, so that older renders notice ASAP that they're outdated
   const { abortIfOutdated, setHydrationCanBeAborted, setOnRenderClientCalled } = handleConcurrency(
@@ -245,21 +259,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
     renderOrder,
   )
   if (abortIfOutdated()) return
-
-  // Link click => the browser does the full page load if the URL isn't rendered on the client-side (e.g. it doesn't match any page, it's a Server Routing page, or deploy skew)
-  // - ORDER:
-  //   - Before the first `await`, because the link click handler calls `ev.preventDefault()` synchronously
-  //   - After handleConcurrency(), so that older renders are aborted (the browser may keep the page, e.g. upon a file download)
-  if (
-    skipLinkInterception &&
-    (globalObject.reloadFrontend ||
-      (pageContextFromRoute &&
-        (!pageContextFromRoute.pageId || !isClientSideRoutable(pageContextFromRoute.pageId, pageContext))))
-  ) {
-    abortPreviousNavigation(abortController) // The user leaves the page, and cancels any pending navigation
-    skipLinkInterception()
-    return
-  }
 
   // Deploy skew
   // - Fall back to Server Routing — https://vike.dev/deploy-sync
