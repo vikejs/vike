@@ -285,7 +285,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     return
   }
 
-  // Await hydration (unless +hydrationCanBeAborted)
+  // Await hydration (unless +hydrationCanBeAborted or it fails)
   if (!isHydration) {
     await globalObject.hydrationAwaitPromise
     if (abortIfOutdated()) return
