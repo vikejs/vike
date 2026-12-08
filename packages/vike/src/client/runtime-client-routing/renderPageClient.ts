@@ -121,7 +121,7 @@ type RenderOrder = {
   isHydration: boolean
 }
 
-type RenderArgs = {
+type RenderArgsUnresolved = {
   isHydration?: boolean // Is a misnomer for SPA pages (but the logic remains the same)
   isClientSideNavigation: boolean
   isTriggeredByUserAction: boolean // Whether the render originates from a user action (e.g. click on a button)
@@ -135,7 +135,7 @@ type RenderArgs = {
   doNotReRenderIfSamePage?: boolean // Vike shouldn't re-render the page — let the user handle it, see initOnPopState.ts
   pageContextInitClient?: Record<string, unknown>
 }
-async function renderPageClient(renderArgsUnresolved: RenderArgs) {
+async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
   catchInfiniteLoop('renderPageClient()')
 
   const renderArgsResolved = resolveRenderArgs(renderArgsUnresolved)
@@ -572,7 +572,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgs) {
 }
 
 type RenderArgsResolved = ReturnType<typeof resolveRenderArgs>
-function resolveRenderArgs(renderArgsUnresolved: RenderArgs) {
+function resolveRenderArgs(renderArgsUnresolved: RenderArgsUnresolved) {
   const {
     urlOriginal = getCurrentUrl(),
     overwriteLastHistoryEntry = false,
@@ -617,7 +617,7 @@ async function getPageContextBegin(
     isClientSideNavigation: boolean
     _isTriggeredByUserAction: boolean
     _renderOrder: RenderOrder
-    _renderArgsUnresolved: RenderArgs
+    _renderArgsUnresolved: RenderArgsUnresolved
     _renderArgsResolved: RenderArgsResolved
     pageContextInitClient: Record<string, unknown> | undefined
     abortSignal: AbortSignal
