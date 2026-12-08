@@ -1,11 +1,7 @@
 export { getGlobalContextClientInternal }
-export { awaitOnCreateGlobalContextHooks }
 export type { GlobalContextClientInternal }
 
-import {
-  getGlobalContextClientInternalShared,
-  getGlobalContextClientInternalSharedSync,
-} from '../shared/getGlobalContextClientInternalShared.js'
+import { getGlobalContextClientInternalSharedSync } from '../shared/getGlobalContextClientInternalShared.js'
 import { loadPageRoutes } from '../../shared-server-client/route/loadPageRoutes.js'
 import type { GlobalContextBase } from '../../shared-server-client/createGlobalContextShared.js'
 import { objectAssign } from '../../utils/objectAssign.js'
@@ -18,11 +14,6 @@ function getGlobalContextClientInternal() {
   const globalContext = getGlobalContextClientInternalSharedSync()
   objectAssign(globalContext, addGlobalContext(globalContext))
   return globalContext
-}
-
-// The async part of globalContext: waits until the client-side +onCreateGlobalContext() hooks are done
-async function awaitOnCreateGlobalContextHooks() {
-  await getGlobalContextClientInternalShared()
 }
 
 function addGlobalContext(globalContext: GlobalContextBase) {

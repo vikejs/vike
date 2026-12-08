@@ -32,11 +32,8 @@ import {
   processPageContextFromServer,
 } from './getPageContextFromHooks.js'
 import { createPageContextClient, type PageContextCreatedClient } from './createPageContextClient.js'
-import {
-  awaitOnCreateGlobalContextHooks,
-  getGlobalContextClientInternal,
-  type GlobalContextClientInternal,
-} from './getGlobalContextClientInternal.js'
+import { getGlobalContextClientInternal, type GlobalContextClientInternal } from './getGlobalContextClientInternal.js'
+import { awaitOnCreateGlobalContextHooks } from '../shared/getGlobalContextClientInternalShared.js'
 import {
   addLinkPrefetchHandlers,
   addLinkPrefetchHandlers_unwatch,

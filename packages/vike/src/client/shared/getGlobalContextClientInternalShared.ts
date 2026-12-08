@@ -6,6 +6,7 @@ export { setVirtualFileExportsGlobalEntry }
 // Internal usage
 export { getGlobalContextClientInternalShared }
 export { getGlobalContextClientInternalSharedSync }
+export { awaitOnCreateGlobalContextHooks }
 
 import {
   createGlobalContextShared,
@@ -74,12 +75,17 @@ async function getGlobalContextClientInternalShared() {
   return globalContext
 }
 
-// The sync part of globalContext: the +onCreateGlobalContext() hooks may still be running (await getGlobalContextClientInternalShared() for the async part)
+// The sync part of globalContext: the +onCreateGlobalContext() hooks may still be running, see awaitOnCreateGlobalContextHooks()
 function getGlobalContextClientInternalSharedSync() {
   const { globalContext } = globalObject
   // Set synchronously by setVirtualFileExportsGlobalEntry() which is called when the client runtime starts
   assert(globalContext)
   return globalContext as Awaited<ReturnType<typeof getGlobalContextClientInternalShared>>
+}
+
+// The async part of globalContext: waits until the client-side +onCreateGlobalContext() hooks are done
+async function awaitOnCreateGlobalContextHooks() {
+  await getGlobalContextClientInternalShared()
 }
 
 // Return type `never` because it's the type of the server-side getGlobalContext() that is publicly exposed

@@ -1,12 +1,13 @@
 export { getGlobalContextClientInternal }
 export type { GlobalContextClientInternalWithServerRouting }
 
-import { getGlobalContextClientInternalShared } from '../shared/getGlobalContextClientInternalShared.js'
+import { getGlobalContextClientInternalSharedSync } from '../shared/getGlobalContextClientInternalShared.js'
 import '../assertEnvClient.js'
 
-type GlobalContextClientInternalWithServerRouting = Awaited<ReturnType<typeof getGlobalContextClientInternal>>
+type GlobalContextClientInternalWithServerRouting = ReturnType<typeof getGlobalContextClientInternal>
 
-async function getGlobalContextClientInternal() {
-  const globalContext = await getGlobalContextClientInternalShared()
+// The sync part of globalContext: the client-side +onCreateGlobalContext() hooks may still be running, see awaitOnCreateGlobalContextHooks()
+function getGlobalContextClientInternal() {
+  const globalContext = getGlobalContextClientInternalSharedSync()
   return globalContext
 }

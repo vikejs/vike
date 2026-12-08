@@ -10,7 +10,10 @@ import { objectAssign } from '../../utils/objectAssign.js'
 import { removeFoucBuster } from '../shared/removeFoucBuster.js'
 import { execHook } from '../../shared-server-client/hooks/execHook.js'
 import { getPageContextPublicClient } from './getPageContextPublicClient.js'
-import { setVirtualFileExportsGlobalEntry } from '../shared/getGlobalContextClientInternalShared.js'
+import {
+  awaitOnCreateGlobalContextHooks,
+  setVirtualFileExportsGlobalEntry,
+} from '../shared/getGlobalContextClientInternalShared.js'
 // @ts-expect-error
 import * as virtualFileExportsGlobalEntry from 'virtual:vike:global-entry:client:server-routing'
 import { loadPageConfigsLazyClientSide } from '../shared/loadPageConfigsLazyClientSide.js'
@@ -24,7 +27,7 @@ if (import.meta.env.DEV) removeFoucBuster()
 hydrate()
 
 async function hydrate() {
-  const pageContext = await createPageContextClient()
+  const pageContext = createPageContextClient()
 
   objectAssign(pageContext, getPageContextSerializedInHtml())
 
@@ -35,6 +38,9 @@ async function hydrate() {
     pageContext._globalContext._pageConfigGlobal,
   )
   objectAssign(pageContext, pageContextAddendum)
+
+  // The async part of globalContext, see the comment above the awaitOnCreateGlobalContextHooks() call in renderPageClient.ts
+  await awaitOnCreateGlobalContextHooks()
 
   await execHook('onCreatePageContext', pageContext, getPageContextPublicClient)
 
