@@ -92,8 +92,9 @@ const globalObject = getGlobalObject<{
   shownPage?:
     | { pageContext: PageContextRendered; isRendered: true }
     | { pageContext: PageContextBegin & { pageId: string }; isRendered: false }
-  // The page that is being rendered or shown — https://vike.dev/getPageContextClient
-  // - TO-DO/after-merge: rename to `pageContextLastRendering`
+  // The pageContext of the last render, once it's routed — https://vike.dev/getPageContextClient
+  // - Unlike `shownPage`, it can be pending, e.g. while its +data hook is loading (before its +onRenderClient is called)
+  // - TO-DO/after-merge: rename to `pageContextLastRender`
   currentPageContext?: Record<string, unknown>
   hydrationAwaitPromise: Promise<void>
   hydrationAwaitPromiseResolve: () => void
