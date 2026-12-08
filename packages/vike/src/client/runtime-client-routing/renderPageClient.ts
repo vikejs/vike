@@ -291,8 +291,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (abortIfOutdated()) return
   }
 
-  // getPageContextBegin() already called setPreviousPageContext() but the first page might have been rendered meanwhile
-  const previousPageContext = setPreviousPageContext(pageContext)
+  const previousPageContext = setPreviousPageContext(pageContext) // setPreviousPageContext() was already called by getPageContextBegin() but the first page might have been rendered meanwhile
   /* Not true if the hydration was aborted (i.e. +hydrationCanBeAborted or it fails)
   if (!isHydration) assert(previousPageContext)
   */
