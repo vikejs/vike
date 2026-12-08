@@ -291,8 +291,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (abortIfOutdated()) return
   }
 
-  // The page this render replaces — the renders that handleConcurrency() outdated cannot render anymore
-  // - getPageContextBegin() already called setPreviousPageContext() but the first page might have been rendered meanwhile
+  // getPageContextBegin() already called setPreviousPageContext() but the first page might have been rendered meanwhile
   const previousPageContext = setPreviousPageContext(pageContext)
   /* Not true if the hydration was aborted (i.e. +hydrationCanBeAborted or it fails)
   if (!isHydration) assert(previousPageContext)
