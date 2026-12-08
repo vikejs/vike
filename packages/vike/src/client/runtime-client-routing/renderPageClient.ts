@@ -209,8 +209,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
     // The hydration render is the only render that is considered shown before its +onRenderClient is called
     // - initClientRouter() calls `renderPageClient({ isHydration: true })` synchronously, thus `globalObject.pageContextShown` is set before any navigation starts
-    assert(!globalObject.pageContextShown) // `isHydration: true` is set only once
     objectAssign(pageContext, { _isRendered: false as const })
+    assert(!globalObject.pageContextShown) // `isHydration: true` is set only once
     globalObject.pageContextShown = pageContext
   }
 
