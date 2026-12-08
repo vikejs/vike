@@ -52,7 +52,8 @@ async function onLinkClick(ev: MouseEvent) {
     },
   })
   isSync = false
-  if (!isNotClientSideRoutable) ev.preventDefault()
+  if (isNotClientSideRoutable) return
+  ev.preventDefault()
   await renderPromise
 }
 
