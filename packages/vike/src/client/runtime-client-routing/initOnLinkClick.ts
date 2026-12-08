@@ -47,7 +47,6 @@ async function onLinkClick(ev: MouseEvent) {
     scrollTarget,
     urlOriginal: href,
     skipLinkInterception: () => {
-      // Whether to call ev.preventDefault() can only be decided synchronously
       assert(isSync)
       isLinkInterceptionSkipped = true
     },
