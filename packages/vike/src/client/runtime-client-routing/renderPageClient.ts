@@ -176,8 +176,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
     }
   }
 
-  // The sync part of globalContext
-  // - Its async part (the client-side +onCreateGlobalContext() hooks) is awaited later, see awaitOnCreateGlobalContextHooks()
   const globalContext = getGlobalContextClientInternal()
 
   const abortController = new AbortController()
