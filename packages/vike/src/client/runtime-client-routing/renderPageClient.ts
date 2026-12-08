@@ -139,7 +139,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
   catchInfiniteLoop('renderPageClient()')
 
   const renderArgsResolved = resolveRenderArgs(renderArgsUnresolved)
-  const renderContext: RenderContext = { renderArgsUnresolved, renderArgsResolved }
+  const renderContext: RenderContext = { renderArgsUnresolved, renderArgsResolved, isErrorPage: false }
   const {
     urlOriginal,
     isBackwardNavigation,
@@ -508,6 +508,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
     if (concurrency.abortIfOutdated()) return
     updateType(pageContext, pageContextFromHooksClient)
 
+    renderContext.isErrorPage = true
     await renderPageView(pageContext, renderContext, concurrency, previousPageContext, onError)
   }
 
@@ -570,7 +571,12 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
 }
 
 type RenderArgsResolved = ReturnType<typeof resolveRenderArgs>
-type RenderContext = { renderArgsUnresolved: RenderArgsUnresolved; renderArgsResolved: RenderArgsResolved }
+type RenderContext = {
+  renderArgsUnresolved: RenderArgsUnresolved
+  renderArgsResolved: RenderArgsResolved
+  /** Whether the error page is being rendered */
+  isErrorPage: boolean
+}
 function resolveRenderArgs(renderArgsUnresolved: RenderArgsUnresolved) {
   const {
     urlOriginal = getCurrentUrl(),
@@ -639,7 +645,6 @@ async function getPageContextBegin(
     abortSignal,
     ...pageContextInitClient,
     _renderOrder,
-    _isErrorPage: isErrorPage,
   })
 
   // TO-DO/next-major-release: remove
@@ -715,6 +720,8 @@ async function renderPageView(
 ) {
   const { isHydration, urlOriginal, overwriteLastHistoryEntry, isUrlChange } = renderContext.renderArgsResolved
   let { scrollTarget } = renderContext.renderArgsResolved
+  // ORDER: read before the first `await` — while the nominal page awaits onError(), the error page is rendered and sets renderContext.isErrorPage to `true`
+  const { isErrorPage } = renderContext
 
   if (
     // We shouldn't undo a URL change made while the page loads (e.g. a hash link)
@@ -748,7 +755,7 @@ async function renderPageView(
   const onRenderClientError = await onRenderClientPromise
   if (onRenderClientError) {
     await onError(onRenderClientError)
-    if (!pageContext._isErrorPage) return
+    if (!isErrorPage) return
   }
   /* We don't abort in order to ensure that onHydrationEnd() is called: we abort only after onHydrationEnd() is called.
   if (concurrency.abortIfOutdated()) return
@@ -760,7 +767,7 @@ async function renderPageView(
       await execHook('onHydrationEnd', pageContext, getPageContextPublicClient)
     } catch (err) {
       await onError(err)
-      if (!pageContext._isErrorPage) return
+      if (!isErrorPage) return
     }
     if (concurrency.abortIfOutdated()) return
   }
@@ -777,7 +784,7 @@ async function renderPageView(
       await execHookList(hooks, pageContext, getPageContextPublicClient)
     } catch (err) {
       await onError(err)
-      if (!pageContext._isErrorPage) return
+      if (!isErrorPage) return
     }
     if (concurrency.abortIfOutdated()) return
   }
