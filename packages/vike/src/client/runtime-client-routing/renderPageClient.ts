@@ -293,7 +293,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (!previousPageContext) previousPageContext = setPreviousPageContext(pageContext)
   }
   /* Not true if the hydration was aborted (i.e. +hydrationCanBeAborted or it fails)
-  assert(previousPageContext)
+  assert(previousPageContext || isHydration)
   */
 
   return await renderPageNominal()
