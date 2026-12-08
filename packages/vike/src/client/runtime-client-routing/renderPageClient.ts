@@ -697,7 +697,7 @@ function getPageContextBegin(
   if (isHydration) {
     // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
     // - ORDER: we do it before routing, to provide a maximum of information to Route Functions and +onBeforeRoute
-    // TODO/after: repace pageContext.abortSignal with abortSignal ?
+    // TODO/after-merge: replace pageContext.abortSignal with abortSignal ?
     const pageContextSerialized = getPageContextFromHooksServer_firstRender(pageContext.abortSignal)
     assert(!('urlOriginal' in pageContextSerialized)) // TO-DO/eventually: create helper assertPageContextFromHook()
     objectAssign(pageContext, pageContextSerialized)
