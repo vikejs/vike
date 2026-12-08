@@ -237,10 +237,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     logError(errRouting)
   }
 
-  // Link click => the browser does the full page load if the URL isn't rendered on the client-side (e.g. it doesn't match any page, or it's a Server Routing page)
-  // - ORDER:
-  //   - Before the first `await`, because the link click handler calls `ev.preventDefault()` synchronously
-  //   - Before handleConcurrency(), because Vike leaves the click to the browser: a pending navigation isn't superseded (if the browser keeps the page, e.g. upon a file download, the pending navigation finishes normally)
+  // Link click => skip URLs that don't match the route of a Vike page (or route to a Vike page that isn't client-side routable, e.g. HTML-only)
   if (
     onNotVikeUrl &&
     // `pageContextFromRoute` isn't defined if routing threw (e.g. `throw redirect()` or a bug in a Route Function) => Vike handles the error (and intercepts the link)
