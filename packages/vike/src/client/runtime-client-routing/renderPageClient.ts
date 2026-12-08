@@ -816,10 +816,10 @@ function getPageContextBegin(
 
 function setPreviousPageContext(pageContext: { previousPageContext: PageContextPreviousPublic | null }) {
   const { pageContextShown } = globalObject
-  const pageContextRendered = pageContextShown?._isRendered ? pageContextShown : null
+  const previousPageContext = pageContextShown?._isRendered ? pageContextShown : null
   // https://vike.dev/pageContext#previousPageContext
-  pageContext.previousPageContext = pageContextRendered ? getPageContextPublicClient(pageContextRendered) : null
-  return pageContextRendered
+  pageContext.previousPageContext = previousPageContext ? getPageContextPublicClient(previousPageContext) : null
+  return previousPageContext
 }
 
 // For Vike tests (but also potentially for Vike users)
