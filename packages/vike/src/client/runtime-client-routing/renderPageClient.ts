@@ -195,32 +195,10 @@ async function renderPageClient(renderArgs: RenderArgs) {
   //   - More precisely: we must do the routing before calling handleConcurrency() which updates globalObject.renderOrderCurrent
   //     - Otherwise, updating globalObject.renderOrderCurrent means aborting the previous render, but we shouldn't abort it as long as this render can be cancelled
   //   - doNotReRenderIfSamePage isn't like `throw abort()`: it *doesn't* cancel the render (it just says that the page shouldn't be rendered by Vike, but the page *is* shown and isn't cancelled)
-  let pageContextFromRoute: ReturnType<typeof route> | undefined
-  let errRouting: unknown
-  try {
-    pageContextFromRoute = route(pageContext)
-  } catch (err) {
-    // throw abort()
-    // - https://vike.dev/onBeforeRoute#throw-abort
-    if (isAbortError(err) && err._pageContextAbort._navAbort) {
-      if (!isHydration) {
-        // Undo the URL change upon back/forward navigation (the URL is changed by the browser)
-        if (isHistoryNavigation) undoHistoryNavigation(isBackwardNavigation)
-        return
-      }
-      if (
-        // Save client-side KBs
-        globalThis.__VIKE__IS_DEV
-      ) {
-        assertUsage(
-          false,
-          '`throw abort()` cannot be used during hydration — see https://vike.dev/onBeforeRoute#throw-abort',
-        )
-      }
-    }
-    errRouting = wrapFalsyError(err)
-    logError(errRouting)
-  }
+  const resRoute = routePage(pageContext, isHydration, isHistoryNavigation, isBackwardNavigation)
+  if (resRoute.skip) return
+  const { pageContextFromRoute, errRouting } = resRoute
+  if (errRouting) logError(errRouting)
 
   // Handle concurrent renders
   // - ORDER: We call it ASAP, so that older renders notice ASAP that they're outdated
@@ -786,6 +764,37 @@ async function getPageContextBegin(
   }
 
   return pageContext
+}
+
+function routePage(
+  pageContext: PageContextBegin,
+  isHydration: boolean,
+  isHistoryNavigation: boolean,
+  isBackwardNavigation: boolean | null,
+) {
+  try {
+    return { pageContextFromRoute: route(pageContext) }
+  } catch (err) {
+    // throw abort()
+    // - https://vike.dev/onBeforeRoute#throw-abort
+    if (isAbortError(err) && err._pageContextAbort._navAbort) {
+      if (!isHydration) {
+        // Undo the URL change upon back/forward navigation (the URL is changed by the browser)
+        if (isHistoryNavigation) undoHistoryNavigation(isBackwardNavigation)
+        return { skip: true as const }
+      }
+      if (
+        // Save client-side KBs
+        globalThis.__VIKE__IS_DEV
+      ) {
+        assertUsage(
+          false,
+          '`throw abort()` cannot be used during hydration — see https://vike.dev/onBeforeRoute#throw-abort',
+        )
+      }
+    }
+    return { errRouting: wrapFalsyError(err) }
+  }
 }
 
 // For Vike tests (but also potentially for Vike users)
