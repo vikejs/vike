@@ -263,15 +263,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
   )
   if (abortIfOutdated()) return
 
-  // Deploy skew
-  // - Fall back to Server Routing — https://vike.dev/deploy-sync
-  // - ORDER:
-  //   - After routing, so that `throw abort()` can cancel the navigation
-  if (globalObject.reloadFrontend && isInfiniteReloadLoopSafe(pageContextBeginCommon)) {
-    fullPageLoad(urlOriginal) // No risk of infinite reload, thanks to isInfiniteReloadLoopSafe()
-    return
-  }
-
   // doNotReRenderIfSamePage
   // - ORDER: no `await` since handleConcurrency() — otherwise the shown render may see itself as outdated before it becomes as new as this render
   const { renderShown } = globalObject
@@ -280,6 +271,16 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // The shown page stays shown: its render becomes as new as this render
     Object.assign(renderShown.renderOrder, renderOrder)
     // Skip's Vike's rendering; let the user handle the navigation
+    return
+  }
+
+  // Deploy skew
+  // - Fall back to Server Routing — https://vike.dev/deploy-sync
+  // - ORDER:
+  //   - After routing, so that `throw abort()` can cancel the navigation
+  //   - After doNotReRenderIfSamePage, because Vike doesn't render anything then (and a full page load would override the user's own handling of the navigation)
+  if (globalObject.reloadFrontend && isInfiniteReloadLoopSafe(pageContextBeginCommon)) {
+    fullPageLoad(urlOriginal) // No risk of infinite reload, thanks to isInfiniteReloadLoopSafe()
     return
   }
 
