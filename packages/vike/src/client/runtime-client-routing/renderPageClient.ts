@@ -33,6 +33,7 @@ import {
 } from './getPageContextFromHooks.js'
 import { createPageContextClient, type PageContextCreatedClient } from './createPageContextClient.js'
 import { getGlobalContextClientInternal, type GlobalContextClientInternal } from './getGlobalContextClientInternal.js'
+import { awaitOnCreateGlobalContextHooks } from '../shared/getGlobalContextClientInternalShared.js'
 import {
   addLinkPrefetchHandlers,
   addLinkPrefetchHandlers_unwatch,
@@ -135,6 +136,7 @@ type RenderArgsUnresolved = {
   pageContextsAborted?: PageContextAborted[]
   doNotReRenderIfSamePage?: boolean // Vike shouldn't re-render the page — let the user handle it, see initOnPopState.ts
   pageContextInitClient?: Record<string, unknown>
+  onNotVikeUrl?: () => void
 }
 async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
   catchInfiniteLoop('renderPageClient()')
@@ -152,6 +154,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
     pageContextInitClient,
     pageContextsAborted,
     renderOrder,
+    onNotVikeUrl,
   } = renderArgsResolved
   if (
     // Save client-side KBs
@@ -171,14 +174,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
     }
   }
 
-  // ASYNC: it's truly async
-  // - It waits until the client-side +onCreateGlobalContext() hooks are done (they can be async, also in production)
-  // - Only once at page start (then it isn't really async anymore)
-  // - It should stay async:
-  //   - The user's authentication state (e.g. awaiting Firebase's onAuthStateChanged())
-  //   - An SDK initialized before the first render (e.g. vike-react-sentry initializes Sentry, so that errors thrown by the first render are reported)
-  //   - Feature flags or translations fetched before the first render
-  const globalContext = await getGlobalContextClientInternal()
+  const globalContext = getGlobalContextClientInternal()
 
   const abortController = new AbortController()
   const pageContextBeginCommon = {
@@ -207,6 +203,18 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
   if (resRoute.skip) return
   const { pageContextFromRoute, errRouting } = resRoute
   if (errRouting) logError(errRouting)
+
+  // Link click => skip URLs that don't match a Vike route
+  // - Also Vike pages that aren't client-side routable, e.g. HTML-only
+  if (
+    onNotVikeUrl &&
+    // `pageContextFromRoute` isn't defined if routing threw (e.g. `throw redirect()` or a bug in a Route Function) => Vike handles the error (and intercepts the link)
+    pageContextFromRoute &&
+    (!pageContextFromRoute.pageId || !isClientSideRoutable(pageContextFromRoute.pageId, pageContext))
+  ) {
+    onNotVikeUrl()
+    return
+  }
 
   // Handle concurrent renders
   // - ORDER: We call it ASAP, so that older renders notice ASAP that they're outdated
@@ -1039,6 +1047,19 @@ async function loadPageConfigsLazyClientSideAndExecHook<
     return { err }
   }
   objectAssign(pageContext, pageContextAddendum!)
+
+  // Wait until the client-side +onCreateGlobalContext hooks are done (they can be async, also in production)
+  // - Only once at page start (then it isn't really async anymore)
+  // - +onCreateGlobalContext are async:
+  //   - The user's authentication state (e.g. awaiting Firebase's onAuthStateChanged())
+  //   - An SDK initialized before the first render (e.g. vike-react-sentry initializes Sentry, so that errors thrown by the first render are reported)
+  //   - Feature flags or translations fetched before the first render
+  // - ORDER:
+  //   - As late as possible, so that the +onCreateGlobalContext hooks run in parallel with routing and loading the page's code
+  //   - Before calling the first hook that isn't a routing hook (+onCreatePageContext), so that all hooks get the whole globalContext — except routing hooks (+route and +onBeforeRoute), which get the sync part of globalContext
+  //   - onPageTransitionStart() is called earlier but only after the first render is done, i.e. after the +onCreateGlobalContext hooks are done
+  await awaitOnCreateGlobalContextHooks()
+  if (abortIfOutdated()) return { skip: true }
 
   try {
     await execHook('onCreatePageContext', pageContext, getPageContextPublicClient)

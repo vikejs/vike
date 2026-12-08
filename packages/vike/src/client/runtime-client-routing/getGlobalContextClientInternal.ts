@@ -1,16 +1,17 @@
 export { getGlobalContextClientInternal }
 export type { GlobalContextClientInternal }
 
-import { getGlobalContextClientInternalShared } from '../shared/getGlobalContextClientInternalShared.js'
+import { getGlobalContextClientInternalSharedSync } from '../shared/getGlobalContextClientInternalShared.js'
 import { loadPageRoutes } from '../../shared-server-client/route/loadPageRoutes.js'
 import type { GlobalContextBase } from '../../shared-server-client/createGlobalContextShared.js'
 import { objectAssign } from '../../utils/objectAssign.js'
 import '../assertEnvClient.js'
 
-type GlobalContextClientInternal = Awaited<ReturnType<typeof getGlobalContextClientInternal>>
+type GlobalContextClientInternal = ReturnType<typeof getGlobalContextClientInternal>
 
-async function getGlobalContextClientInternal() {
-  const globalContext = await getGlobalContextClientInternalShared()
+// Sync: the +onCreateGlobalContext() hooks may still be running, see awaitOnCreateGlobalContextHooks()
+function getGlobalContextClientInternal() {
+  const globalContext = getGlobalContextClientInternalSharedSync()
   objectAssign(globalContext, addGlobalContext(globalContext))
   return globalContext
 }
