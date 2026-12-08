@@ -115,7 +115,6 @@ type PageContextRendered = PageContextConfig &
   PageContextPublicClient & {
     _renderOrder: RenderOrder
     _isRendered: true
-    // The public type is `{ pageId: string } | null` but it's a whole pageContext
     previousPageContext: { previousPageContext: unknown } | null
   }
 type PageContextRouted = { pageId: string; routeParams: Record<string, string> }
