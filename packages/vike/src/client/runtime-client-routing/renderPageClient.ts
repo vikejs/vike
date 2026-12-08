@@ -116,7 +116,7 @@ type PageContextRendered = PageContextConfig &
     _renderOrder: RenderOrder
     _isRendered: true
     previousPageContext: null | {
-      // `pageContext.previousPageContext.previousPageContext`
+      // pageContext.previousPageContext.previousPageContext
       previousPageContext: unknown
     }
   }
