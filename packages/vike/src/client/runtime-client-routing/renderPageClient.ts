@@ -136,7 +136,7 @@ type RenderArgs = {
   pageContextsAborted?: PageContextAborted[]
   doNotReRenderIfSamePage?: boolean // Vike shouldn't re-render the page — let the user handle it, see initOnPopState.ts
   pageContextInitClient?: Record<string, unknown>
-  skipLinkInterception?: () => void // Upon link click: let the browser handle the click, see initOnLinkClick.ts
+  onNotClientSideRoutable?: () => void // Upon link click: the browser handles the click, see initOnLinkClick.ts
 }
 async function renderPageClient(renderArgs: RenderArgs) {
   catchInfiniteLoop('renderPageClient()')
@@ -152,7 +152,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isTriggeredByUserAction,
     pageContextInitClient,
     pageContextsAborted = [],
-    skipLinkInterception,
+    onNotClientSideRoutable,
   } = renderArgs
   const renderOrder = renderArgs.renderOrder ?? createRenderOrder(isHydration)
   let { scrollTarget } = renderArgs
@@ -242,12 +242,12 @@ async function renderPageClient(renderArgs: RenderArgs) {
   //   - Before the first `await`, because the link click handler calls `ev.preventDefault()` synchronously
   //   - Before handleConcurrency(), because Vike leaves the click to the browser: a pending navigation isn't superseded (if the browser keeps the page, e.g. upon a file download, the pending navigation finishes normally)
   if (
-    skipLinkInterception &&
+    onNotClientSideRoutable &&
     // `undefined` if routing threw (e.g. `throw redirect()` or a bug in a Route Function) => Vike handles the error, thus the click is intercepted
     pageContextFromRoute &&
     (!pageContextFromRoute.pageId || !isClientSideRoutable(pageContextFromRoute.pageId, pageContext))
   ) {
-    skipLinkInterception()
+    onNotClientSideRoutable()
     return
   }
 

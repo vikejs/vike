@@ -24,7 +24,7 @@ function isLinkSkipped(linkTag: HTMLElement): boolean {
   )
 }
 
-// TO-DO/next-major-release: remove this — links to URLs that aren't rendered on the client-side aren't intercepted anymore (see `skipLinkInterception` in renderPageClient.ts)
+// TO-DO/next-major-release: remove this — links to URLs that aren't rendered on the client-side aren't intercepted anymore (see `onNotClientSideRoutable` in renderPageClient.ts)
 function isVikeLink(linkTag: HTMLElement) {
   const disableAutomaticLinkInterception = isDisableAutomaticLinkInterception()
   if (!disableAutomaticLinkInterception) {
