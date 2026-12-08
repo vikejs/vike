@@ -89,7 +89,7 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     expect(previousUrls['data /page/2']).toBe('/hydration/1')
   })
 
-  test('back to a history.pushState() entry of the same page while the first page is hydrating', async () => {
+  test('back from a history.pushState() entry of the same page while the first page is hydrating', async () => {
     await load('/')
     await page.evaluate(() => sessionStorage.setItem('hold', 'data /page/1'))
     await page.goto(getServerUrl() + '/page/1')
@@ -111,7 +111,7 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     )
   })
 
-  test('back to a history.pushState() entry of the first page after its hydration was aborted', async () => {
+  test('back from a history.pushState() entry of the first page after its hydration was aborted', async () => {
     await load('/')
     await page.evaluate(() => sessionStorage.setItem('hold', 'data /page/1'))
     await page.goto(getServerUrl() + '/page/1')
@@ -173,7 +173,7 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await expectEvent('data /page/2 aborted')
   })
 
-  test('back to a history.pushState() entry of the shown page while a navigation is pending', async () => {
+  test('back from a history.pushState() entry of the shown page while a navigation is pending', async () => {
     await load('/page/1')
     await page.evaluate(() => window.history.pushState(null, '', '/page/1?tab=2'))
     await hold('data /page/2')
@@ -186,7 +186,7 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await page.waitForFunction(() => (window as any).getPageContextClient().urlPathname === '/page/1')
   })
 
-  test('back to a history.pushState() entry of the shown page while its error page is pending', async () => {
+  test('back from a history.pushState() entry of the shown page while its error page is pending', async () => {
     await load('/')
     await hold('onRenderClient /page/1')
     await click('/page/1')
