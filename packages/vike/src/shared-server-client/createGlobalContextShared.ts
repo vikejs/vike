@@ -60,7 +60,6 @@ async function createGlobalContextShared<GlobalContextAdded extends {}, GlobalCo
     objectAssign(globalContext, addGlobalContext(globalContext))
 
     {
-      // No `await` without addGlobalContextAsync() (i.e. on the client-side): the +onCreateGlobalContext() hooks are then called synchronously, so that what they set synchronously is already available to routing hooks (the client-side doesn't await the +onCreateGlobalContext() hooks before routing)
       const globalContextAddedAsync = addGlobalContextAsync && (await addGlobalContextAsync(globalContext))
       objectAssign(globalContext, globalContextAddedAsync)
     }
