@@ -295,7 +295,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // - getPageContextBegin() already set pageContext.previousPageContext for routing hooks, but the first page might have been rendered meanwhile
   const previousPageContext = setPreviousPageContext(pageContext)
   /* Not true if the hydration was aborted (i.e. +hydrationCanBeAborted or it fails)
-  assert(previousPageContext || isHydration)
+  if (!isHydration) assert(previousPageContext)
   */
 
   return await renderPageNominal()
