@@ -89,7 +89,7 @@ const globalObject = getGlobalObject<{
   // The pageContext of the currently shown page
   // - Before the very first +onRenderClient call: it's the pageContext of the hydration render (the HTML rendered on the server is already shown to the user)
   // - Then: it's the pageContext of the last render that called +onRenderClient
-  // - Once rendered, it's the previous page of the next render — https://vike.dev/pageContext#previousPageContext
+  // - It sets pageContext.previousPageContext of the next page — https://vike.dev/pageContext#previousPageContext
   pageContextShown?: PageContextRendered | (PageContextBegin & { pageId: string; _isRendered: false })
   // The pageContext of the last/current render
   // - Set early: as soon as the render is routed, always (unlike `pageContextShown`)
