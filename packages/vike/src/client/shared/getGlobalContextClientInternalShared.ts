@@ -67,7 +67,6 @@ async function getGlobalContextClientInternalShared() {
     },
   )
   globalObject.globalContextPromise = globalContextPromise
-  // getGlobalContext() can now await globalContextPromise (and thus also rejects if creating globalContext fails)
   globalObject.globalContextInitialPromiseResolve()
   const globalContext = await globalContextPromise
   assert(globalObject.globalContext === globalContext)
@@ -86,7 +85,12 @@ function getGlobalContextClientInternalSharedSync() {
 
 // Wait until all client-side +onCreateGlobalContext() hooks are done (they can be async)
 async function awaitOnCreateGlobalContextHooks() {
-  await getGlobalContextClientInternalShared()
+  try {
+    await getGlobalContextClientInternalShared()
+  } catch {
+    // Already logged by the `await getGlobalContextClientInternalShared()` of setVirtualFileExportsGlobalEntry()
+    // - The caller (renderPageClient() or hydrate() of Server Routing) continues with globalContext as is
+  }
 }
 
 // Return type `never` because it's the type of the server-side getGlobalContext() that is publicly exposed
@@ -111,7 +115,12 @@ async function setVirtualFileExportsGlobalEntry(virtualFileExportsGlobalEntry: u
     delete globalObject.globalContextPromise
     globalObject.virtualFileExportsGlobalEntry = virtualFileExportsGlobalEntry
     // Eagerly call +onCreateGlobalContext() hooks
-    // - We swallow the error: it's handled by whoever awaits globalContext (e.g. renderPageClient() renders the error page)
-    await getGlobalContextClientInternalShared().catch(() => {})
+    try {
+      await getGlobalContextClientInternalShared()
+    } catch (err) {
+      // createGlobalContextShared() rejected, e.g. because a +onCreateGlobalContext() hook threw an error
+      // - We log the error here, once: awaitOnCreateGlobalContextHooks() swallows it
+      console.error(err)
+    }
   }
 }

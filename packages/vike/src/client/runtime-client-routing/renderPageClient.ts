@@ -1007,19 +1007,7 @@ async function loadPageConfigsLazyClientSideAndExecHook<
   //   - As late as possible, so that the +onCreateGlobalContext hooks run in parallel with routing and loading the page's code
   //   - Before calling the first hook that isn't a routing hook (+onCreatePageContext), so that all hooks get the whole globalContext — except routing hooks (+route and +onBeforeRoute), which get the sync part of globalContext
   //   - onPageTransitionStart() is called earlier but only after the first render is done, i.e. after the +onCreateGlobalContext hooks are done
-  try {
-    await awaitOnCreateGlobalContextHooks()
-  } catch (err_) {
-    // Creating globalContext failed (e.g. a +onCreateGlobalContext hook threw an error)
-    if (abortIfOutdated()) return { skip: true }
-    // Navigation => full page load, which creates globalContext anew
-    if (isInfiniteReloadLoopSafe(pageContext)) {
-      fullPageLoad(pageContext.urlOriginal) // No risk of infinite reload, thanks to isInfiniteReloadLoopSafe()
-      return { skip: true }
-    }
-    // Hydration => render the error page, which uses globalContext as is
-    if (!pageContext.isErrorPage) return { err: err_ }
-  }
+  await awaitOnCreateGlobalContextHooks()
   if (abortIfOutdated()) return { skip: true }
 
   try {
