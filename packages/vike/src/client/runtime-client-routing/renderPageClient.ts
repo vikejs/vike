@@ -121,7 +121,6 @@ type PageContextRendered = PageContextConfig &
     }
   }
 type PageContextRouted = { pageId: string; routeParams: Record<string, string> }
-type PageContextPreviousPublic = ReturnType<typeof getPageContextPublicClient<PageContextRendered>>
 
 type PageContextBegin = ReturnType<typeof getPageContextBegin>
 
@@ -305,7 +304,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (abortIfOutdated()) return
   }
 
-  const previousPageContext = setPreviousPageContext(pageContext) // setPreviousPageContext() was already called by getPageContextBegin() but the first page might have been rendered meanwhile
+  const previousPageContext = getPreviousPageContext() // getPageContextBegin() already called getPreviousPageContext() but the first page might have been rendered meanwhile
+  pageContext.previousPageContext = previousPageContext ? getPageContextPublicClient(previousPageContext) : null
   /* Not true if the hydration was aborted (i.e. +hydrationCanBeAborted or it fails)
   if (!isHydration) assert(previousPageContext)
   */
@@ -787,6 +787,7 @@ function getPageContextBegin(
   isHydration: boolean,
   isErrorPage: boolean,
 ) {
+  const previousPageContext = getPreviousPageContext()
   const pageContext = createPageContextClient(urlOriginal, globalContext)
   objectAssign(pageContext, {
     isBackwardNavigation,
@@ -795,12 +796,9 @@ function getPageContextBegin(
     _isTriggeredByUserAction,
     isHydration,
     isErrorPage,
-    previousPageContext: null as PageContextPreviousPublic | null,
+    previousPageContext: previousPageContext ? getPageContextPublicClient(previousPageContext) : null,
     pageContextsAborted,
     abortSignal,
-  })
-  setPreviousPageContext(pageContext)
-  objectAssign(pageContext, {
     ...pageContextInitClient,
     _renderOrder,
   })
@@ -825,12 +823,10 @@ function getPageContextBegin(
   return pageContext
 }
 
-function setPreviousPageContext(pageContext: { previousPageContext: PageContextPreviousPublic | null }) {
+// https://vike.dev/pageContext#previousPageContext
+function getPreviousPageContext(): PageContextRendered | null {
   const { pageContextShown } = globalObject
-  const previousPageContext = pageContextShown?._isRendered ? pageContextShown : null
-  // https://vike.dev/pageContext#previousPageContext
-  pageContext.previousPageContext = previousPageContext ? getPageContextPublicClient(previousPageContext) : null
-  return previousPageContext
+  return pageContextShown?._isRendered ? pageContextShown : null
 }
 
 // For Vike tests (but also potentially for Vike users)
