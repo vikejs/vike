@@ -156,7 +156,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgs) {
   const { isHydration, isBackwardNavigation, isHistoryNavigation } = renderArgs
 
   // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
-  const pageContext = await getPageContextBegin(renderArgs, isHydration, false)
+  const pageContext = await getPageContextBegin(renderArgs, false)
 
   // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
   // - ORDER: we do it before routing, to provide a maximum of information to Route Functions and +onBeforeRoute
@@ -411,7 +411,7 @@ async function onErrorHandler(
   if (!args.isLogged) logError(err, renderArgs.abortController.signal)
 
   // pageContext
-  const pageContext = await getPageContextBegin(renderArgs, false, true)
+  const pageContext = await getPageContextBegin(renderArgs, true)
   // Same rendering as the page's pageContext
   objectAssign(pageContext, {
     _abortIfOutdated: pageContextPage._abortIfOutdated,
@@ -781,13 +781,14 @@ function logError(err: unknown, abortSignal: AbortSignal) {
   }
 }
 
-async function getPageContextBegin(renderArgs: RenderArgsResolved, isHydration: boolean, isErrorPage: boolean) {
+async function getPageContextBegin(renderArgs: RenderArgsResolved, isErrorPage: boolean) {
   const {
     urlOriginal,
     isBackwardNavigation,
     isHistoryNavigation,
     isClientSideNavigation,
     isTriggeredByUserAction,
+    isHydration,
     pageContextInitClient,
     pageContextsAborted,
     renderOrder,
@@ -802,7 +803,8 @@ async function getPageContextBegin(renderArgs: RenderArgsResolved, isHydration: 
     isHistoryNavigation,
     isClientSideNavigation,
     _isTriggeredByUserAction: isTriggeredByUserAction,
-    isHydration,
+    // The error page doesn't hydrate: it replaces the page that failed to render
+    isHydration: isHydration && !isErrorPage,
     isErrorPage,
     previousPageContext,
     pageContextsAborted,
