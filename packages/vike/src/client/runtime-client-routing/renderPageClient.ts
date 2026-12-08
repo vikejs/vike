@@ -96,18 +96,18 @@ const globalObject = getGlobalObject<{
   currentPageContext?: Record<string, unknown>
   hydrationAwaitPromise: Promise<void>
   hydrationAwaitPromiseResolve: () => void
-  renderShownAwaitPromise: Promise<void>
-  renderShownAwaitPromiseResolve: () => void
+  hydrationStartPromise: Promise<void>
+  hydrationStartPromiseResolve: () => void
 }>(
   'renderPageClient.ts',
   (() => {
     const { promise: hydrationAwaitPromise, resolve: hydrationAwaitPromiseResolve } = genPromise()
-    const { promise: renderShownAwaitPromise, resolve: renderShownAwaitPromiseResolve } = genPromise()
+    const { promise: hydrationStartPromise, resolve: hydrationStartPromiseResolve } = genPromise()
     return {
       hydrationAwaitPromise,
       hydrationAwaitPromiseResolve,
-      renderShownAwaitPromise,
-      renderShownAwaitPromiseResolve,
+      hydrationStartPromise,
+      hydrationStartPromiseResolve,
       renderOrderIncCounter: new Map(),
     }
   })(),
@@ -194,7 +194,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   }
 
   // Wait until the hydration render sets `globalObject.renderShown`
-  if (!isHydration && !globalObject.renderShown) await globalObject.renderShownAwaitPromise
+  if (!isHydration && !globalObject.renderShown) await globalObject.hydrationStartPromise
 
   // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
   const pageContext = await getPageContextBegin(pageContextBeginCommon, isHydration, false)
@@ -210,7 +210,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     populatePageContextPrefetchCache(pageContext, { pageContextFromHooksServer: pageContextSerialized })
     // The hydration render is the only render that is considered shown before its +onRenderClient is called
     globalObject.renderShown = { pageId: pageContext.pageId, renderOrder }
-    globalObject.renderShownAwaitPromiseResolve()
+    globalObject.hydrationStartPromiseResolve()
   }
 
   // pageContext.previousPageContext
