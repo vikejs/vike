@@ -259,6 +259,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
 
   // pageContext.previousPageContext
   // - ORDER: after awaiting hydration (otherwise the previousPageContext pointing to the hydration render is `undefined` if hydration didn't start yet)
+  // - TO-DO/eventually: set previousPageContext earlier: as soon as renderPageClient() is called
   const { previousPageContext } = globalObject
   pageContext.previousPageContext = previousPageContext ? getPageContextPublicClient(previousPageContext) : null
 
