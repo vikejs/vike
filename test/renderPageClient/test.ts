@@ -151,6 +151,30 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await page.waitForFunction(() => (window as any).getPageContextClient().urlPathname === '/page/1')
   })
 
+  test('back to a history.pushState() entry of the shown page while its error page is pending', async () => {
+    await load('/')
+    await hold('onRenderClient /page/1')
+    await click('/page/1')
+    await reached('onRenderClient /page/1')
+    await page.evaluate(() => window.history.pushState(null, '', '/page/1?tab=2'))
+    // +onRenderClient of /page/1 fails: the same render then renders the error page, which we hold at its +onCreatePageContext
+    await hold('onCreatePageContext /page/1')
+    await fail('onRenderClient /page/1')
+    await page.waitForFunction(
+      () => (window as any).test.events.filter((event: string) => event === 'onCreatePageContext /page/1').length === 2,
+    )
+    // Vike skips the navigation (the app handles it), and the error page keeps rendering
+    await page.evaluate(() => window.history.back())
+    await page.waitForFunction(
+      () => (window as any).test.events.filter((event: string) => event === 'onBeforeRoute /page/1').length === 2,
+    )
+    await release('onCreatePageContext /page/1')
+    await page.waitForFunction(() => (window as any)._vike?.fullyRenderedUrl === '/page/1')
+    // getPageContextClient() returns the error page, not the page whose +onRenderClient failed
+    expect(await page.evaluate(() => (window as any).getPageContextClient().isErrorPage)).toBe(true)
+    expectLog('Error thrown by onRenderClient /page/1', { filter: (log) => log.logSource === 'Browser Error' })
+  })
+
   test('error thrown by a superseded navigation', async () => {
     await load('/')
     await hold('data /page/1')

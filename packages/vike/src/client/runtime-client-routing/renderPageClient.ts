@@ -657,6 +657,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
       if (previousPageContextBefore) previousPageContextBefore.previousPageContext = null
     }
     globalObject.shownPage = { pageContext, isRendered: true }
+    // Already set, unless doNotReRenderIfSamePage reset it to the shown page while this render's error page was pending (the error page shares the render of the failed page)
+    globalObject.currentPageContext = pageContext
     // There should never be concurrent onRenderClient() calls
     assert(globalObject.onRenderClientPreviousPromise === undefined)
     setOnRenderClientCalled()
