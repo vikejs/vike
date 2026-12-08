@@ -39,7 +39,6 @@ async function hydrate() {
   )
   objectAssign(pageContext, pageContextAddendum)
 
-  // The async part of globalContext, see the comment above the awaitOnCreateGlobalContextHooks() call in renderPageClient.ts
   await awaitOnCreateGlobalContextHooks()
 
   await execHook('onCreatePageContext', pageContext, getPageContextPublicClient)
