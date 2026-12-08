@@ -32,6 +32,7 @@ import {
   processPageContextFromServer,
 } from './getPageContextFromHooks.js'
 import { createPageContextClient, type PageContextCreatedClient } from './createPageContextClient.js'
+import { getGlobalContextClientInternal, type GlobalContextClientInternal } from './getGlobalContextClientInternal.js'
 import {
   addLinkPrefetchHandlers,
   addLinkPrefetchHandlers_unwatch,
@@ -109,7 +110,7 @@ type PreviousPageContext = { pageId: string } & PageContextConfig &
   PageContextPublicClient & { _renderOrder: RenderOrder }
 type PageContextRouted = { pageId: string; routeParams: Record<string, string> }
 
-type PageContextBegin = Awaited<ReturnType<typeof getPageContextBegin>>
+type PageContextBegin = ReturnType<typeof getPageContextBegin>
 
 /** For handling concurrent renders. (Which render is the newest one superseding the others.) */
 type RenderOrder = {
@@ -171,6 +172,15 @@ async function renderPageClient(renderArgs: RenderArgs) {
     }
   }
 
+  // ASYNC: it's truly async
+  // - It waits until the client-side +onCreateGlobalContext() hooks are done (they can be async, also in production)
+  // - Only once at page start (then it isn't really async anymore)
+  // - It should stay async:
+  //   - The user's authentication state (e.g. awaiting Firebase's onAuthStateChanged())
+  //   - An SDK initialized before the first render (e.g. vike-react-sentry initializes Sentry, so that errors thrown by the first render are reported)
+  //   - Feature flags or translations fetched before the first render
+  const globalContext = await getGlobalContextClientInternal()
+
   const abortController = new AbortController()
   const pageContextBeginCommon = {
     urlOriginal,
@@ -185,8 +195,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     abortSignal: abortController.signal,
   }
 
-  // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
-  const pageContext = await getPageContextBegin(pageContextBeginCommon, isHydration, false)
+  const pageContext = getPageContextBegin(pageContextBeginCommon, globalContext, isHydration, false)
 
   // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
   // - ORDER: we do it before routing, to provide a maximum of information to Route Functions and +onBeforeRoute
@@ -445,7 +454,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     if (!args.isLogged) logError(err)
 
     // pageContext
-    const pageContext = await getPageContextBegin(pageContextBeginCommon, false, true)
+    const pageContext = getPageContextBegin(pageContextBeginCommon, globalContext, false, true)
     if (abortIfOutdated()) return
     objectAssign(pageContext, {
       errorWhileRendering: err,
@@ -726,7 +735,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   }
 }
 
-async function getPageContextBegin(
+function getPageContextBegin(
   {
     urlOriginal,
     isBackwardNavigation,
@@ -748,13 +757,14 @@ async function getPageContextBegin(
     pageContextInitClient: Record<string, unknown> | undefined
     abortSignal: AbortSignal
   },
+  globalContext: GlobalContextClientInternal,
   isHydration: boolean,
   isErrorPage: boolean,
 ) {
   const previousPageContext = globalObject.previousPageContext
     ? getPageContextPublicClient(globalObject.previousPageContext)
     : null
-  const pageContext = await createPageContextClient(urlOriginal)
+  const pageContext = createPageContextClient(urlOriginal, globalContext)
   objectAssign(pageContext, {
     isBackwardNavigation,
     isHistoryNavigation,
