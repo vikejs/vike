@@ -84,7 +84,6 @@ const globalObject = getGlobalObject<{
   renderOrderIncCounter: Map<number, number> // The last `renderOrder.inc` per `renderOrder.userActionTimestamp`
   onRenderClientPreviousPromise?: Promise<unknown>
   abortController?: AbortController
-  isHydrationRenderCalled?: true
   isTransitioning?: true
   // The currently shown page:
   // - Before any +onRenderClient call: the HTML rendered on the server (the hydration render)
@@ -176,11 +175,6 @@ async function renderPageClient(renderArgs: RenderArgs) {
       assert(isHydration === !isClientSideNavigation) // Might change in the future
       assert(isHydration === !isTriggeredByUserAction) // Might change in the future
     }
-    // Ensure `isHydration: true` is set only once
-    if (isHydration) {
-      assert(!globalObject.isHydrationRenderCalled)
-      globalObject.isHydrationRenderCalled = true
-    }
   }
 
   const globalContext = getGlobalContextClientInternal()
@@ -211,6 +205,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     populatePageContextPrefetchCache(pageContext, { pageContextFromHooksServer: pageContextSerialized })
     // The hydration render is the only render that is considered shown before its +onRenderClient is called
     // - ORDER: no `await` before this — initClientRouter() calls renderPageClient() synchronously, thus `globalObject.shownPage` is set before any navigation starts
+    assert(!globalObject.shownPage) // `isHydration: true` is set only once
     globalObject.shownPage = { pageContext, isRendered: false }
   }
 
