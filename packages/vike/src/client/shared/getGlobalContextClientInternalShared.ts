@@ -67,9 +67,9 @@ async function getGlobalContextClientInternalShared() {
     },
   )
   globalObject.globalContextPromise = globalContextPromise
+  globalObject.globalContextInitialPromiseResolve()
   const globalContext = await globalContextPromise
   assert(globalObject.globalContext === globalContext)
-  globalObject.globalContextInitialPromiseResolve()
 
   // Return
   return globalContext
@@ -85,7 +85,12 @@ function getGlobalContextClientInternalSharedSync() {
 
 // Wait until all client-side +onCreateGlobalContext() hooks are done (they can be async)
 async function awaitOnCreateGlobalContextHooks() {
-  await getGlobalContextClientInternalShared()
+  try {
+    await getGlobalContextClientInternalShared()
+  } catch {
+    // - Already logged at setVirtualFileExportsGlobalEntry
+    // - The caller (e.g. `renderPageClient()`) continues with globalContext as is (without async globalContext properties)
+  }
 }
 
 // Return type `never` because it's the type of the server-side getGlobalContext() that is publicly exposed
@@ -110,6 +115,12 @@ async function setVirtualFileExportsGlobalEntry(virtualFileExportsGlobalEntry: u
     delete globalObject.globalContextPromise
     globalObject.virtualFileExportsGlobalEntry = virtualFileExportsGlobalEntry
     // Eagerly call +onCreateGlobalContext() hooks
-    await getGlobalContextClientInternalShared()
+    try {
+      await getGlobalContextClientInternalShared()
+    } catch (err) {
+      // +onCreateGlobalContext threw an error
+      // - We log the error here, once: awaitOnCreateGlobalContextHooks() swallows it
+      console.error(err)
+    }
   }
 }
