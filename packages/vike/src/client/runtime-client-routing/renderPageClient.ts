@@ -139,6 +139,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
   catchInfiniteLoop('renderPageClient()')
 
   const renderArgsResolved = resolveRenderArgs(renderArgsUnresolved)
+  const renderContext: RenderContext = { renderArgsUnresolved, renderArgsResolved }
   const {
     urlOriginal,
     isBackwardNavigation,
@@ -178,8 +179,6 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
     isClientSideNavigation,
     _isTriggeredByUserAction: isTriggeredByUserAction,
     _renderOrder: renderOrder,
-    _renderArgsUnresolved: renderArgsUnresolved,
-    _renderArgsResolved: renderArgsResolved,
     pageContextInitClient,
     // https://vike.dev/pageContext#abortSignal
     abortSignal: abortController.signal,
@@ -195,7 +194,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
   //   - More precisely: we must do the routing before calling handleConcurrency() which updates globalObject.renderOrderCurrent
   //     - Otherwise, updating globalObject.renderOrderCurrent means aborting the previous render, but we shouldn't abort it as long as this render can be cancelled
   //   - doNotReRenderIfSamePage isn't like `throw abort()`: it *doesn't* cancel the render (it just says that the page shouldn't be rendered by Vike, but the page *is* shown and isn't cancelled)
-  const resRoute = routePage(pageContext)
+  const resRoute = routePage(pageContext, renderContext)
   if (resRoute.skip) return
   const { pageContextFromRoute, errRouting } = resRoute
   if (errRouting) logError(errRouting)
@@ -353,7 +352,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
       updateType(pageContext, pageContextAugmented)
 
       // Render page view
-      return await renderPageView(pageContext, concurrency, previousPageContext, onError)
+      return await renderPageView(pageContext, renderContext, concurrency, previousPageContext, onError)
     } else {
       // Fetch pageContext from server-side hooks
       let pageContextFromHooksServer: PageContextFromHooksServer
@@ -387,7 +386,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
       if (concurrency.abortIfOutdated()) return
       updateType(pageContext, pageContextFromHooksClient)
 
-      return await renderPageView(pageContext, concurrency, previousPageContext, onError)
+      return await renderPageView(pageContext, renderContext, concurrency, previousPageContext, onError)
     }
   }
 
@@ -509,7 +508,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
     if (concurrency.abortIfOutdated()) return
     updateType(pageContext, pageContextFromHooksClient)
 
-    await renderPageView(pageContext, concurrency, previousPageContext, onError)
+    await renderPageView(pageContext, renderContext, concurrency, previousPageContext, onError)
   }
 
   async function handleAbort(
@@ -535,7 +534,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
     // throw render('/some-url')
     if (pageContextAbort._urlRewrite) {
       await renderPageClient({
-        ...pageContext._renderArgsUnresolved,
+        ...renderContext.renderArgsUnresolved,
         renderOrder,
         isHydration: false,
         scrollTarget: undefined,
@@ -553,7 +552,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
         return { skip: true }
       } else {
         await renderPageClient({
-          ...pageContext._renderArgsUnresolved,
+          ...renderContext.renderArgsUnresolved,
           renderOrder,
           isHydration: false,
           scrollTarget: undefined,
@@ -571,6 +570,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
 }
 
 type RenderArgsResolved = ReturnType<typeof resolveRenderArgs>
+type RenderContext = { renderArgsUnresolved: RenderArgsUnresolved; renderArgsResolved: RenderArgsResolved }
 function resolveRenderArgs(renderArgsUnresolved: RenderArgsUnresolved) {
   const {
     urlOriginal = getCurrentUrl(),
@@ -606,8 +606,6 @@ async function getPageContextBegin(
     isClientSideNavigation,
     _isTriggeredByUserAction,
     _renderOrder,
-    _renderArgsUnresolved,
-    _renderArgsResolved,
     pageContextInitClient,
     abortSignal,
   }: {
@@ -618,8 +616,6 @@ async function getPageContextBegin(
     isClientSideNavigation: boolean
     _isTriggeredByUserAction: boolean
     _renderOrder: RenderOrder
-    _renderArgsUnresolved: RenderArgsUnresolved
-    _renderArgsResolved: RenderArgsResolved
     pageContextInitClient: Record<string, unknown> | undefined
     abortSignal: AbortSignal
   },
@@ -643,8 +639,6 @@ async function getPageContextBegin(
     abortSignal,
     ...pageContextInitClient,
     _renderOrder,
-    _renderArgsUnresolved,
-    _renderArgsResolved,
     _isErrorPage: isErrorPage,
   })
 
@@ -680,8 +674,8 @@ async function getPageContextBegin(
   return pageContext
 }
 
-function routePage(pageContext: PageContextBegin) {
-  const { isHydration, isHistoryNavigation, isBackwardNavigation } = pageContext._renderArgsResolved
+function routePage(pageContext: PageContextBegin, renderContext: RenderContext) {
+  const { isHydration, isHistoryNavigation, isBackwardNavigation } = renderContext.renderArgsResolved
   try {
     return { pageContextFromRoute: route(pageContext) }
   } catch (err) {
@@ -713,12 +707,13 @@ async function renderPageView(
       urlPathname: string
       _hasPageContextFromServer: boolean
     } & PageContextRouted,
+  renderContext: RenderContext,
   concurrency: ConcurrencyHandler,
   previousPageContext: PreviousPageContext | undefined,
   onError: (err: unknown) => void | Promise<void>,
 ) {
-  const { isHydration, urlOriginal, overwriteLastHistoryEntry, isUrlChange } = pageContext._renderArgsResolved
-  let { scrollTarget } = pageContext._renderArgsResolved
+  const { isHydration, urlOriginal, overwriteLastHistoryEntry, isUrlChange } = renderContext.renderArgsResolved
+  let { scrollTarget } = renderContext.renderArgsResolved
 
   if (
     // We shouldn't undo a URL change made while the page loads (e.g. a hash link)
