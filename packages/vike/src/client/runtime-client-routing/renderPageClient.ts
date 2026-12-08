@@ -92,13 +92,18 @@ const globalObject = getGlobalObject<{
   currentPageContext?: Record<string, unknown>
   hydrationAwaitPromise: Promise<void>
   hydrationAwaitPromiseResolve: () => void
+  previousPageContextAwaitPromise: Promise<void>
+  previousPageContextAwaitPromiseResolve: () => void
 }>(
   'renderPageClient.ts',
   (() => {
     const { promise: hydrationAwaitPromise, resolve: hydrationAwaitPromiseResolve } = genPromise()
+    const { promise: previousPageContextAwaitPromise, resolve: previousPageContextAwaitPromiseResolve } = genPromise()
     return {
       hydrationAwaitPromise,
       hydrationAwaitPromiseResolve,
+      previousPageContextAwaitPromise,
+      previousPageContextAwaitPromiseResolve,
       renderOrderIncCounter: new Map(),
     }
   })(),
@@ -185,6 +190,9 @@ async function renderPageClient(renderArgs: RenderArgs) {
     abortSignal: abortController.signal,
   }
 
+  // Wait until the first render sets `globalObject.previousPageContext` (see below)
+  if (!isHydration && !globalObject.previousPageContext) await globalObject.previousPageContextAwaitPromise
+
   // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
   const pageContext = await getPageContextBegin(pageContextBeginCommon, isHydration, false)
 
@@ -252,9 +260,24 @@ async function renderPageClient(renderArgs: RenderArgs) {
   }
 
   // pageContext.previousPageContext
-  // - ORDER: no `await` since handleConcurrency() — the renders it outdated cannot render anymore, thus `globalObject.previousPageContext` is the page this render replaces (the first render sets it already before rendering, see below)
+  // - ORDER: no `await` since handleConcurrency() — the renders it outdated cannot render anymore, thus `globalObject.previousPageContext` is the page this render replaces
   const { previousPageContext } = globalObject
+  assert(isHydration || previousPageContext)
   pageContext.previousPageContext = previousPageContext ? getPageContextPublicClient(previousPageContext) : null
+
+  // The first page is the previous page of all next renders, already before it renders (no other page was shown before it)
+  // - Its config is loaded later (onto this same object)
+  if (isHydration) {
+    // Set pageContext properties set by onBeforeRoute()
+    // - ORDER: before setting `globalObject.previousPageContext`, because getPageContextPublicClient() resolves getters (e.g. the `pageContext.urlPathname` getter which depends on `pageContext.urlLogical`)
+    // - But we skip pageId and routeParams because routing may have been aborted by a server-side `throw render()`
+    if (pageContextFromRoute) {
+      const { pageId: _, routeParams: __, ...rest } = pageContextFromRoute
+      objectAssign(pageContext, rest)
+    }
+    globalObject.previousPageContext = pageContext as typeof pageContext & PreviousPageContext
+    globalObject.previousPageContextAwaitPromiseResolve()
+  }
 
   // doNotReRenderIfSamePage
   // - ORDER: no `await` since handleConcurrency() — otherwise the render of the shown page may see itself as outdated before it becomes as new as this render
@@ -301,15 +324,8 @@ async function renderPageClient(renderArgs: RenderArgs) {
     assert(pageContextFromRoute)
     assert(!('urlOriginal' in pageContextFromRoute)) // TO-DO/eventually: create helper assertPageContextFromHook()
     if (isHydration) {
-      // Set pageContext properties set by onBeforeRoute()
-      // - But we skip pageId and routeParams because routing may have been aborted by a server-side `throw render()`
-      const { pageId: _, routeParams: __, ...rest } = pageContextFromRoute
-      objectAssign(pageContext, rest)
+      // The pageContext properties set by onBeforeRoute() are already set, see above
       assert(hasProp(pageContext, 'routeParams', 'string{}')) // Help TS
-      // The first page is the previous page of any navigation, already before +onRenderClient (no other page was shown before it)
-      // - Its config is loaded later (onto this same object)
-      // - ORDER: after setting the pageContext properties set by onBeforeRoute(), because getPageContextPublicClient() resolves getters (e.g. the `pageContext.urlPathname` getter which depends on `pageContext.urlLogical`)
-      globalObject.previousPageContext = pageContext as typeof pageContext & PreviousPageContext
     } else {
       objectAssign(pageContext, pageContextFromRoute)
       // 404 page

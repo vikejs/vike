@@ -121,6 +121,8 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await page.evaluate(() => (window as any).releaseGlobalContext())
     // The user's click supersedes the first render
     await rendered('/page/2')
+    // The navigation waits for the first render to be routed
+    expect(await page.evaluate(() => (window as any).test.previousUrls['onBeforeRoute /page/2'])).toBe('/page/1')
   })
 
   test('back navigation while a navigation is pending', async () => {
@@ -203,6 +205,7 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await rendered('/page/2')
     // The redirect target renders with its own route, not the one the server sent for /page/1
     expect(await page.textContent('#data')).toBe('{"client":"2"}')
+    expect(await page.evaluate(() => (window as any).test.previousUrls['data /page/2'])).toBe('/page/1')
   })
 
   test('throw redirect() from onBeforeRoute() of a URL without page', async () => {
