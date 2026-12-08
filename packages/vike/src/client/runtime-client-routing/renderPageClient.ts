@@ -648,7 +648,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       changeUrl(urlOriginal, overwriteLastHistoryEntry)
     }
     {
-      const previousPageContextBefore = globalObject.shownPage?.pageContext.previousPageContext
+      const previousPageContextBefore = globalObject.shownPage!.pageContext.previousPageContext
       // Remove previousPageContext of past pages (otherwise all the past pageContext are kept in memory)
       if (previousPageContextBefore) previousPageContextBefore.previousPageContext = null
     }
@@ -1153,7 +1153,7 @@ function isPageReload(): boolean {
 if (import.meta.env.DEV && import.meta.hot)
   import.meta.hot.on('vite:afterUpdate', () => {
     const pageContext = globalObject.shownPage?.pageContext
-    if (pageContext?.pageId && isErrorPage(pageContext.pageId, pageContext._globalContext._pageConfigs)) {
+    if (pageContext && isErrorPage(pageContext.pageId, pageContext._globalContext._pageConfigs)) {
       renderPageClient({
         isClientSideNavigation: true,
         isTriggeredByUserAction: true, // The user modified a file
