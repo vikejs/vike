@@ -136,6 +136,7 @@ type RenderArgs = {
   pageContextsAborted?: PageContextAborted[]
   doNotReRenderIfSamePage?: boolean // Vike shouldn't re-render the page — let the user handle it, see initOnPopState.ts
   pageContextInitClient?: Record<string, unknown>
+  onNotVikeUrl?: () => void
 }
 async function renderPageClient(renderArgs: RenderArgs) {
   catchInfiniteLoop('renderPageClient()')
@@ -151,6 +152,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isTriggeredByUserAction,
     pageContextInitClient,
     pageContextsAborted = [],
+    onNotVikeUrl,
   } = renderArgs
   const renderOrder = renderArgs.renderOrder ?? createRenderOrder(isHydration)
   let { scrollTarget } = renderArgs
@@ -233,6 +235,18 @@ async function renderPageClient(renderArgs: RenderArgs) {
     }
     errRouting = wrapFalsyError(err)
     logError(errRouting)
+  }
+
+  // Link click => skip URLs that don't match a Vike route
+  // - Also Vike pages that aren't client-side routable, e.g. HTML-only
+  if (
+    onNotVikeUrl &&
+    // `pageContextFromRoute` isn't defined if routing threw (e.g. `throw redirect()` or a bug in a Route Function) => Vike handles the error (and intercepts the link)
+    pageContextFromRoute &&
+    (!pageContextFromRoute.pageId || !isClientSideRoutable(pageContextFromRoute.pageId, pageContext))
+  ) {
+    onNotVikeUrl()
+    return
   }
 
   // Handle concurrent renders
