@@ -166,7 +166,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgs) {
   const { isHydration, isBackwardNavigation, isHistoryNavigation } = renderArgs
 
   // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
-  const pageContext = await getPageContextBegin(renderArgs, new AbortController(), isHydration, false)
+  const pageContext = await getPageContextBegin(renderArgs, isHydration, false)
 
   // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
   // - ORDER: we do it before routing, to provide a maximum of information to Route Functions and +onBeforeRoute
@@ -210,7 +210,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgs) {
     }
     const errRouting = wrapFalsyError(err)
     // ORDER: before renderTarget() to make sure to log the error (this rendering may be superseded before it renders the error page)
-    logError(errRouting, pageContext._abortController.signal)
+    logError(errRouting, renderArgs.abortController.signal)
     target = { err: errRouting }
   }
 
@@ -250,6 +250,7 @@ function resolveRenderArgs(renderArgsUnresolved: RenderArgs) {
       globalObject.isHydrationRenderCalled = true
     }
   }
+  const abortController = new AbortController()
   return {
     urlOriginal,
     overwriteLastHistoryEntry,
@@ -264,8 +265,9 @@ function resolveRenderArgs(renderArgsUnresolved: RenderArgs) {
     scrollTarget,
     renderOrder,
     isUrlChange,
+    abortController,
     // The rendering of `throw redirect()` and `throw render()` resolves them anew (e.g. `urlOriginal` defaults to the URL at that time)
-    renderArgsUnresolved: renderArgsUnresolved,
+    renderArgsUnresolved,
   }
 }
 
@@ -281,14 +283,14 @@ async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
     renderOrder: createRenderOrderErrExternal(errExternalInfo),
   })
   // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
-  const pageContext = await getPageContextBegin(renderArgs, new AbortController(), false, false)
+  const pageContext = await getPageContextBegin(renderArgs, false, false)
 
   const { errExternal } = errExternalInfo
   if (isAbortSignalError(errExternal, errExternalInfo.pageContext?.abortSignal)) {
     return
   }
   // ORDER: before renderTarget() to make sure to log the error (a newer render may supersede this rendering, e.g. a navigation that started after the page or the action the value originates from)
-  logError(errExternal, pageContext._abortController.signal)
+  logError(errExternal, renderArgs.abortController.signal)
   // The error page is shown => in principle we should update it with whatever the last error is, but we don't because otherwise we risk an infinite loop (when the error page itself throws an error)
   const { previousPageContext } = globalObject
   if (
@@ -312,7 +314,7 @@ async function renderTarget(renderArgs: RenderArgsResolved, pageContext: PageCon
 
   // Handle concurrent renders
   // - ORDER: We call it ASAP, so that older renders notice ASAP that they're outdated
-  objectAssign(pageContext, handleConcurrency(pageContext._abortController, isHydration, renderOrder))
+  objectAssign(pageContext, handleConcurrency(renderArgs))
   if (pageContext._abortIfOutdated()) return
 
   // Deploy skew
@@ -356,7 +358,7 @@ async function renderTarget(renderArgs: RenderArgsResolved, pageContext: PageCon
   // - ORDER:
   //   - ASAP (good to save unused work like network calls => good for performance)
   //   - After the doNotReRenderIfSamePage check: the shown page stays, thus its `pageContext.abortSignal` mustn't fire
-  abortPreviousNavigation(pageContext._abortController)
+  abortPreviousNavigation(renderArgs.abortController)
 
   // Await previous +onRenderClient (to ensure no concurrent +onRenderClient calls)
   await globalObject.onRenderClientPreviousPromise
@@ -453,10 +455,10 @@ async function onErrorHandler(
   if (isHydration) pageContextPage._setHydrationCanBeAborted()
 
   // Logging
-  if (!args.isLogged) logError(err, pageContextPage._abortController.signal)
+  if (!args.isLogged) logError(err, renderArgs.abortController.signal)
 
   // pageContext
-  const pageContext = await getPageContextBegin(renderArgs, pageContextPage._abortController, false, true)
+  const pageContext = await getPageContextBegin(renderArgs, false, true)
   // Same rendering as the page's pageContext
   objectAssign(pageContext, {
     _abortIfOutdated: pageContextPage._abortIfOutdated,
@@ -811,7 +813,7 @@ async function onRenderError(
     /* When we can't render the error page, we prefer showing a blank page over letting the server-side try, because otherwise we risk running into an infinite reload loop
     fullPageLoad(urlOriginal)
     */
-    logErrorClient(err, pageContext._abortController.signal)
+    logErrorClient(err, renderArgs.abortController.signal)
   }
 }
 
@@ -826,12 +828,7 @@ function logError(err: unknown, abortSignal: AbortSignal) {
   }
 }
 
-async function getPageContextBegin(
-  renderArgs: RenderArgsResolved,
-  abortController: AbortController,
-  isHydration: boolean,
-  isErrorPage: boolean,
-) {
+async function getPageContextBegin(renderArgs: RenderArgsResolved, isHydration: boolean, isErrorPage: boolean) {
   const {
     urlOriginal,
     isBackwardNavigation,
@@ -841,6 +838,7 @@ async function getPageContextBegin(
     pageContextInitClient,
     pageContextsAborted,
     renderOrder,
+    abortController,
   } = renderArgs
   const previousPageContext = globalObject.previousPageContext
     ? getPageContextPublicClient(globalObject.previousPageContext)
@@ -859,7 +857,6 @@ async function getPageContextBegin(
     abortSignal: abortController.signal,
     ...pageContextInitClient,
     _renderOrder: renderOrder,
-    _abortController: abortController,
   })
 
   // TO-DO/next-major-release: remove
@@ -905,7 +902,11 @@ function reloadFrontendUponUserAction(err: unknown, logError: boolean) {
   )
 }
 
-function handleConcurrency(abortController: AbortController, isHydration: boolean, renderOrder: RenderOrder) {
+function handleConcurrency({
+  abortController,
+  isHydration,
+  renderOrder,
+}: { abortController: AbortController; isHydration: boolean; renderOrder: RenderOrder }) {
   const { renderOrderCurrent } = globalObject
   if (!renderOrderCurrent || isNewerRender(renderOrder, renderOrderCurrent)) {
     globalObject.renderOrderCurrent = renderOrder
