@@ -114,7 +114,11 @@ const globalObject = getGlobalObject<{
 type PageContextRendered = PageContextConfig &
   PageContextRouted &
   PageContextCreatedClient &
-  PageContextPublicClient & { _renderOrder: RenderOrder }
+  PageContextPublicClient & {
+    _renderOrder: RenderOrder
+    // The public type is `{ pageId: string } | null` but it's a whole pageContext
+    previousPageContext: { previousPageContext: unknown } | null
+  }
 type PageContextRouted = { pageId: string; routeParams: Record<string, string> }
 type PageContextPreviousPublic = ReturnType<typeof getPageContextPublicClient<PageContextRendered>>
 
@@ -649,10 +653,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
       changeUrl(urlOriginal, overwriteLastHistoryEntry)
     }
     {
-      const previousPageContextBefore = globalObject.shownPage?.pageContext.previousPageContext as
-        | { previousPageContext: unknown }
-        | null
-        | undefined
+      const previousPageContextBefore = globalObject.shownPage?.pageContext.previousPageContext
       // Remove previousPageContext of past pages (otherwise all the past pageContext are kept in memory)
       if (previousPageContextBefore) previousPageContextBefore.previousPageContext = null
     }
