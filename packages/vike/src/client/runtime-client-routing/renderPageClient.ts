@@ -193,7 +193,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     abortSignal: abortController.signal,
   }
 
-  // Wait until the first render sets `globalObject.renderShown` (see below)
+  // Wait until the hydration render sets `globalObject.renderShown`
   if (!isHydration && !globalObject.renderShown) await globalObject.renderShownAwaitPromise
 
   // NOT-REALLY-ASYNC: it's only async in development (it retrieves globalContext which is async only in dev)
