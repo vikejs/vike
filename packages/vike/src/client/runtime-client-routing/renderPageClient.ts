@@ -86,9 +86,9 @@ const globalObject = getGlobalObject<{
   abortController?: AbortController
   isFirstRenderDone?: true // Isn't necessarily hydrating (when +hydrationCanBeAborted)
   isTransitioning?: true
-  // The currently shown page:
-  // - Before any +onRenderClient call: the HTML rendered on the server (the hydration render, with `_isRendered: false`)
-  // - Then: the last render that called +onRenderClient
+  // The pageContext of the currently shown page
+  // - Before the very first +onRenderClient call: it's the pageContext of the hydration render (the HTML rendered on the server is already shown to the user)
+  // - Then: it's the pageContext of the last render that called +onRenderClient
   //   - It's the previous page of the next render — https://vike.dev/pageContext#previousPageContext
   pageContextShown?: PageContextRendered | (PageContextBegin & { pageId: string; _isRendered: false })
   // The pageContext of the last render
