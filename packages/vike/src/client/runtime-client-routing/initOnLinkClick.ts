@@ -40,19 +40,19 @@ async function onLinkClick(ev: MouseEvent) {
     if (v !== null) scrollTarget = { preserveScroll: v === 'false' ? false : true }
   }
   let isSync = true
-  let isNotClientSideRoutable = false
+  let isNotVikeUrl = false
   const renderPromise = renderPageClient({
     isClientSideNavigation: true,
     isTriggeredByUserAction: true,
     scrollTarget,
     urlOriginal: href,
-    onNotClientSideRoutable: () => {
+    onNotVikeUrl: () => {
       assert(isSync)
-      isNotClientSideRoutable = true
+      isNotVikeUrl = true
     },
   })
   isSync = false
-  if (isNotClientSideRoutable) return
+  if (isNotVikeUrl) return
   ev.preventDefault()
   await renderPromise
 }
