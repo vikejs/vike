@@ -464,11 +464,10 @@ async function renderPageClient(renderArgs: RenderArgs) {
     // pageContext
     const pageContext = await getPageContextBegin(pageContextBeginCommon, false, true)
     if (abortIfOutdated()) return
-    // The page shown when the error occurs
-    setPreviousPageContext(pageContext)
     objectAssign(pageContext, {
       errorWhileRendering: err,
     })
+    setPreviousPageContext(pageContext)
 
     // throw redirect()/render()
     let pageContextAbort: undefined | PageContextAbort
