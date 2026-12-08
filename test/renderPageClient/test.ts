@@ -85,6 +85,7 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await rendered('/page/2')
     const previousUrls = await page.evaluate(() => (window as any).test.previousUrls)
     // The first page isn't rendered yet when the navigation routes
+    await expectEvent('onBeforeRoute /page/2')
     expect(previousUrls['onBeforeRoute /page/2']).toBe(undefined)
     expect(previousUrls['data /page/2']).toBe('/hydration/1')
   })
