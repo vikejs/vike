@@ -179,6 +179,8 @@ async function renderPageClient(renderArgsUnresolved: RenderArgs) {
     isClientSideNavigation,
     _isTriggeredByUserAction: isTriggeredByUserAction,
     _renderOrder: renderOrder,
+    _renderArgsUnresolved: renderArgsUnresolved,
+    _renderArgsResolved: renderArgsResolved,
     pageContextInitClient,
     // https://vike.dev/pageContext#abortSignal
     abortSignal: abortController.signal,
@@ -194,7 +196,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgs) {
   //   - More precisely: we must do the routing before calling handleConcurrency() which updates globalObject.renderOrderCurrent
   //     - Otherwise, updating globalObject.renderOrderCurrent means aborting the previous render, but we shouldn't abort it as long as this render can be cancelled
   //   - doNotReRenderIfSamePage isn't like `throw abort()`: it *doesn't* cancel the render (it just says that the page shouldn't be rendered by Vike, but the page *is* shown and isn't cancelled)
-  const resRoute = routePage(pageContext, renderArgsResolved)
+  const resRoute = routePage(pageContext)
   if (resRoute.skip) return
   const { pageContextFromRoute, errRouting } = resRoute
   if (errRouting) logError(errRouting)
@@ -352,14 +354,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgs) {
       updateType(pageContext, pageContextAugmented)
 
       // Render page view
-      return await renderPageView(
-        pageContext,
-        renderArgsResolved,
-        concurrency,
-        previousPageContext,
-        isUrlChange,
-        onError,
-      )
+      return await renderPageView(pageContext, concurrency, previousPageContext, isUrlChange, onError)
     } else {
       // Fetch pageContext from server-side hooks
       let pageContextFromHooksServer: PageContextFromHooksServer
@@ -393,14 +388,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgs) {
       if (concurrency.abortIfOutdated()) return
       updateType(pageContext, pageContextFromHooksClient)
 
-      return await renderPageView(
-        pageContext,
-        renderArgsResolved,
-        concurrency,
-        previousPageContext,
-        isUrlChange,
-        onError,
-      )
+      return await renderPageView(pageContext, concurrency, previousPageContext, isUrlChange, onError)
     }
   }
 
@@ -522,7 +510,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgs) {
     if (concurrency.abortIfOutdated()) return
     updateType(pageContext, pageContextFromHooksClient)
 
-    await renderPageView(pageContext, renderArgsResolved, concurrency, previousPageContext, isUrlChange, onError, args)
+    await renderPageView(pageContext, concurrency, previousPageContext, isUrlChange, onError, args)
   }
 
   async function handleAbort(
@@ -548,7 +536,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgs) {
     // throw render('/some-url')
     if (pageContextAbort._urlRewrite) {
       await renderPageClient({
-        ...renderArgsUnresolved,
+        ...pageContext._renderArgsUnresolved,
         renderOrder,
         isHydration: false,
         scrollTarget: undefined,
@@ -566,7 +554,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgs) {
         return { skip: true }
       } else {
         await renderPageClient({
-          ...renderArgsUnresolved,
+          ...pageContext._renderArgsUnresolved,
           renderOrder,
           isHydration: false,
           scrollTarget: undefined,
@@ -617,6 +605,8 @@ async function getPageContextBegin(
     isClientSideNavigation,
     _isTriggeredByUserAction,
     _renderOrder,
+    _renderArgsUnresolved,
+    _renderArgsResolved,
     pageContextInitClient,
     abortSignal,
   }: {
@@ -627,6 +617,8 @@ async function getPageContextBegin(
     isClientSideNavigation: boolean
     _isTriggeredByUserAction: boolean
     _renderOrder: RenderOrder
+    _renderArgsUnresolved: RenderArgs
+    _renderArgsResolved: RenderArgsResolved
     pageContextInitClient: Record<string, unknown> | undefined
     abortSignal: AbortSignal
   },
@@ -649,6 +641,8 @@ async function getPageContextBegin(
     abortSignal,
     ...pageContextInitClient,
     _renderOrder,
+    _renderArgsUnresolved,
+    _renderArgsResolved,
   })
 
   // TO-DO/next-major-release: remove
@@ -683,10 +677,8 @@ async function getPageContextBegin(
   return pageContext
 }
 
-function routePage(
-  pageContext: PageContextBegin,
-  { isHydration, isHistoryNavigation, isBackwardNavigation }: RenderArgsResolved,
-) {
+function routePage(pageContext: PageContextBegin) {
+  const { isHydration, isHistoryNavigation, isBackwardNavigation } = pageContext._renderArgsResolved
   try {
     return { pageContextFromRoute: route(pageContext) }
   } catch (err) {
@@ -718,15 +710,14 @@ async function renderPageView(
       urlPathname: string
       _hasPageContextFromServer: boolean
     } & PageContextRouted,
-  renderArgsResolved: RenderArgsResolved,
   concurrency: ConcurrencyHandler,
   previousPageContext: PreviousPageContext | undefined,
   isUrlChange: boolean,
   onError: (err: unknown) => void | Promise<void>,
   isErrorPage?: { err?: unknown },
 ) {
-  const { isHydration, urlOriginal, overwriteLastHistoryEntry } = renderArgsResolved
-  let { scrollTarget } = renderArgsResolved
+  const { isHydration, urlOriginal, overwriteLastHistoryEntry } = pageContext._renderArgsResolved
+  let { scrollTarget } = pageContext._renderArgsResolved
 
   if (
     // We shouldn't undo a URL change made while the page loads (e.g. a hash link)
