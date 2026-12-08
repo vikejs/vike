@@ -87,7 +87,8 @@ const globalObject = getGlobalObject<{
   isTransitioning?: true
   // The page that is currently shown:
   // - Before any +onRenderClient call: the HTML rendered on the server (the hydration render)
-  // - Then: the last render that called +onRenderClient, which is the previous page of the next render — https://vike.dev/pageContext#previousPageContext
+  // - Then: the last render that called +onRenderClient
+  //   - It's the previous page of the next render — https://vike.dev/pageContext#previousPageContext
   shownPage?:
     | { pageContext: PageContextRendered; isRendered: true }
     | { pageContext: PageContextBegin & { pageId: string }; isRendered: false }
