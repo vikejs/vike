@@ -243,7 +243,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
   //   - Before handleConcurrency(), because Vike leaves the click to the browser: a pending navigation isn't superseded (if the browser keeps the page, e.g. upon a file download, the pending navigation finishes normally)
   if (
     onNotVikeUrl &&
-    // `pageContextFromRoute` isn't defined if routing threw (e.g. `throw redirect()` or a bug in a Route Function) => Vike handles the error (and interecepts the link)
+    // `pageContextFromRoute` isn't defined if routing threw (e.g. `throw redirect()` or a bug in a Route Function) => Vike handles the error (and intercepts the link)
     pageContextFromRoute &&
     (!pageContextFromRoute.pageId || !isClientSideRoutable(pageContextFromRoute.pageId, pageContext))
   ) {
