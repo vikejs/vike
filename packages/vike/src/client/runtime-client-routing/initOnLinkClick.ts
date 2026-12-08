@@ -3,6 +3,7 @@ export { initOnLinkClick }
 import { isLinkIgnored, isHrefCurrentUrl, isLinkSkipped } from './isLinkSkipped.js'
 import { renderPageClient } from './renderPageClient.js'
 import { scrollToHashOrTop, type ScrollTarget } from './setScrollPosition.js'
+import { assert } from '../../utils/assert.js'
 import '../assertEnvClient.js'
 
 function initOnLinkClick() {
@@ -32,19 +33,28 @@ async function onLinkClick(ev: MouseEvent) {
   }
 
   if (isLinkSkipped(linkTag)) return
-  ev.preventDefault()
 
   let scrollTarget: ScrollTarget
   {
     const v = linkTag.getAttribute('keep-scroll-position')
     if (v !== null) scrollTarget = { preserveScroll: v === 'false' ? false : true }
   }
-  await renderPageClient({
+  let isSync = true
+  let isLinkInterceptionSkipped = false
+  const renderPromise = renderPageClient({
     isClientSideNavigation: true,
     isTriggeredByUserAction: true,
     scrollTarget,
     urlOriginal: href,
+    skipLinkInterception: () => {
+      // Whether to call ev.preventDefault() can only be decided synchronously
+      assert(isSync)
+      isLinkInterceptionSkipped = true
+    },
   })
+  isSync = false
+  if (!isLinkInterceptionSkipped) ev.preventDefault()
+  await renderPromise
 }
 
 function isNormalLeftClick(ev: MouseEvent): boolean {

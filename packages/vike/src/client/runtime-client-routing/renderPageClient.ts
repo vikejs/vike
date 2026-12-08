@@ -136,6 +136,7 @@ type RenderArgs = {
   pageContextsAborted?: PageContextAborted[]
   doNotReRenderIfSamePage?: boolean // Vike shouldn't re-render the page — let the user handle it, see initOnPopState.ts
   pageContextInitClient?: Record<string, unknown>
+  skipLinkInterception?: () => void // Upon link click: let the browser handle the click, see initOnLinkClick.ts
 }
 async function renderPageClient(renderArgs: RenderArgs) {
   catchInfiniteLoop('renderPageClient()')
@@ -151,6 +152,7 @@ async function renderPageClient(renderArgs: RenderArgs) {
     isTriggeredByUserAction,
     pageContextInitClient,
     pageContextsAborted = [],
+    skipLinkInterception,
   } = renderArgs
   const renderOrder = renderArgs.renderOrder ?? createRenderOrder(isHydration)
   let { scrollTarget } = renderArgs
@@ -249,7 +251,23 @@ async function renderPageClient(renderArgs: RenderArgs) {
   // - ORDER:
   //   - After routing, so that `throw abort()` can cancel the navigation
   if (globalObject.reloadFrontend && isInfiniteReloadLoopSafe(pageContextBeginCommon)) {
-    fullPageLoad(urlOriginal) // No risk of infinite reload, thanks to isInfiniteReloadLoopSafe()
+    // Upon link click, the browser does the full page load
+    if (skipLinkInterception) skipLinkInterception()
+    else fullPageLoad(urlOriginal) // No risk of infinite reload, thanks to isInfiniteReloadLoopSafe()
+    return
+  }
+
+  // Link to a URL that isn't rendered on the client-side (e.g. it doesn't match any page, or it's a Server Routing page) => the browser does the full page load
+  // - ORDER:
+  //   - Before the first `await`, because the link click handler calls `ev.preventDefault()` synchronously
+  //   - After handleConcurrency(), so that older renders are aborted (the browser may keep the page, e.g. upon a file download)
+  if (
+    skipLinkInterception &&
+    pageContextFromRoute &&
+    (!pageContextFromRoute.pageId || !isClientSideRoutable(pageContextFromRoute.pageId, pageContext))
+  ) {
+    abortPreviousNavigation(abortController) // The user leaves the page, and cancels any pending navigation
+    skipLinkInterception()
     return
   }
 
