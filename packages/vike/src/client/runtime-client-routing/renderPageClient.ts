@@ -570,7 +570,7 @@ async function renderErrorPage(
 ) {
   const onError = (err: unknown) => {
     /* When we can't render the error page, we prefer showing a blank page over letting the server-side try, because otherwise we risk running into an infinite reload loop
-    fullPageLoad(urlOriginal)
+    fullPageLoad(renderArgsResolved.urlOriginal)
     */
     logErrorClient(err, abortController.signal)
   }
