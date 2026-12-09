@@ -133,7 +133,7 @@ type RenderOrder = {
   userActionTimestamp: number
   /** Tie-breaker for renders with same `userActionTimestamp` */
   inc: number
-  /** Is the hydration render (or a render from `throw redirect()`/`throw render()` during hydration) */
+  /** Is the hydration render, or a render that continues it (`throw redirect()`/`throw render()` during hydration, or handleErrorExternal() with the first page's `pageContext`) */
   isHydration: boolean
 }
 
