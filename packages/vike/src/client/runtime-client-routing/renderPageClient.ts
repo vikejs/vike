@@ -523,8 +523,8 @@ async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
 
   logError(errExternal, abortController)
 
-  // The shown page is the error page
-  // => in principle we should update it with whatever the last error is, but we don't because otherwise we risk an infinite loop (when the error page itself throws an error)
+  // Skip if the shown page is the error page
+  // - In principle, we should update it with whatever the last error is, but we don't because otherwise we risk an infinite loop (when the error page itself throws an error)
   const { pageContextShown } = globalObject
   if (
     pageContextShown?._isRendered &&
