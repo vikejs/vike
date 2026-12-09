@@ -126,7 +126,6 @@ type PageContextRouted = { pageId: string; routeParams: Record<string, string> }
 type PageContextPreviousPublic = ReturnType<typeof getPageContextPublicClient<PageContextRendered>>
 
 type PageContextBegin = ReturnType<typeof getPageContextBegin>
-type PageContextBeginCommon = Parameters<typeof getPageContextBegin>[0]
 
 /** For handling concurrent renders. (Which render is the newest one superseding the others.) */
 type RenderOrder = {
@@ -182,9 +181,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
   const globalContext = getGlobalContextClientInternal()
 
   const abortController = new AbortController()
-  const pageContextBeginCommon = getPageContextBeginCommon(renderArgsResolved, abortController)
-
-  const pageContext = getPageContextBegin(pageContextBeginCommon, globalContext, isHydration, false)
+  const pageContext = getPageContextBegin(renderArgsResolved, abortController.signal, globalContext, false)
 
   // Route
   // - We must also run it upon hydration to call the onBeforeRoute() hook, which is needed for i18n URL locale extraction.
@@ -215,7 +212,6 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
     renderArgsResolved,
     globalContext,
     abortController,
-    pageContextBeginCommon,
     pageContext,
     pageContextFromRoute,
     errRouting,
@@ -243,11 +239,9 @@ async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
   const globalContext = getGlobalContextClientInternal()
 
   const abortController = new AbortController()
-  const pageContextBeginCommon = getPageContextBeginCommon(renderArgsResolved, abortController)
+  const pageContext = getPageContextBegin(renderArgsResolved, abortController.signal, globalContext, false)
 
-  const pageContext = getPageContextBegin(pageContextBeginCommon, globalContext, false, false)
-
-  // ORDER: before renderPageOrErrorPage() to make sure to log the error (a newer render may supersede this render, e.g. a navigation that started after the page or the action the value originates from)
+  // ORDER: before renderEntry() to make sure to log the error (a newer render may supersede this render, e.g. a navigation that started after the page or the action the value originates from)
   logError(errExternal, abortController)
   // The error page is shown => in principle we should update it with whatever the last error is, but we don't because otherwise we risk an infinite loop (when the error page itself throws an error)
   const { pageContextShown } = globalObject
@@ -268,7 +262,6 @@ async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
     renderArgsResolved,
     globalContext,
     abortController,
-    pageContextBeginCommon,
     pageContext,
     undefined,
     errExternal,
@@ -280,7 +273,6 @@ async function renderEntry(
   renderArgsResolved: RenderArgsResolved,
   globalContext: GlobalContextClientInternal,
   abortController: AbortController,
-  pageContextBeginCommon: PageContextBeginCommon,
   pageContext: PageContextBegin,
   pageContextFromRoute: ReturnType<typeof route> | undefined,
   err: unknown, // A routing error, or the value handed to handleErrorExternal() — the caller already logged it
@@ -315,7 +307,7 @@ async function renderEntry(
   // - ORDER:
   //   - After routing, so that `throw abort()` can cancel the navigation
   //   - After doNotReRenderIfSamePage (a full page load would override the user's own handling of the navigation)
-  if (globalObject.reloadFrontend && isInfiniteReloadLoopSafe(pageContextBeginCommon)) {
+  if (globalObject.reloadFrontend && isInfiniteReloadLoopSafe(pageContext)) {
     fullPageLoad(urlOriginal) // No risk of infinite reload, thanks to isInfiniteReloadLoopSafe()
     return
   }
@@ -338,7 +330,6 @@ async function renderEntry(
       concurrency,
       previousPageContext,
       abortController,
-      pageContextBeginCommon,
       globalContext,
       { err },
     )
@@ -363,7 +354,6 @@ async function renderEntry(
       concurrency,
       previousPageContext,
       abortController,
-      pageContextBeginCommon,
       globalContext,
       { err, isLogged: true },
     )
@@ -528,31 +518,6 @@ function resolveRenderArgs(renderArgsUnresolved: RenderArgsUnresolved) {
   }
 }
 
-function getPageContextBeginCommon(renderArgsResolved: RenderArgsResolved, abortController: AbortController) {
-  const {
-    urlOriginal,
-    isBackwardNavigation,
-    isHistoryNavigation,
-    pageContextsAborted,
-    isClientSideNavigation,
-    isTriggeredByUserAction,
-    renderOrder,
-    pageContextInitClient,
-  } = renderArgsResolved
-  return {
-    urlOriginal,
-    isBackwardNavigation,
-    isHistoryNavigation,
-    pageContextsAborted,
-    isClientSideNavigation,
-    _isTriggeredByUserAction: isTriggeredByUserAction,
-    _renderOrder: renderOrder,
-    pageContextInitClient,
-    // https://vike.dev/pageContext#abortSignal
-    abortSignal: abortController.signal,
-  }
-}
-
 function routePage(
   pageContext: PageContextBegin,
   { isHydration, isHistoryNavigation, isBackwardNavigation }: RenderArgsResolved,
@@ -592,7 +557,6 @@ async function onErrorHandler(
   concurrency: ConcurrencyHandler,
   previousPageContext: PageContextRendered | null,
   abortController: AbortController,
-  pageContextBeginCommon: PageContextBeginCommon,
   globalContext: GlobalContextClientInternal,
   args: { err: unknown; isLogged?: true },
 ) {
@@ -607,7 +571,7 @@ async function onErrorHandler(
   if (!args.isLogged) logError(err, abortController)
 
   // pageContext
-  const pageContext = getPageContextBegin(pageContextBeginCommon, globalContext, false, true)
+  const pageContext = getPageContextBegin(renderArgsResolved, abortController.signal, globalContext, true)
   if (concurrency.abortIfOutdated()) return
   objectAssign(pageContext, {
     errorWhileRendering: err,
@@ -903,44 +867,35 @@ async function renderPageView(
 }
 
 function getPageContextBegin(
-  {
+  renderArgsResolved: RenderArgsResolved,
+  abortSignal: AbortSignal,
+  globalContext: GlobalContextClientInternal,
+  isErrorPage: boolean,
+) {
+  const {
     urlOriginal,
     isBackwardNavigation,
     isHistoryNavigation,
     pageContextsAborted,
     isClientSideNavigation,
-    _isTriggeredByUserAction,
-    _renderOrder,
+    isTriggeredByUserAction,
+    renderOrder,
     pageContextInitClient,
-    abortSignal,
-  }: {
-    urlOriginal: string
-    isBackwardNavigation: boolean | null
-    isHistoryNavigation: boolean
-    pageContextsAborted: PageContextAborted[]
-    isClientSideNavigation: boolean
-    _isTriggeredByUserAction: boolean
-    _renderOrder: RenderOrder
-    pageContextInitClient: Record<string, unknown> | undefined
-    abortSignal: AbortSignal
-  },
-  globalContext: GlobalContextClientInternal,
-  isHydration: boolean,
-  isErrorPage: boolean,
-) {
+  } = renderArgsResolved
   const pageContext = createPageContextClient(urlOriginal, globalContext)
   objectAssign(pageContext, {
     isBackwardNavigation,
     isHistoryNavigation,
     isClientSideNavigation,
-    _isTriggeredByUserAction,
-    isHydration,
+    _isTriggeredByUserAction: isTriggeredByUserAction,
+    isHydration: renderArgsResolved.isHydration && !isErrorPage,
     isErrorPage,
     previousPageContext: null as PageContextPreviousPublic | null,
     pageContextsAborted,
+    // https://vike.dev/pageContext#abortSignal
     abortSignal,
     ...pageContextInitClient,
-    _renderOrder,
+    _renderOrder: renderOrder,
   })
   setPreviousPageContext(pageContext)
 
@@ -962,7 +917,7 @@ function getPageContextBegin(
     objectAssign(pageContext, pageContextAddendumAbort)
   }
 
-  if (isHydration) {
+  if (pageContext.isHydration) {
     // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
     // - ORDER: we do it before routing, to provide a maximum of information to Route Functions and +onBeforeRoute
     const pageContextSerialized = getPageContextFromHooksServer_firstRender(abortSignal)
