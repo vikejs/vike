@@ -527,6 +527,7 @@ async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
   // - In principle, we should update it with whatever the last error is, but we don't because otherwise we risk an infinite loop (when the error page itself throws an error)
   const { pageContextShown } = globalObject
   if (
+    // The shown page is the error page
     pageContextShown?._isRendered &&
     isErrorPage(pageContextShown.pageId, pageContextShown._globalContext._pageConfigs) &&
     // `errExternal` originates from the shown error page
