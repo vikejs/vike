@@ -502,8 +502,8 @@ function routePage(
 
 async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
   catchInfiniteLoop('renderErrorExternal()')
-
   const { errExternal } = errExternalInfo
+
   if (isAbortSignalError(errExternal, errExternalInfo.pageContext?.abortSignal)) {
     return
   }
