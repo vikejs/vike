@@ -18,6 +18,7 @@ import { hasProp } from '../../../../utils/hasProp.js'
 import { objectAssign } from '../../../../utils/objectAssign.js'
 import { injectHtmlTagsToString, injectHtmlTagsToStream } from './injectAssets.js'
 import type { PageContextInjectAssets } from './injectAssets.js'
+import { assertPlaceholdersUsage } from './injectAssets/injectHtmlTags.js'
 import {
   processStream,
   isStream,
@@ -115,6 +116,8 @@ async function renderHtmlStream(
   }
 
   if (injectString) {
+    const toString = (htmlParts: HtmlPart[]) => htmlParts.filter((p) => typeof p === 'string').join('')
+    assertPlaceholdersUsage(toString(injectString.htmlPartsBegin), toString(injectString.htmlPartsEnd))
     let streamFromReactStreamingPackage: null | StreamFromReactStreamingPackage = null
     if (isStreamFromReactStreamingPackage(streamOriginal) && !streamOriginal.disabled) {
       streamFromReactStreamingPackage = streamOriginal

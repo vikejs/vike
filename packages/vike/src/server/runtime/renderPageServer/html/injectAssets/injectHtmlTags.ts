@@ -4,6 +4,7 @@ export { injectHtmlTags }
 export { injectHtmlTagsUsingStream }
 export { createHtmlHeadIfMissing }
 export { joinHtmlTags }
+export { assertPlaceholdersUsage }
 
 // Only needed for unit tests
 export { injectAtOpeningTag }
@@ -11,6 +12,7 @@ export { injectAtClosingTag }
 
 import { assert, assertUsage } from '../../../../../utils/assert.js'
 import { slice } from '../../../../../utils/slice.js'
+import pc from '@brillout/picocolors'
 import type { StreamFromReactStreamingPackage } from '../stream/react-streaming.js'
 import type { HtmlTag } from './getHtmlTags.js'
 import '../../../../assertEnvServer.js'
@@ -187,14 +189,16 @@ function getTagClosing(tag: Tag) {
 }
 
 // TO-DO/eventually: https://github.com/vikejs/vike/issues/695
+const placeholderBegin = '__VIKE_ASSETS_BEGIN__'
+const placeholderEnd = '__VIKE_ASSETS_END__'
 const placeholders: Record<Position, string[]> = {
   HTML_BEGIN: [
-    '__VIKE_ASSETS_BEGIN__',
+    placeholderBegin,
     // Former name, used by BurdaForward https://github.com/vikejs/vike/discussions/2528#discussioncomment-13637156
     '__VITE_PLUGIN_SSR__ASSETS_FIRST__',
   ],
   HTML_END: [
-    '__VIKE_ASSETS_END__',
+    placeholderEnd,
     // Former name
     '__VITE_PLUGIN__SSR_ASSETS_LAST__',
   ],
@@ -210,4 +214,16 @@ function injectAtPlaceholder(htmlFragment: string, htmlString: string, position:
     res = parts.join(htmlFragment)
   }
   return res
+}
+
+// The former names don't need to be used together
+function assertPlaceholdersUsage(htmlBegin: string, htmlEnd: string): void {
+  const isUsedBegin = htmlBegin.includes(placeholderBegin)
+  const isUsedEnd = htmlEnd.includes(placeholderEnd)
+  const [used, missing] = isUsedBegin ? [placeholderBegin, placeholderEnd] : [placeholderEnd, placeholderBegin]
+  assertUsage(
+    isUsedBegin === isUsedEnd,
+    `Your HTML contains ${pc.code(used)} but not ${pc.code(missing)}: use both or none`,
+    { showStackTrace: true },
+  )
 }
