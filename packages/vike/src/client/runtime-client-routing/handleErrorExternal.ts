@@ -24,7 +24,7 @@ assertClientRouting()
  *   1. If the page the error originates from isn't the currently shown page anymore (e.g. the user navigated away) => nothing to do
  *   2. Otherwise, if the error is a `throw render()`/`throw redirect()` => apply it
  *   3. Otherwise, render the error page
- * - The error is always logged (unless it's a `throw render()`/`throw redirect()`)
+ * - The error is always logged (unless it's a `throw render()`/`throw redirect()`, or an error caused by `pageContext.abortSignal`)
  * - Use cases:
  *   - A UI component throws after the page has already rendered (the error isn't caught by any Vike hook)
  *   - Enable telefunctions (Telefunc) to use Vike's `throw redirect('/login')`
