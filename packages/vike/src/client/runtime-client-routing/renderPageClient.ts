@@ -907,11 +907,11 @@ declare global {
   var _vike: VikeGlobalInternal
 }
 
-function reloadFrontendUponUserAction(err: unknown, logError: boolean) {
+function reloadFrontendUponUserAction(err: unknown, shouldLogError: boolean) {
   globalObject.reloadFrontend = true
 
   assert(isErrorFetchingStaticAssets(err))
-  if (logError) console.log(err) // We purposely don't use console.error() to avoid flooding error trackers such as Sentry
+  if (shouldLogError) console.log(err) // We purposely don't use console.error() to avoid flooding error trackers such as Sentry
 
   assertInfo(
     false,
