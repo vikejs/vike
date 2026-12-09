@@ -1,9 +1,12 @@
 export default Page
 
 import React, { useEffect, useState } from 'react'
+import { redirect } from 'vike/abort'
+import { handleErrorExternal } from 'vike/client/router'
 import { usePageContext } from '../../renderer/usePageContext'
 import { assert } from '../../utils/assert'
 import { Counter } from '../index/Counter'
+import type { PageContextClient } from '../../renderer/types'
 
 function Page() {
   const pageContext = usePageContext()
@@ -38,6 +41,12 @@ function Page() {
         <p style={{ fontSize: '1.3em' }}>{abortReason}</p>
         <p id="data">{JSON.stringify(pageContext.data)}</p>
         <Counter />
+        <button
+          id="redirect"
+          onClick={() => handleErrorExternal(redirect('/'), { pageContext: pageContext as PageContextClient })}
+        >
+          Hand over redirect()
+        </button>
       </div>
     </Center>
   )

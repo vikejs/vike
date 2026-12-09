@@ -315,6 +315,21 @@ function testRun(
       expect(errorPageErrors).toBe(1)
       await expectErrThrown()
     })
+
+    // E.g. a telefunction that throws redirect() upon a click on the error page
+    test('handleErrorExternal() - the error page hands over a redirect()', async () => {
+      await page.goto(getServerUrl() + '/about')
+      await hydrationDone()
+      await page.click('a[href="/render-404"]')
+      await autoRetry(async () => {
+        expect(await page.textContent('p')).toBe('Page not found.')
+      })
+      await page.click('#redirect')
+      await autoRetry(async () => {
+        expect(await page.textContent('h1')).toBe('Welcome')
+      })
+      await expectUrl('/')
+    })
   }
 }
 
