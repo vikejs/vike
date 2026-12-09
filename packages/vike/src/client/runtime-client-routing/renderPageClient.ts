@@ -642,9 +642,8 @@ async function handleAbort(
   err: ErrorAbort,
 ): Promise<{ skip: true; pageContextAbort?: undefined } | { pageContextAbort: PageContextAbort; skip?: undefined }> {
   const { renderOrder, pageContextsAborted } = renderArgsResolved
-  const errAbort = err
   logAbort(err, !import.meta.env.DEV, pageContext)
-  const pageContextAbort = errAbort._pageContextAbort
+  const pageContextAbort = err._pageContextAbort
 
   addNewPageContextAborted(pageContextsAborted, pageContext, pageContextAbort, getPageContextPublicClientMinimal)
 
