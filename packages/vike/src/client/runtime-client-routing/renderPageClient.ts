@@ -123,6 +123,7 @@ type PageContextRouted = { pageId: string; routeParams: Record<string, string> }
 type PageContextPreviousPublic = ReturnType<typeof getPageContextPublicClient<PageContextRendered>>
 
 type PageContextBegin = ReturnType<typeof getPageContextBegin>
+type PageContextBeginCommon = Parameters<typeof getPageContextBegin>[0]
 
 /** For handling concurrent renders. (Which render is the newest one superseding the others.) */
 type RenderOrder = {
@@ -207,7 +208,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
   const resRoute = routePage(pageContext, renderArgsResolved)
   if (resRoute.skip) return
   const { pageContextFromRoute, errRouting } = resRoute
-  if (errRouting) logError(errRouting)
+  if (errRouting) logError(errRouting, abortController)
 
   // Link click => skip URLs that don't match a Vike route
   // - Also Vike pages that aren't client-side routable, e.g. HTML-only
@@ -269,7 +270,16 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
 
   async function renderPageNominal() {
     const onError = async (err: unknown) => {
-      await onErrorHandler({ err })
+      await onErrorHandler(
+        renderArgsUnresolved,
+        renderArgsResolved,
+        concurrency,
+        previousPageContext,
+        abortController,
+        pageContextBeginCommon,
+        globalContext,
+        { err },
+      )
     }
 
     // Fire `pageContext.abortSignal` of the previous page
@@ -285,7 +295,16 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
     // Handle routing result
     // - ORDER: cannot be done earlier, because rendering the error page must be done after awaiting the previous +onRenderClient (just like any other render)
     if (errRouting) {
-      await onErrorHandler({ err: errRouting, isLogged: true })
+      await onErrorHandler(
+        renderArgsUnresolved,
+        renderArgsResolved,
+        concurrency,
+        previousPageContext,
+        abortController,
+        pageContextBeginCommon,
+        globalContext,
+        { err: errRouting, isLogged: true },
+      )
       return
     }
     assert(pageContextFromRoute)
@@ -419,120 +438,133 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
       return await renderPageView(pageContext, renderArgsResolved, concurrency, previousPageContext, onError)
     }
   }
+}
 
-  // When the normal page threw an error:
-  // - Can be a URL rewrite upon `throw render('/some-url')`
-  // - Can be rendering the error page
-  // - Can be rendering Vike's generic error page (if no error page is defined, or if the error page throws an error)
-  async function onErrorHandler(args: { err: unknown; isLogged?: true }) {
-    const err = wrapFalsyError(args.err) // A user hook can `throw null`
-    assert(err)
+// When the normal page threw an error:
+// - Can be a URL rewrite upon `throw render('/some-url')`
+// - Can be rendering the error page
+// - Can be rendering Vike's generic error page (if no error page is defined, or if the error page throws an error)
+async function onErrorHandler(
+  renderArgsUnresolved: RenderArgsUnresolved,
+  renderArgsResolved: RenderArgsResolved,
+  concurrency: ConcurrencyHandler,
+  previousPageContext: PageContextRendered | null,
+  abortController: AbortController,
+  pageContextBeginCommon: PageContextBeginCommon,
+  globalContext: GlobalContextClientInternal,
+  args: { err: unknown; isLogged?: true },
+) {
+  const { isHydration } = renderArgsResolved
+  const err = wrapFalsyError(args.err) // A user hook can `throw null`
+  assert(err)
 
-    // The first render failed, thus it doesn't hydrate the page anymore: a navigation can now supersede it
-    if (isHydration) concurrency.setHydrationCanBeAborted()
+  // The first render failed, thus it doesn't hydrate the page anymore: a navigation can now supersede it
+  if (isHydration) concurrency.setHydrationCanBeAborted()
 
-    // Logging
-    if (!args.isLogged) logError(err)
+  // Logging
+  if (!args.isLogged) logError(err, abortController)
 
-    // pageContext
-    const pageContext = getPageContextBegin(pageContextBeginCommon, globalContext, false, true)
-    if (concurrency.abortIfOutdated()) return
-    objectAssign(pageContext, {
-      errorWhileRendering: err,
-    })
+  // pageContext
+  const pageContext = getPageContextBegin(pageContextBeginCommon, globalContext, false, true)
+  if (concurrency.abortIfOutdated()) return
+  objectAssign(pageContext, {
+    errorWhileRendering: err,
+  })
 
-    // throw redirect()/render()
-    let pageContextAbort: undefined | PageContextAbort
-    if (isAbortError(err)) {
-      const res = await handleAbort(err, pageContext)
-      if (res.skip) {
-        // throw redirect('/some-url') / throw render('/some-url')
-        return
-      } else {
-        // throw render(statusCode)
-        pageContextAbort = res.pageContextAbort
-        assert(pageContextAbort.abortStatusCode)
-      }
+  // throw redirect()/render()
+  let pageContextAbort: undefined | PageContextAbort
+  if (isAbortError(err)) {
+    const res = await handleAbort(pageContext, renderArgsUnresolved, renderArgsResolved, err)
+    if (res.skip) {
+      // throw redirect('/some-url') / throw render('/some-url')
+      return
+    } else {
+      // throw render(statusCode)
+      pageContextAbort = res.pageContextAbort
+      assert(pageContextAbort.abortStatusCode)
     }
+  }
 
-    // Render error page
-    await renderErrorPage(
-      pageContext,
-      renderArgsResolved,
-      concurrency,
-      previousPageContext,
-      abortController,
-      { err },
-      pageContextAbort,
+  // Render error page
+  await renderErrorPage(
+    pageContext,
+    renderArgsResolved,
+    concurrency,
+    previousPageContext,
+    abortController,
+    { err },
+    pageContextAbort,
+  )
+}
+function logError(err: unknown, abortController: AbortController) {
+  if (!isAbortError(err)) {
+    // We don't swallow 404 errors:
+    //  - On the server-side, Vike swallows / doesn't show any 404 error log because it's expected that a user may go to some random non-existent URL. (We don't want to flood the app's error tracking with 404 logs.)
+    //  - On the client-side, if the user navigates to a 404 then it means that the UI has a broken link. (It isn't expected that users can go to some random URL using the client-side router, as it would require, for example, the user to manually change the URL of a link by manually manipulating the DOM which highly unlikely.)
+    logErrorClient(err, abortController.signal)
+  } else {
+    // We swallow throw redirect()/render() called by client-side hooks onBeforeRender()/data()/guard()
+  }
+}
+
+async function handleAbort(
+  pageContext: PageContextBegin,
+  renderArgsUnresolved: RenderArgsUnresolved,
+  renderArgsResolved: RenderArgsResolved,
+  err: ErrorAbort,
+): Promise<{ skip: true; pageContextAbort?: undefined } | { pageContextAbort: PageContextAbort; skip?: undefined }> {
+  const { renderOrder, pageContextsAborted } = renderArgsResolved
+  const errAbort = err
+  logAbort(err, !import.meta.env.DEV, pageContext)
+  const pageContextAbort = errAbort._pageContextAbort
+
+  addNewPageContextAborted(pageContextsAborted, pageContext, pageContextAbort, getPageContextPublicClientMinimal)
+
+  if (
+    // Save client-side KBs
+    globalThis.__VIKE__IS_DEV
+  ) {
+    assertUsage(
+      !pageContextAbort._navAbort,
+      '`throw abort()` can only be used in +onBeforeRoute hooks and Route Functions — see https://vike.dev/onBeforeRoute#throw-abort',
     )
   }
-  function logError(err: unknown) {
-    if (!isAbortError(err)) {
-      // We don't swallow 404 errors:
-      //  - On the server-side, Vike swallows / doesn't show any 404 error log because it's expected that a user may go to some random non-existent URL. (We don't want to flood the app's error tracking with 404 logs.)
-      //  - On the client-side, if the user navigates to a 404 then it means that the UI has a broken link. (It isn't expected that users can go to some random URL using the client-side router, as it would require, for example, the user to manually change the URL of a link by manually manipulating the DOM which highly unlikely.)
-      logErrorClient(err, abortController.signal)
-    } else {
-      // We swallow throw redirect()/render() called by client-side hooks onBeforeRender()/data()/guard()
-    }
+
+  // throw render('/some-url')
+  if (pageContextAbort._urlRewrite) {
+    await renderPageClient({
+      ...renderArgsUnresolved,
+      renderOrder,
+      isHydration: false,
+      scrollTarget: undefined,
+      pageContextsAborted,
+    })
+    return { skip: true }
   }
 
-  async function handleAbort(
-    err: ErrorAbort,
-    pageContext: PageContextBegin,
-  ): Promise<{ skip: true; pageContextAbort?: undefined } | { pageContextAbort: PageContextAbort; skip?: undefined }> {
-    const errAbort = err
-    logAbort(err, !import.meta.env.DEV, pageContext)
-    const pageContextAbort = errAbort._pageContextAbort
-
-    addNewPageContextAborted(pageContextsAborted, pageContext, pageContextAbort, getPageContextPublicClientMinimal)
-
-    if (
-      // Save client-side KBs
-      globalThis.__VIKE__IS_DEV
-    ) {
-      assertUsage(
-        !pageContextAbort._navAbort,
-        '`throw abort()` can only be used in +onBeforeRoute hooks and Route Functions — see https://vike.dev/onBeforeRoute#throw-abort',
-      )
-    }
-
-    // throw render('/some-url')
-    if (pageContextAbort._urlRewrite) {
+  // throw redirect('/some-url')
+  if (pageContextAbort._urlRedirect) {
+    const urlRedirect = pageContextAbort._urlRedirect.url
+    if (!urlRedirect.startsWith('/')) {
+      // External redirection
+      fullPageLoad(urlRedirect) // No risk of infinite reload, because it loads the redirect target (usually another website)
+      return { skip: true }
+    } else {
       await renderPageClient({
         ...renderArgsUnresolved,
         renderOrder,
         isHydration: false,
         scrollTarget: undefined,
+        urlOriginal: urlRedirect,
+        overwriteLastHistoryEntry: false,
         pageContextsAborted,
       })
-      return { skip: true }
     }
-
-    // throw redirect('/some-url')
-    if (pageContextAbort._urlRedirect) {
-      const urlRedirect = pageContextAbort._urlRedirect.url
-      if (!urlRedirect.startsWith('/')) {
-        // External redirection
-        fullPageLoad(urlRedirect) // No risk of infinite reload, because it loads the redirect target (usually another website)
-        return { skip: true }
-      } else {
-        await renderPageClient({
-          ...renderArgsUnresolved,
-          renderOrder,
-          isHydration: false,
-          scrollTarget: undefined,
-          urlOriginal: urlRedirect,
-          overwriteLastHistoryEntry: false,
-          pageContextsAborted,
-        })
-      }
-      return { skip: true }
-    }
-
-    // throw render(statusCode)
-    return { pageContextAbort }
+    return { skip: true }
   }
+
+  // throw render(statusCode)
+  return { pageContextAbort }
 }
 
 async function renderErrorPage(
