@@ -529,7 +529,7 @@ async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
     pageContextShown?._isRendered &&
     // The shown page is the error page
     isErrorPage(pageContextShown.pageId, pageContextShown._globalContext._pageConfigs) &&
-    // The error originates from the shown error page
+    // `errExternal` originates from the shown error page
     (!errExternalInfo.pageContext ||
       // Check whether the pageContext are equal. (We cannot use `errExternalInfo.pageContext === pageContextShown` because `errExternalInfo.pageContext` is the user-land proxy, not the original pageContext object.)
       errExternalInfo.pageContext.errorWhileRendering === pageContextShown.errorWhileRendering) &&
