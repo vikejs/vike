@@ -225,7 +225,7 @@ async function renderEntry(
   abortController: AbortController,
   pageContext: PageContextBegin,
   pageContextFromRoute: ReturnType<typeof route> | undefined,
-  err: unknown, // A routing error, or the value handed to handleErrorExternal() — the caller already logged it
+  err: unknown,
 ) {
   const { urlOriginal, doNotReRenderIfSamePage, isHydration, renderOrder } = renderArgsResolved
 
@@ -295,7 +295,8 @@ async function renderEntry(
   await globalObject.onRenderClientPreviousPromise
   if (concurrency.abortIfOutdated()) return
 
-  // Handle routing result
+  // Handle error
+  // - A routing error, or the error passed to handleErrorExternal()
   // - ORDER: cannot be done earlier, because rendering the error page must be done after awaiting the previous +onRenderClient (just like any other render)
   if (err) {
     await onErrorHandler(
@@ -309,6 +310,8 @@ async function renderEntry(
     )
     return
   }
+
+  // Handle routing result
   assert(pageContextFromRoute)
   assert(!('urlOriginal' in pageContextFromRoute)) // TO-DO/eventually: create helper assertPageContextFromHook()
   if (isHydration) {
