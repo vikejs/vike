@@ -632,7 +632,7 @@ async function renderErrorPage(
   if (concurrency.abortIfOutdated()) return
   updateType(pageContext, pageContextFromHooksClient)
 
-  await renderPageView(pageContext, renderArgsResolved, concurrency, previousPageContext, onError, args)
+  await renderPageView(pageContext, renderArgsResolved, concurrency, previousPageContext, onError, true)
 }
 
 async function handleAbort(
@@ -705,7 +705,7 @@ async function renderPageView(
   concurrency: ConcurrencyHandler,
   previousPageContext: PageContextRendered | null,
   onError: (err: unknown) => void | Promise<void>,
-  isErrorPage?: { err?: unknown },
+  isErrorPage?: true,
 ) {
   const { isHydration, urlOriginal, overwriteLastHistoryEntry, isUrlChange } = renderArgsResolved
   let { scrollTarget } = renderArgsResolved
