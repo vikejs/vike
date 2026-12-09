@@ -570,7 +570,7 @@ async function renderErrorPage(
 ) {
   const onError = (err: unknown) => {
     /* When we can't render the error page, we prefer showing a blank page over letting the server-side try, because otherwise we risk running into an infinite reload loop
-    fullPageLoad(urlOriginal)
+    fullPageLoad(renderArgsResolved.urlOriginal)
     */
     logErrorClient(err, abortController.signal)
   }
@@ -632,7 +632,7 @@ async function renderErrorPage(
   if (concurrency.abortIfOutdated()) return
   updateType(pageContext, pageContextFromHooksClient)
 
-  await renderPageView(pageContext, renderArgsResolved, concurrency, previousPageContext, onError, args)
+  await renderPageView(pageContext, renderArgsResolved, concurrency, previousPageContext, onError, true)
 }
 
 async function handleAbort(
@@ -642,9 +642,8 @@ async function handleAbort(
   err: ErrorAbort,
 ): Promise<{ skip: true; pageContextAbort?: undefined } | { pageContextAbort: PageContextAbort; skip?: undefined }> {
   const { renderOrder, pageContextsAborted } = renderArgsResolved
-  const errAbort = err
   logAbort(err, !import.meta.env.DEV, pageContext)
-  const pageContextAbort = errAbort._pageContextAbort
+  const pageContextAbort = err._pageContextAbort
 
   addNewPageContextAborted(pageContextsAborted, pageContext, pageContextAbort, getPageContextPublicClientMinimal)
 
@@ -705,7 +704,7 @@ async function renderPageView(
   concurrency: ConcurrencyHandler,
   previousPageContext: PageContextRendered | null,
   onError: (err: unknown) => void | Promise<void>,
-  isErrorPage?: { err?: unknown },
+  isErrorPage?: true,
 ) {
   const { isHydration, urlOriginal, overwriteLastHistoryEntry, isUrlChange } = renderArgsResolved
   let { scrollTarget } = renderArgsResolved
@@ -874,8 +873,7 @@ function getPageContextBegin(
   if (isHydration) {
     // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
     // - ORDER: we do it before routing, to provide a maximum of information to Route Functions and +onBeforeRoute
-    // TODO/after-merge: replace pageContext.abortSignal with abortSignal ?
-    const pageContextSerialized = getPageContextFromHooksServer_firstRender(pageContext.abortSignal)
+    const pageContextSerialized = getPageContextFromHooksServer_firstRender(abortSignal)
     assert(!('urlOriginal' in pageContextSerialized)) // TO-DO/eventually: create helper assertPageContextFromHook()
     objectAssign(pageContext, pageContextSerialized)
     // TO-DO/pageContext-prefetch: remove or change, because this only makes sense for a pre-rendered page
@@ -909,11 +907,11 @@ declare global {
   var _vike: VikeGlobalInternal
 }
 
-function reloadFrontendUponUserAction(err: unknown, logError: boolean) {
+function reloadFrontendUponUserAction(err: unknown, shouldLogError: boolean) {
   globalObject.reloadFrontend = true
 
   assert(isErrorFetchingStaticAssets(err))
-  if (logError) console.log(err) // We purposely don't use console.error() to avoid flooding error trackers such as Sentry
+  if (shouldLogError) console.log(err) // We purposely don't use console.error() to avoid flooding error trackers such as Sentry
 
   assertInfo(
     false,
