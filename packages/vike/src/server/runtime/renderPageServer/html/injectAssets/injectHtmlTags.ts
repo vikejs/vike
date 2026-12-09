@@ -18,6 +18,10 @@ import '../../../../assertEnvServer.js'
 type Position = 'HTML_BEGIN' | 'HTML_END'
 function injectHtmlTags(htmlString: string, htmlTags: HtmlTag[], position: Position): string {
   const htmlFragment = joinHtmlTags(htmlTags.filter((h) => h.position === position))
+  {
+    const res = injectAtPlaceholder(htmlFragment, htmlString, position === 'HTML_BEGIN')
+    if (res !== null) return res
+  }
   if (htmlFragment) {
     htmlString = injectHtmlFragment(position, htmlFragment, htmlString)
   }
@@ -43,19 +47,11 @@ function joinHtmlTags(htmlTags: HtmlTag[]): string {
 
 function injectHtmlFragment(position: Position, htmlFragment: string, htmlString: string): string {
   if (position === 'HTML_BEGIN') {
-    {
-      const res = injectAtPlaceholder(htmlFragment, htmlString, true)
-      if (res) return res
-    }
     assert(tagOpeningExists('head', htmlString))
     htmlString = injectAtOpeningTag('head', htmlString, htmlFragment)
     return htmlString
   }
   if (position === 'HTML_END') {
-    {
-      const res = injectAtPlaceholder(htmlFragment, htmlString, false)
-      if (res) return res
-    }
     if (tagClosingExists('body', htmlString)) {
       return injectAtClosingTag('body', htmlString, htmlFragment)
     }
