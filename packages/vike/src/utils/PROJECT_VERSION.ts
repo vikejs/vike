@@ -1,5 +1,5 @@
 // Automatically updated by @brillout/release-me
-export const PROJECT_VERSION = '0.4.271' as const
+export const PROJECT_VERSION = '0.5.0' as const
 
 // TO-DO/next-major-release: remove
 /** @deprecated
