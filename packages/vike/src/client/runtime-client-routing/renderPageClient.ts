@@ -523,17 +523,17 @@ async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
 
   logError(errExternal, abortController)
 
-  // The error page is shown => in principle we should update it with whatever the last error is, but we don't because otherwise we risk an infinite loop (when the error page itself throws an error)
+  // The shown page is the error page
+  // => in principle we should update it with whatever the last error is, but we don't because otherwise we risk an infinite loop (when the error page itself throws an error)
   const { pageContextShown } = globalObject
   if (
     pageContextShown?._isRendered &&
-    // The shown page is the error page
     isErrorPage(pageContextShown.pageId, pageContextShown._globalContext._pageConfigs) &&
     // `errExternal` originates from the shown error page
     (!errExternalInfo.pageContext ||
       // Check whether the pageContext are equal. (We cannot use `errExternalInfo.pageContext === pageContextShown` because `errExternalInfo.pageContext` is the user-land proxy, not the original pageContext object.)
       errExternalInfo.pageContext.errorWhileRendering === pageContextShown.errorWhileRendering) &&
-    // `throw redirect()` and `throw render('/some-url')` don't render the error page
+    // Skip `throw redirect()`/`throw render()` — they don't render the error page
     !(
       isAbortError(errExternal) &&
       (errExternal._pageContextAbort._urlRedirect || errExternal._pageContextAbort._urlRewrite)
