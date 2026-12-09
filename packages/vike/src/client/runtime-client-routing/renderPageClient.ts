@@ -497,8 +497,6 @@ function routePage(
   }
 }
 
-// Renders the error page of a value handed to handleErrorExternal(), or follows its `throw render()` or `throw redirect()`
-// - See the high-level flow in the JSDoc of handleErrorExternal()
 async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
   catchInfiniteLoop('renderErrorExternal()')
 
