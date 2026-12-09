@@ -26,7 +26,7 @@ assertClientRouting()
  *   3. Otherwise, render the error page
  * - The error is always logged (unless it's a `throw render()`/`throw redirect()`)
  * - Use cases:
- *   - A UI component throws after the page has already rendered (the error isn't catched by any Vike hook)
+ *   - A UI component throws after the page has already rendered (the error isn't caught by any Vike hook)
  *   - Enable telefunctions (Telefunc) to use Vike's `throw redirect('/login')`
  */
 async function handleErrorExternal(
