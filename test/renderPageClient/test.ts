@@ -83,12 +83,53 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await click('/page/2')
     await release('data /hydration/1')
     await rendered('/page/2')
-    expect(await page.evaluate(() => (window as any).test.previousUrls['data /page/2'])).toBe('/hydration/1')
+    const previousUrls = await page.evaluate(() => (window as any).test.previousUrls)
+    // The first page isn't rendered yet when the navigation routes
+    await expectEvent('onBeforeRoute /page/2')
+    expect(previousUrls['onBeforeRoute /page/2']).toBe(undefined)
+    expect(previousUrls['data /page/2']).toBe('/hydration/1')
   })
 
-  test('navigation started before the first render routes', async () => {
+  test('back from a history.pushState() entry of the same page while the first page is hydrating', async () => {
     await load('/')
-    // The first render of /page/1 stays before its routing, see /renderer/+onCreateGlobalContext.client.ts
+    await page.evaluate(() => sessionStorage.setItem('hold', 'data /page/1'))
+    await page.goto(getServerUrl() + '/page/1')
+    await reached('data /page/1')
+    // The app handles back/forward navigation between the history entries it created with history.pushState() — https://vike.dev/navigate#history-pushstate
+    await page.evaluate(() => {
+      window.history.pushState(null, '', '/page/1?tab=2')
+      window.history.back()
+    })
+    await page.waitForFunction(
+      () => (window as any).test.events.filter((event: string) => event === 'onBeforeRoute /page/1').length === 2,
+    )
+    // Vike skips the navigation: it doesn't supersede the first render, even though /page/1 sets +hydrationCanBeAborted to true
+    await release('data /page/1')
+    await rendered('/page/1')
+    const events: string[] = await page.evaluate(() => (window as any).test.events)
+    expect(JSON.stringify(events.filter((event) => event.startsWith('data /page/1')))).toBe(
+      JSON.stringify(['data /page/1', 'data /page/1 end']),
+    )
+  })
+
+  test('back from a history.pushState() entry of the first page after its hydration was aborted', async () => {
+    await load('/')
+    await page.evaluate(() => sessionStorage.setItem('hold', 'data /page/1'))
+    await page.goto(getServerUrl() + '/page/1')
+    await reached('data /page/1')
+    await page.evaluate(() => window.history.pushState(null, '', '/page/1?tab=2'))
+    await hold('data /page/2')
+    await click('/page/2')
+    // The navigation to /page/2 aborts the first render (/page/1 sets +hydrationCanBeAborted to true)
+    await reached('data /page/1 aborted')
+    // Nothing renders /page/1 anymore: Vike renders it instead of skipping the navigation
+    await page.evaluate(() => window.history.back())
+    await rendered('/page/1')
+  })
+
+  test('navigation started while the first render awaits +onCreateGlobalContext', async () => {
+    await load('/')
+    // The first render of /page/1 stays before its +onCreatePageContext, see /renderer/+onCreateGlobalContext.client.ts
     await page.evaluate(() => sessionStorage.setItem('holdGlobalContext', '1'))
     await page.goto(getServerUrl() + '/page/1')
     await page.waitForFunction(() => typeof (window as any).releaseGlobalContext === 'function')
@@ -96,6 +137,9 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await page.evaluate(() => (window as any).releaseGlobalContext())
     // The user's click supersedes the first render
     await rendered('/page/2')
+    // +onCreatePageContext awaits +onCreateGlobalContext()
+    const events: string[] = await page.evaluate(() => (window as any).test.events)
+    expect(events.indexOf('onCreateGlobalContext end') < events.indexOf('onCreatePageContext /page/1')).toBe(true)
   })
 
   test('back navigation while a navigation is pending', async () => {
@@ -108,6 +152,43 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await page.evaluate(() => window.history.back())
     await rendered('/')
     await expectEvent('data /page/2 aborted')
+  })
+
+  test('back from a history.pushState() entry of the shown page while a navigation is pending', async () => {
+    await load('/page/1')
+    await page.evaluate(() => window.history.pushState(null, '', '/page/1?tab=2'))
+    await hold('data /page/2')
+    await click('/page/2')
+    await reached('data /page/2')
+    expect(await page.evaluate(() => (window as any).getPageContextClient().urlPathname)).toBe('/page/2')
+    // Vike skips the navigation (the app handles it — https://vike.dev/navigate#history-pushstate), and it supersedes the navigation to /page/2
+    await page.evaluate(() => window.history.back())
+    // getPageContextClient() returns the page that stays shown
+    await page.waitForFunction(() => (window as any).getPageContextClient().urlPathname === '/page/1')
+  })
+
+  test('back from a history.pushState() entry of the shown page while its error page is pending', async () => {
+    await load('/')
+    await hold('onRenderClient /page/1')
+    await click('/page/1')
+    await reached('onRenderClient /page/1')
+    await page.evaluate(() => window.history.pushState(null, '', '/page/1?tab=2'))
+    // +onRenderClient of /page/1 fails: the same render then renders the error page, which we hold at its +onCreatePageContext
+    await hold('onCreatePageContext /page/1')
+    await fail('onRenderClient /page/1')
+    await page.waitForFunction(
+      () => (window as any).test.events.filter((event: string) => event === 'onCreatePageContext /page/1').length === 2,
+    )
+    // Vike skips the navigation (the app handles it), and the error page keeps rendering
+    await page.evaluate(() => window.history.back())
+    await page.waitForFunction(
+      () => (window as any).test.events.filter((event: string) => event === 'onBeforeRoute /page/1').length === 2,
+    )
+    await release('onCreatePageContext /page/1')
+    await page.waitForFunction(() => (window as any)._vike?.fullyRenderedUrl === '/page/1')
+    // getPageContextClient() returns the error page, not the page whose +onRenderClient failed
+    expect(await page.evaluate(() => (window as any).getPageContextClient().isErrorPage)).toBe(true)
+    expectLog('Error thrown by onRenderClient /page/1', { filter: (log) => log.logSource === 'Browser Error' })
   })
 
   test('error thrown by a superseded navigation', async () => {

@@ -24,7 +24,7 @@ function isLinkSkipped(linkTag: HTMLElement): boolean {
   )
 }
 
-// TO-DO/next-major-release: remove this in favor of synchronously checking whether URL matches the route of a page (possible since Async Route Functions will be deprecated)
+// (Seldom) use case: a Vike route that overlaps with a non-Vike (e.g. Hono) route
 function isVikeLink(linkTag: HTMLElement) {
   const disableAutomaticLinkInterception = isDisableAutomaticLinkInterception()
   if (!disableAutomaticLinkInterception) {

@@ -1,8 +1,5 @@
 // Streamed pageContext values, client-side (see shared-server-client/streamedValues.ts): the lines that follow the
 // serialized pageContext feed the values of a receiver (see ./streamedValues/registry.ts).
-//
-// Loaded only if the pageContext has streamed values (see getJsonSerializedInHtml.ts and
-// ../runtime-client-routing/streamedValues.ts).
 
 export { parsePageContextHtml }
 export { readPageContextJsonStreamed }

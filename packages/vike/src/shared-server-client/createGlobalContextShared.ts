@@ -60,7 +60,7 @@ async function createGlobalContextShared<GlobalContextAdded extends {}, GlobalCo
     objectAssign(globalContext, addGlobalContext(globalContext))
 
     {
-      const globalContextAddedAsync = await addGlobalContextAsync?.(globalContext)
+      const globalContextAddedAsync = addGlobalContextAsync && (await addGlobalContextAsync(globalContext))
       objectAssign(globalContext, globalContextAddedAsync)
     }
 
