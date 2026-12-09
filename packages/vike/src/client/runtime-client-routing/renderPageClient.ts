@@ -179,7 +179,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
   const globalContext = getGlobalContextClientInternal()
 
   const abortController = new AbortController()
-  const pageContext = getPageContextBegin(renderArgsResolved, abortController, globalContext, false)
+  const pageContext = getPageContextBegin(renderArgsResolved, abortController.signal, globalContext, false)
 
   // Route
   // - We must also run it upon hydration to call the onBeforeRoute() hook, which is needed for i18n URL locale extraction.
@@ -497,7 +497,7 @@ async function onErrorHandler(
   if (!args.isLogged) logError(err, abortController)
 
   // pageContext
-  const pageContext = getPageContextBegin(renderArgsResolved, abortController, globalContext, true)
+  const pageContext = getPageContextBegin(renderArgsResolved, abortController.signal, globalContext, true)
   if (concurrency.abortIfOutdated()) return
   objectAssign(pageContext, {
     errorWhileRendering: err,
@@ -794,7 +794,7 @@ async function renderPageView(
 
 function getPageContextBegin(
   renderArgsResolved: RenderArgsResolved,
-  abortController: AbortController,
+  abortSignal: AbortSignal,
   globalContext: GlobalContextClientInternal,
   isErrorPage: boolean,
 ) {
@@ -808,19 +808,17 @@ function getPageContextBegin(
     renderOrder,
     pageContextInitClient,
   } = renderArgsResolved
-  const isHydration = renderArgsResolved.isHydration && !isErrorPage
-  // https://vike.dev/pageContext#abortSignal
-  const abortSignal = abortController.signal
   const pageContext = createPageContextClient(urlOriginal, globalContext)
   objectAssign(pageContext, {
     isBackwardNavigation,
     isHistoryNavigation,
     isClientSideNavigation,
     _isTriggeredByUserAction: isTriggeredByUserAction,
-    isHydration,
+    isHydration: renderArgsResolved.isHydration && !isErrorPage,
     isErrorPage,
     previousPageContext: null as PageContextPreviousPublic | null,
     pageContextsAborted,
+    // https://vike.dev/pageContext#abortSignal
     abortSignal,
     ...pageContextInitClient,
     _renderOrder: renderOrder,
@@ -845,7 +843,7 @@ function getPageContextBegin(
     objectAssign(pageContext, pageContextAddendumAbort)
   }
 
-  if (isHydration) {
+  if (pageContext.isHydration) {
     // Get pageContext serialized in <script id="vike_pageContext" type="application/json">
     // - ORDER: we do it before routing, to provide a maximum of information to Route Functions and +onBeforeRoute
     const pageContextSerialized = getPageContextFromHooksServer_firstRender(abortSignal)
