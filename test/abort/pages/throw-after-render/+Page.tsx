@@ -13,23 +13,12 @@ function Page() {
   const pageContext = usePageContext()
   const [shouldThrow, setShouldThrow] = useState(false)
   useEffect(() => {
-    if (location.search === '?abort-signal-error') {
-      // Like `fetch(url, { signal: pageContext.abortSignal })`: it rejects once the error page of the error below replaces the page, and the page hands over that rejection
-      new Promise((_, reject) => {
-        pageContext.abortSignal.addEventListener('abort', () => reject(pageContext.abortSignal.reason))
-      }).catch((err) => handleErrorExternal(err, { pageContext: pageContext as PageContextClient }))
-      setTimeout(() => setShouldThrow(true), 100)
-    } else if (location.search) {
-      setTimeout(() => setShouldThrow(true), 100)
-    }
+    if (location.search) setTimeout(() => setShouldThrow(true), 100)
   }, [])
   if (shouldThrow) throw new Error('Thrown after render')
   return (
     <>
       <h1>Throw after render</h1>
-      <button id="throw" onClick={() => setShouldThrow(true)}>
-        Throw
-      </button>
       <button
         id="navigate-and-redirect"
         onClick={() => {

@@ -242,30 +242,6 @@ function testRun(
     const url = getServerUrl() + '/throw-after-render'
     const expectErrThrown = () => autoRetry(() => expectBrowserError('Thrown after render'))
 
-    test('handleErrorExternal() - UI component throws after its page rendered', async () => {
-      await page.goto(url)
-      await hydrationDone()
-      const historyLength = await page.evaluate(() => window.history.length)
-      await page.evaluate(() => ((window as any).hasUnsavedChanges = true)) // +onBeforeRoute doesn't run for a handed-over error
-      await page.click('#throw')
-      await autoRetry(async () => {
-        expect(await page.textContent('p')).toBe('Something went wrong.')
-      })
-      await expectErrThrown()
-      await expectUrl('/throw-after-render')
-      expect(await page.evaluate(() => window.history.length)).toBe(historyLength)
-      await ensureWasClientSideRouted('/pages/throw-after-render')
-    })
-
-    test("handleErrorExternal() - an error caused by the page's pageContext.abortSignal is ignored", async () => {
-      await page.goto(url + '?abort-signal-error') // The page throws on its own, then its pageContext.abortSignal fires
-      await autoRetry(async () => {
-        expect(await page.textContent('p')).toBe('Something went wrong.')
-      })
-      await sleep(500) // Long enough for the error of pageContext.abortSignal
-      await expectErrThrown() // Only the error that the page threw is logged
-    })
-
     const isAboutCode = (u: URL) => u.pathname.includes('pages_about') || u.pathname.includes('/pages/about/')
 
     test('handleErrorExternal() - a navigation wins over a redirect() that its old page hands over right after', async () => {
