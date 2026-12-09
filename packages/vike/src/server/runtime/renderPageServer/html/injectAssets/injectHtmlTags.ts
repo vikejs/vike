@@ -19,7 +19,6 @@ type Position = 'HTML_BEGIN' | 'HTML_END'
 function injectHtmlTags(htmlString: string, htmlTags: HtmlTag[], position: Position): string {
   const htmlFragment = joinHtmlTags(htmlTags.filter((h) => h.position === position))
   {
-    // Also when `htmlFragment` is empty, so that the placeholder is removed
     const res = injectAtPlaceholder(htmlFragment, htmlString, position === 'HTML_BEGIN')
     if (res !== null) return res
   }
