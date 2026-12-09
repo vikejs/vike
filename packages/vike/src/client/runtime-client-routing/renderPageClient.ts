@@ -808,7 +808,6 @@ function getPageContextBegin(
     renderOrder,
     pageContextInitClient,
   } = renderArgsResolved
-  // renderErrorPage() doesn't hydrate: it replaces the HTML of the page that failed
   const isHydration = renderArgsResolved.isHydration && !isErrorPage
   // https://vike.dev/pageContext#abortSignal
   const abortSignal = abortController.signal
