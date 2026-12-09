@@ -1,5 +1,6 @@
 export { navigate }
 export { reload }
+export { handleErrorExternal }
 export { prefetch }
 export { getPageContextClient }
 
@@ -11,6 +12,7 @@ import '../assertEnvServer.js'
 // `never` to ensure package.json#exports["./client/router"].types points to type defined by the client-side code
 const navigate: never = (() => warn('navigate')) as never
 const reload: never = (() => warn('reload')) as never
+const handleErrorExternal: never = (() => warn('handleErrorExternal')) as never
 const prefetch: never = (() => warn('prefetch')) as never
 const getPageContextClient: never = (() => {
   warn('getPageContextClient', 'always returns null')
