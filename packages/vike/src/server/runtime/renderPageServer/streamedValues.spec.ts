@@ -243,7 +243,7 @@ describe('first render (HTML)', () => {
     serializePageContextHtml(pageContext, null)
     await sleep(0)
     const written: string[] = []
-    const htmlEnd = writeStreamedValuesHtmlAtStreamEnd(pageContext, '<p>end</p></body></html>', (html) => {
+    const htmlEnd = writeStreamedValuesHtmlAtStreamEnd(pageContext, '<p>end</p></body></html>', null, (html) => {
       written.push(html)
     })
     expect(written).toHaveLength(1)

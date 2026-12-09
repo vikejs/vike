@@ -80,15 +80,17 @@ async function getStreamedValuesHtml(pageContext: PageContextStreamedValuesHtml)
   return streamedValuesHtml.pending.join('')
 }
 
-// HTML stream: `htmlEnd` is what Vike appends after the HTML stream ended. The lines are sent before `</body>`.
+// HTML stream: `htmlEnd` is what Vike appends after the HTML stream ended. The lines are sent at `htmlEnd[i]` (right
+// after the tags injected at `html.assetsEnd`), or else before `</body>`.
 async function writeStreamedValuesHtmlAtStreamEnd(
   pageContext: PageContextStreamedValuesHtml,
   htmlEnd: string,
+  i: null | number,
   writeHtml: (html: string) => void,
 ): Promise<string> {
   const streamedValuesHtml = pageContext._streamedValuesHtml
   if (!streamedValuesHtml) return htmlEnd
-  let i = htmlEnd.lastIndexOf('</body>')
+  if (i === null) i = htmlEnd.lastIndexOf('</body>')
   if (i === -1) i = htmlEnd.length
   writeHtml(htmlEnd.slice(0, i) + streamedValuesHtml.pending.join(''))
   streamedValuesHtml.writeHtml = writeHtml

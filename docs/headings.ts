@@ -617,8 +617,8 @@ const headings = [
   },
   {
     level: 2,
-    title: '`escapeInject`',
-    url: '/escapeInject',
+    title: '`html`',
+    url: '/html',
   },
   {
     level: 2,

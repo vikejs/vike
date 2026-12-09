@@ -19,20 +19,23 @@ The hooks `onRenderHtml()` and <Link href="/onRenderClient">`onRenderClient()`</
 export { onRenderHtml }
 
 import type { PageContextServer } from 'vike/types'
-import { escapeInject, dangerouslySkipEscape } from 'vike/server'
+import { html } from 'vike/server'
 import { renderToHtml, createElement } from 'some-ui-framework'
 
 async function onRenderHtml(pageContext: PageContextServer){
   const { Page, data } = pageContext
   const pageHtml = await renderToHtml(createElement(Page, data))
 
-  const documentHtml = escapeInject`<!DOCTYPE html>
+  const documentHtml = html`<!DOCTYPE html>
     <html>
       <head>
+        <meta charset="UTF-8">
         <title>My SSR App</title>
+        ${html.assetsBegin}
       </head>
       <body>
-        <div id="page-root">${dangerouslySkipEscape(pageHtml)}</div>
+        <div id="page-root">${html.dangerouslySkipEscape(pageHtml)}</div>
+        ${html.assetsEnd}
       </body>
     </html>`
 
@@ -46,6 +49,8 @@ async function onRenderHtml(pageContext: PageContextServer){
 ```
 
 Where `pageContext.Page` is the <Link href="/Page">`+Page` value</Link> of the page that is being rendered.
+
+See <Link href="/html" /> for `html`, `html.dangerouslySkipEscape()`, `html.assetsBegin` and `html.assetsEnd`.
 
 
 ## Non-HTML content
@@ -91,6 +96,7 @@ Upon <Link href="/pre-rendering">pre-rendering</Link>, the content is written to
 - <Link href="/onRenderClient" />
 - <Link href="/onAfterRenderHtml" />
 - <Link href="/onBeforeRenderHtml" />
+- <Link href="/html" />
 - <Link href="/hooks" />
 - <Link href="/Page" />
 - <Link href="/pageContext" />

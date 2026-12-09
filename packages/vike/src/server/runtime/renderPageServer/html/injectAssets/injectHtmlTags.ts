@@ -1,6 +1,7 @@
 // Unit tests at ./injectHtmlTags.spec.ts
 
 export { injectHtmlTags }
+export { injectHtmlTagsAtPlaceholder }
 export { injectHtmlTagsUsingStream }
 export { createHtmlHeadIfMissing }
 export { joinHtmlTags }
@@ -16,12 +17,17 @@ import type { HtmlTag } from './getHtmlTags.js'
 import '../../../../assertEnvServer.js'
 
 type Position = 'HTML_BEGIN' | 'HTML_END'
-function injectHtmlTags(htmlString: string, htmlTags: HtmlTag[], position: Position): string {
-  const htmlFragment = joinHtmlTags(htmlTags.filter((h) => h.position === position))
+function injectHtmlTags(htmlString: string, htmlFragment: string, position: Position): string {
   if (htmlFragment) {
     htmlString = injectHtmlFragment(position, htmlFragment, htmlString)
   }
   return htmlString
+}
+
+// At `html.assetsBegin` / `html.assetsEnd`: only the HTML parts around the placeholder are read, the HTML isn't searched
+function injectHtmlTagsAtPlaceholder(htmlFragment: string, before: string, after: string): string {
+  if (!htmlFragment) return htmlFragment
+  return injectBreakLines(htmlFragment, before, after, true)
 }
 
 // Is it worth it? Should we remove this? https://github.com/vikejs/vike/pull/1740#issuecomment-2230540892
@@ -107,7 +113,7 @@ function injectAtClosingTag(tag: 'body' | 'html', htmlString: string, htmlFragme
   return before + htmlFragment + after
 }
 
-function injectBreakLines(htmlFragment: string, before: string, after: string) {
+function injectBreakLines(htmlFragment: string, before: string, after: string, isPlaceholder?: true) {
   assert(htmlFragment.trim() === htmlFragment)
 
   const currentLineBefore = before.split('\n').slice(-1)[0]!
@@ -118,7 +124,8 @@ function injectBreakLines(htmlFragment: string, before: string, after: string) {
   }
   if (!paddingParent) return htmlFragment
 
-  const whitespaceExtra = paddingParent ? '  ' : ''
+  // A placeholder on its own line is already indented
+  const whitespaceExtra = isPlaceholder && isBlankLine ? '' : '  '
   const whitespace = `${paddingParent}${whitespaceExtra}`
   const padding = `\n${whitespace}`
 

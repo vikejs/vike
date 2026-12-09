@@ -51,4 +51,5 @@ const redirects = {
   '/migration-0.4': '/migration/0.4',
   '/catch-all': '/route-string#catch-all',
   '/gift': '/free',
+  '/escapeInject': '/html',
 } as const satisfies Config['redirects']

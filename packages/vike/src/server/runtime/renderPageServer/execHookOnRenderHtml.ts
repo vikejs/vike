@@ -129,8 +129,8 @@ function processHookReturnValue(
 
   const errPrefix = `The ${renderHook.hookName as string}() hook defined at ${renderHook.hookFilePath}` as const
   const errSuffix = `a string generated with ${pc.cyan(
-    'escapeInject`<html>...</html>`',
-  )} or the value returned by ${pc.cyan('dangerouslySkipEscape()')}, see https://vike.dev/escapeInject` as const
+    'html`<html>...</html>`',
+  )} or the value returned by ${pc.cyan('html.dangerouslySkipEscape()')}, see https://vike.dev/html` as const
   if (typeof hookReturnValue === 'string') {
     assertWarning(
       false,

@@ -11,10 +11,11 @@ import { assertPageContextProvidedByUser } from '../../../../shared-server-clien
 import {
   joinHtmlTags,
   injectHtmlTags,
+  injectHtmlTagsAtPlaceholder,
   createHtmlHeadIfMissing,
   injectHtmlTagsUsingStream,
 } from './injectAssets/injectHtmlTags.js'
-import type { HtmlPart } from './renderHtml.js'
+import { isAssetsPlaceholder, type HtmlPart } from './renderHtml.js'
 import { getHtmlTags, type PreloadFilter, type HtmlTag } from './injectAssets/getHtmlTags.js'
 import type { StreamFromReactStreamingPackage } from './stream/react-streaming.js'
 import type { PageContextSerialization } from './serializeContext.js'
@@ -51,13 +52,19 @@ async function injectHtmlTagsToString(
   const pageAssets = await pageContext.__getPageAssets()
   const viteDevScript = await getViteDevScript(pageContext)
   const htmlTags = await getHtmlTags(pageContext, null, injectFilter, pageAssets, viteDevScript, false)
-  let htmlString = htmlPartsToString(htmlParts, pageAssets)
-  htmlString = injectToHtmlBegin(htmlString, htmlTags)
-  htmlString = injectToHtmlEnd(htmlString, htmlTags)
   assert(htmlTags.filter((snippet) => snippet.position === 'HTML_STREAM').length === 0)
+  const htmlFragmentBegin = getHtmlFragment(htmlTags, 'HTML_BEGIN')
+  const htmlFragmentEnd = getHtmlFragment(htmlTags, 'HTML_END')
+  // Awaited after `<script id="vike_pageContext">` is rendered (it starts the streamed values)
   const streamedValuesHtml = await getStreamedValuesHtml(pageContext)
-  if (streamedValuesHtml !== null) {
-    htmlString = injectToHtmlEnd(htmlString, [{ htmlTag: streamedValuesHtml, position: 'HTML_END' }])
+  let { htmlString, injectedAt } = htmlPartsToString(htmlParts, pageAssets, {
+    HTML_BEGIN: htmlFragmentBegin,
+    HTML_END: htmlFragmentEnd + (streamedValuesHtml ?? ''),
+  })
+  if (injectedAt.HTML_BEGIN === null) htmlString = injectToHtmlBegin(htmlString, htmlFragmentBegin)
+  if (injectedAt.HTML_END === null) {
+    htmlString = injectToHtmlEnd(htmlString, htmlFragmentEnd)
+    if (streamedValuesHtml !== null) htmlString = injectToHtmlEnd(htmlString, streamedValuesHtml)
   }
   return htmlString
 }
@@ -87,8 +94,11 @@ function injectHtmlTagsToStream(
       true,
     )
 
-    let htmlBegin = htmlPartsToString(htmlPartsBegin, pageAssets)
-    htmlBegin = injectToHtmlBegin(htmlBegin, htmlTags)
+    const htmlFragment = getHtmlFragment(htmlTags, 'HTML_BEGIN')
+    let { htmlString: htmlBegin, injectedAt } = htmlPartsToString(htmlPartsBegin, pageAssets, {
+      HTML_BEGIN: htmlFragment,
+    })
+    if (injectedAt.HTML_BEGIN === null) htmlBegin = injectToHtmlBegin(htmlBegin, htmlFragment)
     if (streamFromReactStreamingPackage) {
       injectHtmlTagsUsingStream(htmlTags, streamFromReactStreamingPackage)
     }
@@ -111,22 +121,27 @@ function injectHtmlTagsToStream(
     assert(htmlTags)
     await resolvePageContextPromise(pageContext)
     const pageAssets = await pageContext.__getPageAssets()
-    let htmlEnd = htmlPartsToString(htmlPartsEnd, pageAssets)
-    htmlEnd = injectToHtmlEnd(htmlEnd, htmlTags)
-    htmlEnd = await writeStreamedValuesHtmlAtStreamEnd(pageContext, htmlEnd, writeHtml)
+    const htmlFragment = getHtmlFragment(htmlTags, 'HTML_END')
+    let { htmlString: htmlEnd, injectedAt } = htmlPartsToString(htmlPartsEnd, pageAssets, { HTML_END: htmlFragment })
+    if (injectedAt.HTML_END === null) htmlEnd = injectToHtmlEnd(htmlEnd, htmlFragment)
+    htmlEnd = await writeStreamedValuesHtmlAtStreamEnd(pageContext, htmlEnd, injectedAt.HTML_END, writeHtml)
     return htmlEnd
   }
 }
 
-function injectToHtmlBegin(htmlBegin: string, htmlTags: HtmlTag[]): string {
+function getHtmlFragment(htmlTags: HtmlTag[], position: 'HTML_BEGIN' | 'HTML_END'): string {
+  return joinHtmlTags(htmlTags.filter((h) => h.position === position))
+}
+
+function injectToHtmlBegin(htmlBegin: string, htmlFragment: string): string {
   // Ensure existence of `<head>`
   htmlBegin = createHtmlHeadIfMissing(htmlBegin)
-  htmlBegin = injectHtmlTags(htmlBegin, htmlTags, 'HTML_BEGIN')
+  htmlBegin = injectHtmlTags(htmlBegin, htmlFragment, 'HTML_BEGIN')
   return htmlBegin
 }
 
-function injectToHtmlEnd(htmlEnd: string, htmlTags: HtmlTag[]): string {
-  htmlEnd = injectHtmlTags(htmlEnd, htmlTags, 'HTML_END')
+function injectToHtmlEnd(htmlEnd: string, htmlFragment: string): string {
+  htmlEnd = injectHtmlTags(htmlEnd, htmlFragment, 'HTML_END')
   return htmlEnd
 }
 
@@ -155,10 +170,29 @@ async function resolvePageContextPromise(pageContext: {
   Object.assign(pageContext, pageContextProvidedByUser)
 }
 
-function htmlPartsToString(htmlParts: HtmlPart[], pageAssets: PageAsset[]): string {
+// Concatenates the HTML parts, inserting the HTML fragments at the placeholders `html.assetsBegin` and `html.assetsEnd`
+function htmlPartsToString(
+  htmlParts: HtmlPart[],
+  pageAssets: PageAsset[],
+  htmlFragments: { HTML_BEGIN?: string; HTML_END?: string },
+) {
   let htmlString = ''
-  htmlParts.forEach((p) => {
+  // The index where the HTML fragment inserted at the placeholder ends — `null` if the HTML has no placeholder
+  const injectedAt = { HTML_BEGIN: null as null | number, HTML_END: null as null | number }
+  htmlParts.forEach((p, i) => {
+    if (isAssetsPlaceholder(p)) {
+      const position = p._assetsPlaceholder
+      const htmlFragment = htmlFragments[position]
+      assert(htmlFragment !== undefined)
+      // A placeholder is a template variable: it's always surrounded by the template's strings
+      const before = htmlParts[i - 1]
+      const after = htmlParts[i + 1]
+      assert(typeof before === 'string' && typeof after === 'string')
+      htmlString += injectHtmlTagsAtPlaceholder(htmlFragment, before, after)
+      injectedAt[position] = htmlString.length
+      return
+    }
     htmlString += typeof p === 'string' ? p : p(pageAssets)
   })
-  return htmlString
+  return { htmlString, injectedAt }
 }
