@@ -16,7 +16,7 @@ assertClientRouting()
  * Let Vike handle an error thrown outside of Vike's hooks, as if a hook threw it: Vike renders the error page, or follows `throw render()`/`throw redirect()`.
  *
  * @param errExternal - The thrown value, e.g. the error of a UI component that threw after its page rendered.
- * @param options.pageContext - The `pageContext` of the page that threw, or, from a root error callback such as React's `onUncaughtError`, the `pageContext` you last gave to your UI framework.
+ * @param options.pageContext - The `pageContext` of the page that threw
  * @param options.userActionTimestamp - The timestamp (a `performance.now()` value) of the user action that led to the thrown value, e.g. a click that calls the server. Vike then acts on the thrown value only if no navigation started after that action. Pass it instead of `pageContext`, or with it: it then takes precedence.
  *
  * Notes:
