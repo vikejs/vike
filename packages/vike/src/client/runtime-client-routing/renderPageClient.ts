@@ -665,6 +665,7 @@ async function handleAbort(
       isHydration: false,
       scrollTarget: undefined,
       pageContextsAborted,
+      onNotVikeUrl: undefined,
     })
     return { skip: true }
   }
@@ -685,6 +686,7 @@ async function handleAbort(
         urlOriginal: urlRedirect,
         overwriteLastHistoryEntry: false,
         pageContextsAborted,
+        onNotVikeUrl: undefined,
       })
     }
     return { skip: true }
