@@ -1,17 +1,6 @@
 export { testRun as test }
 
-import {
-  run,
-  page,
-  test,
-  expect,
-  getServerUrl,
-  fetchHtml,
-  autoRetry,
-  expectLog,
-  partRegex,
-  sleep,
-} from '@brillout/test-e2e'
+import { run, page, test, expect, getServerUrl, fetchHtml, autoRetry, expectLog, partRegex } from '@brillout/test-e2e'
 import { ensureWasClientSideRouted, expectUrl, testCounter, expectPageContextJsonRequest } from '../utils'
 
 function testRun(
@@ -237,84 +226,10 @@ function testRun(
     await testCounter(1)
     await ensureWasClientSideRouted('/pages/index')
   })
-
-  {
-    const url = getServerUrl() + '/throw-after-render'
-    const expectErrThrown = () => autoRetry(() => expectBrowserError('Thrown after render'))
-
-    const isAboutCode = (u: URL) => u.pathname.includes('pages_about') || u.pathname.includes('/pages/about/')
-
-    test('handleErrorExternal() - a navigation wins over a redirect() that its old page hands over right after', async () => {
-      await page.goto(url)
-      await hydrationDone()
-      await page.click('#navigate-and-redirect')
-      await autoRetry(async () => {
-        expect(await page.textContent('h1')).toBe('About')
-      })
-      await sleep(500) // Long enough for the redirect()
-      await expectUrl('/about')
-    })
-
-    // An action (e.g. a call to the server) hands over its `redirect()` with the `userActionTimestamp` of when it started, and the `pageContext` of its page: the latest of the action and the navigation wins
-    test('handleErrorExternal() - the redirect() of an action that starts after a navigation wins', async () => {
-      let releaseAbout!: () => void
-      const aboutReleased = new Promise<void>((resolve) => (releaseAbout = resolve))
-      await page.route(isAboutCode, async (route) => {
-        await aboutReleased
-        await route.continue()
-      })
-      await page.goto(url)
-      await hydrationDone()
-      await page.click('a[href="/about"]')
-      await page.click('#action-start')
-      await page.click('#action-redirect')
-      await autoRetry(async () => {
-        expect(await page.textContent('h1')).toBe('Welcome')
-      })
-      releaseAbout()
-      await sleep(500) // Long enough for /about to render
-      await page.unroute(isAboutCode)
-      expect(await page.textContent('h1')).toBe('Welcome')
-      await expectUrl('/')
-    })
-
-    test('handleErrorExternal() - an error of the error page is logged once', async () => {
-      let errorPageErrors = 0
-      const onConsole = (msg: { type(): string; text(): string }) => {
-        if (msg.type() === 'error' && msg.text().includes('Thrown by the error page')) errorPageErrors++
-      }
-      page.on('console', onConsole)
-      await page.goto(url + '?error-page-throws') // The page throws on its own, then the error page throws
-      await autoRetry(() => expectBrowserError('Thrown by the error page'))
-      await sleep(1000) // Long enough for a second error page
-      page.off('console', onConsole)
-      expect(errorPageErrors).toBe(1)
-      await expectErrThrown()
-    })
-
-    // E.g. a telefunction that throws redirect() upon a click on the error page
-    test('handleErrorExternal() - the error page hands over a redirect()', async () => {
-      await page.goto(getServerUrl() + '/about')
-      await hydrationDone()
-      await page.click('a[href="/render-404"]')
-      await autoRetry(async () => {
-        expect(await page.textContent('p')).toBe('Page not found.')
-      })
-      await page.click('#redirect')
-      await autoRetry(async () => {
-        expect(await page.textContent('h1')).toBe('Welcome')
-      })
-      await expectUrl('/')
-    })
-  }
 }
 
 async function hydrationDone() {
   await testCounter()
-}
-
-function expectBrowserError(logText: string) {
-  expectLog(logText, { filter: (log) => log.logSource === 'Browser Error' })
 }
 
 // Click on Cancel (or OK) of the next window.confirm() dialog

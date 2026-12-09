@@ -361,6 +361,48 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     ).toBe(0)
   })
 
+  test('handleErrorExternal() - the error page hands over an error, then a redirect()', async () => {
+    await load('/page/1')
+    // E.g. a UI component of /page/1 throws after the page rendered
+    await handOver('Error thrown by /page/1')
+    await rendered('/page/1')
+    expect(await page.textContent('#data')).toBe('error page')
+    // The error page throws: rendering it again would throw again, in a loop
+    await handOver('Error thrown by the error page')
+    const events: string[] = await page.evaluate(() => (window as any).test.events)
+    expect(events.filter((event) => event === 'onRenderClient /page/1').length).toBe(2)
+    // A redirect() doesn't render the error page
+    await handOver('redirect /page/2')
+    await rendered('/page/2')
+    expectLog('Error thrown by /page/1', { filter: (log) => log.logSource === 'Browser Error' })
+    expectLog('Error thrown by the error page', { filter: (log) => log.logSource === 'Browser Error' })
+  })
+
+  test('handleErrorExternal() - a navigation supersedes a redirect() that the previous page hands over', async () => {
+    await load('/')
+    await click('/page/1')
+    await rendered('/page/1')
+    await hold('data /page/2')
+    await click('/page/2')
+    await reached('data /page/2')
+    await handOver('redirect /page/3')
+    await release('data /page/2')
+    await rendered('/page/2')
+    await expectNoEvent('onBeforeRoute /page/3')
+  })
+
+  test('handleErrorExternal() - the redirect() of a user action that starts after a navigation supersedes it', async () => {
+    await load('/')
+    await click('/page/1')
+    await rendered('/page/1')
+    await hold('data /page/2')
+    await click('/page/2')
+    await reached('data /page/2')
+    // E.g. a click on /page/1 that calls the server, which returns redirect('/page/3')
+    await handOver('redirect /page/3', { isUserAction: true })
+    await rendered('/page/3')
+  })
+
   for (const seed of [1, 2, 3, 4, 5]) {
     test(`random navigations - seed ${seed}`, async () => {
       await load('/')
@@ -513,6 +555,27 @@ async function reached(id: string) {
 async function expectEvent(id: string) {
   const events: string[] = await page.evaluate(() => (window as any).test.events)
   expect(events).toContain(id)
+}
+async function expectNoEvent(id: string) {
+  const events: string[] = await page.evaluate(() => (window as any).test.events)
+  expect(events).not.toContain(id)
+}
+
+// Hand over a value to handleErrorExternal() with the pageContext last given to the UI, as a renderer does from a root error callback
+// - `value` is an error message, or 'redirect <url>'
+// - `isUserAction`: the value originates from a user action that starts now
+async function handOver(value: string, { isUserAction = false } = {}) {
+  await page.evaluate(
+    async ({ value, isUserAction }) => {
+      const { handleErrorExternal, redirect, pageContextRendered } = window as any
+      const err = value.startsWith('redirect ') ? redirect(value.slice('redirect '.length)) : new Error(value)
+      await handleErrorExternal(err, {
+        pageContext: pageContextRendered,
+        userActionTimestamp: isUserAction ? performance.now() : undefined,
+      })
+    },
+    { value, isUserAction },
+  )
 }
 
 // The render of `url` is finished, and it left everything as a single render does

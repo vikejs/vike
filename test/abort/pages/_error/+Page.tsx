@@ -1,21 +1,12 @@
 export default Page
 
-import React, { useEffect, useState } from 'react'
-import { redirect } from 'vike/abort'
-import { handleErrorExternal } from 'vike/client/router'
+import React from 'react'
 import { usePageContext } from '../../renderer/usePageContext'
 import { assert } from '../../utils/assert'
 import { Counter } from '../index/Counter'
-import type { PageContextClient } from '../../renderer/types'
 
 function Page() {
   const pageContext = usePageContext()
-  const [shouldThrow, setShouldThrow] = useState(false)
-  useEffect(() => {
-    // The error page throws after it rendered
-    if (location.search === '?error-page-throws') setTimeout(() => setShouldThrow(true), 100)
-  }, [])
-  if (shouldThrow) throw new Error('Thrown by the error page')
   assert(Array.isArray(pageContext.pageContextsAborted))
   assert(pageContext.isErrorPage === true)
 
@@ -41,12 +32,6 @@ function Page() {
         <p style={{ fontSize: '1.3em' }}>{abortReason}</p>
         <p id="data">{JSON.stringify(pageContext.data)}</p>
         <Counter />
-        <button
-          id="redirect"
-          onClick={() => handleErrorExternal(redirect('/'), { pageContext: pageContext as PageContextClient })}
-        >
-          Hand over redirect()
-        </button>
       </div>
     </Center>
   )
