@@ -533,7 +533,7 @@ async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
     (!errExternalInfo.pageContext ||
       // Check whether the pageContext are equal. (We cannot use `errExternalInfo.pageContext === pageContextShown` because `errExternalInfo.pageContext` is the user-land proxy, not the original pageContext object.)
       errExternalInfo.pageContext.errorWhileRendering === pageContextShown.errorWhileRendering) &&
-    // Skip `throw redirect()`/`throw render()` — they don't render the error page
+    // Except `throw redirect()`/`throw render('/some-url')` — they don't render the error page
     !(
       isAbortError(errExternal) &&
       (errExternal._pageContextAbort._urlRedirect || errExternal._pageContextAbort._urlRewrite)
