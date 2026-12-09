@@ -19,7 +19,7 @@ type Position = 'HTML_BEGIN' | 'HTML_END'
 function injectHtmlTags(htmlString: string, htmlTags: HtmlTag[], position: Position): string {
   const htmlFragment = joinHtmlTags(htmlTags.filter((h) => h.position === position))
   {
-    const res = injectAtPlaceholder(htmlFragment, htmlString, position === 'HTML_BEGIN')
+    const res = injectAtPlaceholder(htmlFragment, htmlString, position)
     if (res !== null) return res
   }
   if (htmlFragment) {
@@ -182,12 +182,28 @@ function getTagClosing(tag: Tag) {
   return tagClosing
 }
 
-function injectAtPlaceholder(htmlFragment: string, htmlString: string, isFirst: boolean): null | string {
-  // TO-DO/eventually: soft deprecate in favor of https://github.com/vikejs/vike/issues/695
-  // Used by BurdaForward https://github.com/vikejs/vike/discussions/2528#discussioncomment-13637156
-  const placeholder = isFirst ? '__VITE_PLUGIN_SSR__ASSETS_FIRST__' : '__VITE_PLUGIN__SSR_ASSETS_LAST__'
-  const parts = htmlString.split(placeholder)
-  if (parts.length === 1) return null
-  assertUsage(parts.length === 2, "You're inserting assets twice into your HTML", { showStackTrace: true })
-  return [parts[0], htmlFragment, parts[1]].join('')
+// TO-DO/eventually: https://github.com/vikejs/vike/issues/695
+const placeholders: Record<Position, string[]> = {
+  HTML_BEGIN: [
+    '__VIKE_ASSETS_BEGIN__',
+    // Former name, used by BurdaForward https://github.com/vikejs/vike/discussions/2528#discussioncomment-13637156
+    '__VITE_PLUGIN_SSR__ASSETS_FIRST__',
+  ],
+  HTML_END: [
+    '__VIKE_ASSETS_END__',
+    // Former name
+    '__VITE_PLUGIN__SSR_ASSETS_LAST__',
+  ],
+}
+function injectAtPlaceholder(htmlFragment: string, htmlString: string, position: Position): null | string {
+  let res: null | string = null
+  for (const placeholder of placeholders[position]) {
+    const parts = htmlString.split(placeholder)
+    if (parts.length === 1) continue
+    assertUsage(parts.length === 2 && res === null, "You're inserting assets twice into your HTML", {
+      showStackTrace: true,
+    })
+    res = parts.join(htmlFragment)
+  }
+  return res
 }
