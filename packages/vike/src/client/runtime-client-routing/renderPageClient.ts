@@ -456,7 +456,15 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
     }
 
     // Render error page
-    await renderErrorPage(pageContext, { err }, pageContextAbort)
+    await renderErrorPage(
+      pageContext,
+      renderArgsResolved,
+      concurrency,
+      previousPageContext,
+      abortController,
+      { err },
+      pageContextAbort,
+    )
   }
   function logError(err: unknown) {
     if (!isAbortError(err)) {
@@ -467,78 +475,6 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
     } else {
       // We swallow throw redirect()/render() called by client-side hooks onBeforeRender()/data()/guard()
     }
-  }
-
-  async function renderErrorPage(
-    pageContext: PageContextBegin,
-    args: { err: unknown },
-    pageContextAbort: PageContextAbort | undefined,
-  ) {
-    const onError = (err: unknown) => {
-      /* When we can't render the error page, we prefer showing a blank page over letting the server-side try, because otherwise we risk running into an infinite reload loop
-      fullPageLoad(urlOriginal)
-      */
-      logErrorClient(err, abortController.signal)
-    }
-
-    const errorPageId = getErrorPageId(pageContext._globalContext._pageConfigs)
-    if (!errorPageId) throw new Error('No error page defined.')
-    objectAssign(pageContext, {
-      pageId: errorPageId,
-      routeParams: {},
-    })
-    globalObject.pageContextLastRender = pageContext
-
-    // throw render(statusCode)
-    if (pageContextAbort) {
-      assert(pageContextAbort.abortStatusCode)
-      assert(!('urlOriginal' in pageContextAbort))
-      objectAssign(pageContext, pageContextAbort)
-      objectAssign(pageContext, { is404: pageContextAbort.abortStatusCode === 404 })
-    } else {
-      objectAssign(pageContext, { is404: false })
-    }
-
-    if (import.meta.env.DEV || globalThis.__VIKE__IS_DEBUG) {
-      assertInfo(false, `Rendering error page ${errorPageId}`, { onlyOnce: false })
-    }
-
-    const res = await loadPageConfigsLazyClientSideAndExecHook(pageContext, concurrency.abortIfOutdated)
-    /* Already called inside loadPageConfigsLazyClientSideAndExecHook()
-    if (concurrency.abortIfOutdated()) return
-    */
-    if (res.skip) return
-    if ('err' in res) {
-      onError(res.err)
-      return
-    }
-    updateType(pageContext, res.pageContext)
-    setPageContextCurrent(pageContext)
-
-    let pageContextFromHooksServer: PageContextFromHooksServer
-    try {
-      const result = await getPageContextFromHooksServer_errorPage(pageContext, args.err)
-      if (result.isPageContextJson404) return
-      pageContextFromHooksServer = result
-    } catch (err: unknown) {
-      onError(err)
-      return
-    }
-    if (concurrency.abortIfOutdated()) return
-    assert(!('urlOriginal' in pageContextFromHooksServer)) // TO-DO/eventually: create helper assertPageContextFromHook()
-    objectAssign(pageContext, pageContextFromHooksServer)
-
-    let pageContextFromHooksClient: Awaited<ReturnType<typeof getPageContextFromHooksClient>>
-    try {
-      pageContextFromHooksClient = await getPageContextFromHooksClient(pageContext, true)
-    } catch (err: unknown) {
-      onError(err)
-      return
-    }
-    if (concurrency.abortIfOutdated()) return
-    updateType(pageContext, pageContextFromHooksClient)
-
-    await renderPageView(pageContext, renderArgsResolved, concurrency, previousPageContext, onError, args)
   }
 
   async function handleAbort(
@@ -597,6 +533,82 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
     // throw render(statusCode)
     return { pageContextAbort }
   }
+}
+
+async function renderErrorPage(
+  pageContext: PageContextBegin,
+  renderArgsResolved: RenderArgsResolved,
+  concurrency: ConcurrencyHandler,
+  previousPageContext: PageContextRendered | null,
+  abortController: AbortController,
+  args: { err: unknown },
+  pageContextAbort: PageContextAbort | undefined,
+) {
+  const onError = (err: unknown) => {
+    /* When we can't render the error page, we prefer showing a blank page over letting the server-side try, because otherwise we risk running into an infinite reload loop
+    fullPageLoad(urlOriginal)
+    */
+    logErrorClient(err, abortController.signal)
+  }
+
+  const errorPageId = getErrorPageId(pageContext._globalContext._pageConfigs)
+  if (!errorPageId) throw new Error('No error page defined.')
+  objectAssign(pageContext, {
+    pageId: errorPageId,
+    routeParams: {},
+  })
+  globalObject.pageContextLastRender = pageContext
+
+  // throw render(statusCode)
+  if (pageContextAbort) {
+    assert(pageContextAbort.abortStatusCode)
+    assert(!('urlOriginal' in pageContextAbort))
+    objectAssign(pageContext, pageContextAbort)
+    objectAssign(pageContext, { is404: pageContextAbort.abortStatusCode === 404 })
+  } else {
+    objectAssign(pageContext, { is404: false })
+  }
+
+  if (import.meta.env.DEV || globalThis.__VIKE__IS_DEBUG) {
+    assertInfo(false, `Rendering error page ${errorPageId}`, { onlyOnce: false })
+  }
+
+  const res = await loadPageConfigsLazyClientSideAndExecHook(pageContext, concurrency.abortIfOutdated)
+  /* Already called inside loadPageConfigsLazyClientSideAndExecHook()
+  if (concurrency.abortIfOutdated()) return
+  */
+  if (res.skip) return
+  if ('err' in res) {
+    onError(res.err)
+    return
+  }
+  updateType(pageContext, res.pageContext)
+  setPageContextCurrent(pageContext)
+
+  let pageContextFromHooksServer: PageContextFromHooksServer
+  try {
+    const result = await getPageContextFromHooksServer_errorPage(pageContext, args.err)
+    if (result.isPageContextJson404) return
+    pageContextFromHooksServer = result
+  } catch (err: unknown) {
+    onError(err)
+    return
+  }
+  if (concurrency.abortIfOutdated()) return
+  assert(!('urlOriginal' in pageContextFromHooksServer)) // TO-DO/eventually: create helper assertPageContextFromHook()
+  objectAssign(pageContext, pageContextFromHooksServer)
+
+  let pageContextFromHooksClient: Awaited<ReturnType<typeof getPageContextFromHooksClient>>
+  try {
+    pageContextFromHooksClient = await getPageContextFromHooksClient(pageContext, true)
+  } catch (err: unknown) {
+    onError(err)
+    return
+  }
+  if (concurrency.abortIfOutdated()) return
+  updateType(pageContext, pageContextFromHooksClient)
+
+  await renderPageView(pageContext, renderArgsResolved, concurrency, previousPageContext, onError, args)
 }
 
 type RenderArgsResolved = ReturnType<typeof resolveRenderArgs>
