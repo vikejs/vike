@@ -218,56 +218,6 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
   )
 }
 
-// Renders the error page of a value handed to handleErrorExternal(), or follows its `throw render()` or `throw redirect()`
-// - See the high-level flow in the JSDoc of handleErrorExternal()
-async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
-  catchInfiniteLoop('renderErrorExternal()')
-
-  const { errExternal } = errExternalInfo
-  if (isAbortSignalError(errExternal, errExternalInfo.pageContext?.abortSignal)) {
-    return
-  }
-
-  const renderArgsUnresolved: RenderArgsUnresolved = {
-    isClientSideNavigation: false,
-    isTriggeredByUserAction: false, // The error may not originate from a user action (e.g. a component that throws upon hydration)
-    scrollTarget: { preserveScroll: false },
-    renderOrder: createRenderOrderErrExternal(errExternalInfo),
-  }
-  const renderArgsResolved = resolveRenderArgs(renderArgsUnresolved)
-
-  const globalContext = getGlobalContextClientInternal()
-
-  const abortController = new AbortController()
-  const pageContext = getPageContextBegin(renderArgsResolved, abortController.signal, globalContext, false)
-
-  // ORDER: before renderEntry() to make sure to log the error (a newer render may supersede this render, e.g. a navigation that started after the page or the action the value originates from)
-  logError(errExternal, abortController)
-  // The error page is shown => in principle we should update it with whatever the last error is, but we don't because otherwise we risk an infinite loop (when the error page itself throws an error)
-  const { pageContextShown } = globalObject
-  if (
-    pageContextShown?._isRendered &&
-    // The shown page is the error page
-    isErrorPage(pageContextShown.pageId, pageContextShown._globalContext._pageConfigs) &&
-    // The error originates from the shown error page
-    (!errExternalInfo.pageContext ||
-      // Check whether the pageContext are equal. (We cannot use `errExternalInfo.pageContext === pageContextShown` because `errExternalInfo.pageContext` is the user-land proxy, not the original pageContext object.)
-      errExternalInfo.pageContext.errorWhileRendering === pageContextShown.errorWhileRendering)
-  ) {
-    return
-  }
-
-  await renderEntry(
-    renderArgsUnresolved,
-    renderArgsResolved,
-    globalContext,
-    abortController,
-    pageContext,
-    undefined,
-    errExternal,
-  )
-}
-
 async function renderEntry(
   renderArgsUnresolved: RenderArgsUnresolved,
   renderArgsResolved: RenderArgsResolved,
@@ -545,6 +495,56 @@ function routePage(
     }
     return { errRouting: wrapFalsyError(err) }
   }
+}
+
+// Renders the error page of a value handed to handleErrorExternal(), or follows its `throw render()` or `throw redirect()`
+// - See the high-level flow in the JSDoc of handleErrorExternal()
+async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
+  catchInfiniteLoop('renderErrorExternal()')
+
+  const { errExternal } = errExternalInfo
+  if (isAbortSignalError(errExternal, errExternalInfo.pageContext?.abortSignal)) {
+    return
+  }
+
+  const renderArgsUnresolved: RenderArgsUnresolved = {
+    isClientSideNavigation: false,
+    isTriggeredByUserAction: false, // The error may not originate from a user action (e.g. a component that throws upon hydration)
+    scrollTarget: { preserveScroll: false },
+    renderOrder: createRenderOrderErrExternal(errExternalInfo),
+  }
+  const renderArgsResolved = resolveRenderArgs(renderArgsUnresolved)
+
+  const globalContext = getGlobalContextClientInternal()
+
+  const abortController = new AbortController()
+  const pageContext = getPageContextBegin(renderArgsResolved, abortController.signal, globalContext, false)
+
+  // ORDER: before renderEntry() to make sure to log the error (a newer render may supersede this render, e.g. a navigation that started after the page or the action the value originates from)
+  logError(errExternal, abortController)
+  // The error page is shown => in principle we should update it with whatever the last error is, but we don't because otherwise we risk an infinite loop (when the error page itself throws an error)
+  const { pageContextShown } = globalObject
+  if (
+    pageContextShown?._isRendered &&
+    // The shown page is the error page
+    isErrorPage(pageContextShown.pageId, pageContextShown._globalContext._pageConfigs) &&
+    // The error originates from the shown error page
+    (!errExternalInfo.pageContext ||
+      // Check whether the pageContext are equal. (We cannot use `errExternalInfo.pageContext === pageContextShown` because `errExternalInfo.pageContext` is the user-land proxy, not the original pageContext object.)
+      errExternalInfo.pageContext.errorWhileRendering === pageContextShown.errorWhileRendering)
+  ) {
+    return
+  }
+
+  await renderEntry(
+    renderArgsUnresolved,
+    renderArgsResolved,
+    globalContext,
+    abortController,
+    pageContext,
+    undefined,
+    errExternal,
+  )
 }
 
 // When the normal page threw an error:
