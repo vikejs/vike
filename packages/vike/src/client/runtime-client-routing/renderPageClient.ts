@@ -153,7 +153,7 @@ type RenderArgsUnresolved = {
   isHistoryNavigation?: true
   urlOriginal?: string
   overwriteLastHistoryEntry?: boolean
-  renderOrder?: RenderOrder // A redirect or rewrite continues the original navigation — handleErrorExternal() passes createRenderOrderErrExternal()
+  renderOrder?: RenderOrder // A redirect or rewrite continues the original navigation
   pageContextsAborted?: PageContextAborted[]
   doNotReRenderIfSamePage?: boolean // Vike shouldn't re-render the page — let the user handle it, see initOnPopState.ts
   pageContextInitClient?: Record<string, unknown>
