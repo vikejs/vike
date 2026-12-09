@@ -521,8 +521,8 @@ async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
   const abortController = new AbortController()
   const pageContext = getPageContextBegin(renderArgsResolved, abortController.signal, globalContext, false)
 
-  // ORDER: before renderEntry() to make sure to log the error (a newer render may supersede this render, e.g. a navigation that started after the page or the action the value originates from)
   logError(errExternal, abortController)
+
   // The error page is shown => in principle we should update it with whatever the last error is, but we don't because otherwise we risk an infinite loop (when the error page itself throws an error)
   const { pageContextShown } = globalObject
   if (
