@@ -210,7 +210,7 @@ async function renderPageClient(renderArgsUnresolved: RenderArgsUnresolved) {
     return
   }
 
-  return await renderPageOrErrorPage(
+  return await renderEntry(
     renderArgsUnresolved,
     renderArgsResolved,
     globalContext,
@@ -263,7 +263,7 @@ async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
     return
   }
 
-  await renderPageOrErrorPage(
+  await renderEntry(
     renderArgsUnresolved,
     renderArgsResolved,
     globalContext,
@@ -276,7 +276,7 @@ async function renderErrorExternal(errExternalInfo: ErrExternalInfo) {
 }
 
 // What renderPageClient() and renderErrorExternal() share: concurrency handling, then rendering the routed page or the error page of `err`
-async function renderPageOrErrorPage(
+async function renderEntry(
   renderArgsUnresolved: RenderArgsUnresolved,
   renderArgsResolved: RenderArgsResolved,
   globalContext: GlobalContextClientInternal,
