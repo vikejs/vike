@@ -13,7 +13,6 @@ import {
   injectHtmlTags,
   createHtmlHeadIfMissing,
   injectHtmlTagsUsingStream,
-  assertPlaceholdersUsage,
 } from './injectAssets/injectHtmlTags.js'
 import type { HtmlPart } from './renderHtml.js'
 import { getHtmlTags, type PreloadFilter, type HtmlTag } from './injectAssets/getHtmlTags.js'
@@ -53,7 +52,6 @@ async function injectHtmlTagsToString(
   const viteDevScript = await getViteDevScript(pageContext)
   const htmlTags = await getHtmlTags(pageContext, null, injectFilter, pageAssets, viteDevScript, false)
   let htmlString = htmlPartsToString(htmlParts, pageAssets)
-  assertPlaceholdersUsage(htmlString, htmlString)
   htmlString = injectToHtmlBegin(htmlString, htmlTags)
   htmlString = injectToHtmlEnd(htmlString, htmlTags)
   assert(htmlTags.filter((snippet) => snippet.position === 'HTML_STREAM').length === 0)
