@@ -17,7 +17,7 @@ assertClientRouting()
  *
  * @param errExternal - The thrown value, e.g. the error of a UI component that threw after its page rendered.
  * @param options.pageContext - The `pageContext` of the page that threw
- * @param options.userActionTimestamp - The timestamp (a `performance.now()` value) of the user action that led to the thrown value, e.g. a click that calls the server. Vike then acts on the thrown value only if no navigation started after that action. Pass it instead of `pageContext`, or with it: it then takes precedence.
+ * @param options.userActionTimestamp - The timestamp of the user action that led to the thrown value, e.g. a click that calls the server. Vike then acts on the thrown value only if no navigation started after that action. Pass it instead of `pageContext`, or with it: it then takes precedence.
  *
  * Notes:
  * - High-level flow:
