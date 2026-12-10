@@ -29,7 +29,7 @@ Finally, Vike is a community project: instead of leaning on a framework with bus
 | <p align="center">**SSR**</p>                                   |                                                            |                               |
 | Control                                                         | Full control                                               | Limited / Black box                      |
 | Renderers                                                       | Yes, create as many you need                               | Just one (`_app.ts` file)      |
-| RSC (React Server Components)                                   | Yes, <Link href="/react#react-server-components">partially</Link> | Yes, experimental       |
+| RSC (React Server Components)                                   | Yes, <Link href="/react#react-server-components">beta</Link> | Yes, experimental       |
 | <p align="center">**Routing**</p>                                                        |                                                            |                               |
 | Filesystem Routing                                              | Yes                                                        | Yes                           |
 | <Link href="/file-structure">Domain-driven Filesystem Routing</Link>                                        | Yes                                                        | No                            |
@@ -250,7 +250,7 @@ Vike, and in particular <Link href="/vike-react" />, extensively leverages React
 
 Vike provides you with extensive control for integrating tools as you see fit, such as control over React's SSR <Link href="/streaming">stream</Link>. At the same time <a href="/extensions">Vike extensions</a> provide built-in integrations for a quick start.
 
-One aspect `vike-react` doesn't support yet are components that are loaded only on the server-side. While we are researching a DX for such components, we believe this new paradigm is too early for being used in production. See <Link href="/react#react-server-components" doNotInferSectionTitle />.
+Components that are loaded only on the server-side (Server Components) are supported by [`vike-react-rsc`](https://github.com/vikejs/vike-react/tree/main/packages/vike-react-rsc#readme) (beta). See <Link href="/react#react-server-components" doNotInferSectionTitle />.
 
 
 ## Build your own framework

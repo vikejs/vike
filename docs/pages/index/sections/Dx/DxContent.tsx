@@ -198,7 +198,7 @@ const DxContent = () => {
             <SubSectionTitle>Advanced integrations</SubSectionTitle>
             <p>Extensions can use all powerful hooks for advanced integrations such as React Server Components.</p>
             <CenterText>
-              <a href="https://github.com/nitedani/vike-react-rsc#vike-react-rsc">
+              <a href="https://github.com/vikejs/vike-react/tree/main/packages/vike-react-rsc#readme">
                 <code>vike-react-rsc</code>
               </a>
             </CenterText>
