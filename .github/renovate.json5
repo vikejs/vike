@@ -1,3 +1,4 @@
+// Originally generated from .github/dependabot.yml by https://github.com/vikejs/vike/pull/3885
 {
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
   enabledManagers: ['npm'],
