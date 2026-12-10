@@ -1,0 +1,85 @@
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  enabledManagers: ['npm'],
+  // Once a day, at night
+  timezone: 'Europe/Berlin',
+  schedule: ['* 0-5 * * *'],
+  // Create all PRs at once (Renovate's default is 2 per hour), up to 5 open PRs (Dependabot's default)
+  prHourlyLimit: 0,
+  prConcurrentLimit: 5,
+  labels: ['dependencies'],
+  semanticCommits: 'enabled',
+  // Always bump the range, e.g. `^1.0.0` => `^1.1.0`
+  rangeStrategy: 'bump',
+  // Merge PRs once CI passes
+  automerge: true,
+  automergeStrategy: 'squash',
+  // Renovate merges the PR itself: GitHub's auto-merge ignores the bypass list of the ruleset protecting `main`
+  platformAutomerge: false,
+  // Don't rebase PRs (and re-run CI) each time `main` moves
+  rebaseWhen: 'conflicted',
+  // Only version updates, no PRs for security alerts
+  vulnerabilityAlerts: { enabled: false },
+  packageRules: [
+    // Only update the dependencies listed below
+    { matchPackageNames: ['*'], enabled: false },
+    {
+      // Dependencies maintained by the Vike team
+      matchPackageNames: [
+        '@batijs/*',
+        '@brillout/*',
+        '@photonjs/*',
+        '@universal-middleware/*',
+        '@universal-deploy/*',
+        '@vikejs/*',
+        'react-streaming',
+        'telefunc',
+        'vike-*',
+        'vite-plugin-vercel',
+        'vite-plugin-wrapper',
+      ],
+      enabled: true,
+    },
+    {
+      matchPackageNames: [
+        // devDependencies
+        'vitest',
+        'typescript',
+        'rimraf',
+        // dependencies
+        'json5',
+        'magic-string',
+        'picomatch',
+        'semver',
+        'sirv',
+        'source-map-support',
+        'tinyglobby',
+      ],
+      enabled: true,
+      // Release delay (not applied to the packages we maintain)
+      minimumReleaseAge: '3 days',
+    },
+    {
+      // Make Renovate bump vike-react and react-streaming in a single PR
+      // - Because vike-react depends on react-streaming: bumping them in separate PRs leads to the warning that two different react-streaming versions are loaded
+      matchPackageNames: ['react-streaming', 'vike-react'],
+      groupName: 'react-streaming',
+    },
+    {
+      // Leave wide peer ranges such as `>=0.3.42` as they are
+      matchDepTypes: ['peerDependencies'],
+      rangeStrategy: 'widen',
+    },
+    {
+      // The packages using vue-tsc stay on TypeScript 6, see #3480
+      matchPackageNames: ['typescript'],
+      matchFileNames: [
+        'examples/vue-full/package.json',
+        'packages/create-vike-core/boilerplate-vue-ts/package.json',
+        'test/vike-vue/package.json',
+        'test/vike-vue-pinia/package.json',
+      ],
+      allowedVersions: '<7',
+    },
+  ],
+}
