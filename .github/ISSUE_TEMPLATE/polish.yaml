@@ -1,5 +1,5 @@
 name: "✨ Polish"
-description: Unclear API or docs? Let us know — we'll polish Vike's DX.
+description: A detail can be improved? Let us know! (Unclear docs, DX paper cut, performance optimization, ...)
 labels: ["polish :sparkles:"]
 body:
   - type: textarea
