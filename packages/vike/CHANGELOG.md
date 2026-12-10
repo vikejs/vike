@@ -1,3 +1,12 @@
+## [0.5.1](https://github.com/vikejs/vike/compare/v0.5.0...v0.5.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* tolerate `$$moduleUrl` export added by `@solidjs/vite-plugin` (fix [#3881](https://github.com/vikejs/vike/issues/3881)) ([#3882](https://github.com/vikejs/vike/issues/3882)) ([983e48d](https://github.com/vikejs/vike/commit/983e48d570c34827180d5090e8a1f0f6df5bd788))
+
+
+
 # [0.5.0](https://github.com/vikejs/vike/compare/v0.4.271...v0.5.0) (2026-12-09)
 
 

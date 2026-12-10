@@ -1,6 +1,6 @@
 {
   "name": "vike",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "repository": "https://github.com/vikejs/vike",
   "exports": {
     "./server": {
