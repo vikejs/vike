@@ -1744,8 +1744,8 @@ importers:
         specifier: 0.5.0
         version: link:../../packages/vike
       vike-solid:
-        specifier: ^0.8.9
-        version: 0.8.9(solid-js@1.9.10)(vike@packages+vike)(vite-plugin-solid@2.11.10(solid-js@1.9.10)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)))
+        specifier: ^0.8.11
+        version: 0.8.11(solid-js@1.9.10)(vike@packages+vike)(vite-plugin-solid@2.11.10(solid-js@1.9.10)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)))
     devDependencies:
       typescript:
         specifier: ^7.0.2
@@ -8427,11 +8427,11 @@ packages:
       vite:
         optional: true
 
-  vike-solid@0.8.9:
-    resolution: {integrity: sha512-CS2eGQ/7jux47hnLclq3vTtOwwR5LJZ9yYUtTFgsUcpM68jhcYSM1WagpX8q173Dph0rMt6YhXGOp97kwYk9qA==}
+  vike-solid@0.8.11:
+    resolution: {integrity: sha512-+s5/4YqtGjf+y4iSDKwjzJQYlLJS/OeIFKTMnxgflVlX19NoTe3GzBLNGPTTnpzPQ+O28RNEFLDJthwcrICmTg==}
     peerDependencies:
       solid-js: ^1.8.7
-      vike: '>=0.4.271'
+      vike: '>=0.5.0'
       vite-plugin-solid: ^2.11.10
 
   vike-vue-pinia@0.2.6:
@@ -16129,7 +16129,7 @@ snapshots:
       - hono
       - srvx
 
-  vike-solid@0.8.9(solid-js@1.9.10)(vike@packages+vike)(vite-plugin-solid@2.11.10(solid-js@1.9.10)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))):
+  vike-solid@0.8.11(solid-js@1.9.10)(vike@packages+vike)(vite-plugin-solid@2.11.10(solid-js@1.9.10)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))):
     dependencies:
       isbot-fast: 1.2.0
       solid-js: 1.9.10
