@@ -11,7 +11,7 @@
     "react-dom": "^19.2.6",
     "vike": "0.5.0",
     "vike-photon": "^0.1.26",
-    "vike-react": "^0.6.33"
+    "vike-react": "^0.6.35"
   },
   "devDependencies": {
     "@photonjs/cloudflare": "^0.1.13",
