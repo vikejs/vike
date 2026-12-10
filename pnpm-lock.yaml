@@ -138,8 +138,8 @@ importers:
         specifier: 0.5.0
         version: link:../../packages/vike
       vike-react:
-        specifier: ^0.6.33
-        version: 0.6.33(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
+        specifier: ^0.6.35
+        version: 0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
       vite:
         specifier: ^7.3.1
         version: 7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)
@@ -273,8 +273,8 @@ importers:
         specifier: ^19.2.6
         version: 19.2.6(react@19.2.6)
       react-streaming:
-        specifier: ^0.4.28
-        version: 0.4.28(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
+        specifier: ^0.4.29
+        version: 0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       vike:
         specifier: 0.5.0
         version: link:../../packages/vike
@@ -462,8 +462,8 @@ importers:
         specifier: ^19.2.6
         version: 19.2.6(react@19.2.6)
       react-streaming:
-        specifier: ^0.4.28
-        version: 0.4.28(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
+        specifier: ^0.4.29
+        version: 0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -513,8 +513,8 @@ importers:
         specifier: ^19.2.6
         version: 19.2.6(react@19.2.6)
       react-streaming:
-        specifier: ^0.4.28
-        version: 0.4.28(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
+        specifier: ^0.4.29
+        version: 0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       sirv:
         specifier: ^3.0.2
         version: 3.0.2
@@ -580,7 +580,7 @@ importers:
         version: 19.2.6(react@19.2.6)
       telefunc:
         specifier: ^0.4.1
-        version: 0.4.1(@babel/core@7.29.13)(@babel/parser@7.29.15)(@babel/types@7.29.15)(react-streaming@0.4.28(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(srvx@1.0.8)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))
+        version: 0.4.1(@babel/core@7.29.13)(@babel/parser@7.29.15)(@babel/types@7.29.15)(react-streaming@0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(srvx@1.0.8)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -907,8 +907,8 @@ importers:
         specifier: ^0.5.10
         version: 0.5.10
       react-streaming:
-        specifier: ^0.4.28
-        version: 0.4.28(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
+        specifier: ^0.4.29
+        version: 0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       rimraf:
         specifier: ^6.1.4
         version: 6.1.4
@@ -935,13 +935,13 @@ importers:
         version: 19.2.6(react@19.2.6)
       telefunc:
         specifier: ^0.4.1
-        version: 0.4.1(@babel/core@7.29.13)(@babel/parser@7.29.15)(@babel/types@7.29.15)(react-streaming@0.4.28(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(srvx@1.0.8)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))
+        version: 0.4.1(@babel/core@7.29.13)(@babel/parser@7.29.15)(@babel/types@7.29.15)(react-streaming@0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(srvx@1.0.8)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))
       vike:
         specifier: 0.5.0
         version: link:../../packages/vike
       vike-react:
-        specifier: ^0.6.33
-        version: 0.6.33(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
+        specifier: ^0.6.35
+        version: 0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
     devDependencies:
       '@cloudflare/vite-plugin':
         specifier: ^1.70.2
@@ -981,13 +981,13 @@ importers:
         version: 19.2.6(react@19.2.6)
       telefunc:
         specifier: ^0.4.1
-        version: 0.4.1(@babel/core@7.29.13)(@babel/parser@7.29.15)(@babel/types@7.29.15)(react-streaming@0.4.28(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(srvx@1.0.8)(vite@8.0.7(@types/node@24.10.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.38.1)(tsx@4.20.6))
+        version: 0.4.1(@babel/core@7.29.13)(@babel/parser@7.29.15)(@babel/types@7.29.15)(react-streaming@0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(srvx@1.0.8)(vite@8.0.7(@types/node@24.10.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.38.1)(tsx@4.20.6))
       vike:
         specifier: 0.5.0
         version: link:../../packages/vike
       vike-react:
-        specifier: ^0.6.33
-        version: 0.6.33(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
+        specifier: ^0.6.35
+        version: 0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
     devDependencies:
       '@cloudflare/vite-plugin':
         specifier: ^1.70.2
@@ -1101,8 +1101,8 @@ importers:
         specifier: 0.5.0
         version: link:../../packages/vike
       vike-react:
-        specifier: ^0.6.33
-        version: 0.6.33(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
+        specifier: ^0.6.35
+        version: 0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
     devDependencies:
       '@types/react':
         specifier: ^19.2.15
@@ -1135,8 +1135,8 @@ importers:
         specifier: 0.5.0
         version: link:../../packages/vike
       vike-react:
-        specifier: ^0.6.33
-        version: 0.6.33(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
+        specifier: ^0.6.35
+        version: 0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
     devDependencies:
       '@types/express':
         specifier: ^5.0.6
@@ -1211,8 +1211,8 @@ importers:
         specifier: 0.5.0
         version: link:../../packages/vike
       vike-react:
-        specifier: ^0.6.33
-        version: 0.6.33(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
+        specifier: ^0.6.35
+        version: 0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
       vite:
         specifier: ^7.3.1
         version: 7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)
@@ -1235,8 +1235,8 @@ importers:
         specifier: 0.5.0
         version: link:../../packages/vike
       vike-react:
-        specifier: ^0.6.33
-        version: 0.6.33(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
+        specifier: ^0.6.35
+        version: 0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
       vite:
         specifier: ^7.3.1
         version: 7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)
@@ -1292,8 +1292,8 @@ importers:
         specifier: ^0.1.26
         version: 0.1.26(27b1f384f611c033b0912fc8343815fa)
       vike-react:
-        specifier: ^0.6.33
-        version: 0.6.33(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
+        specifier: ^0.6.35
+        version: 0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
     devDependencies:
       '@photonjs/cloudflare':
         specifier: ^0.1.13
@@ -1335,8 +1335,8 @@ importers:
         specifier: ^0.1.26
         version: 0.1.26(8382e40307fec369005a13d45c22f5f3)
       vike-react:
-        specifier: ^0.6.33
-        version: 0.6.33(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
+        specifier: ^0.6.35
+        version: 0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
     devDependencies:
       '@photonjs/runtime':
         specifier: ^0.1.16
@@ -1402,8 +1402,8 @@ importers:
         specifier: 0.5.0
         version: link:../../packages/vike
       vike-react:
-        specifier: ^0.6.33
-        version: 0.6.33(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
+        specifier: ^0.6.35
+        version: 0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
       vite:
         specifier: ^7.0.6
         version: 7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)
@@ -1521,10 +1521,10 @@ importers:
         version: 19.2.6(react@19.2.6)
       telefunc:
         specifier: ^0.4.1
-        version: 0.4.1(@babel/core@7.29.13)(@babel/parser@7.29.15)(@babel/types@7.29.15)(react-streaming@0.4.28(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(srvx@1.0.8)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))
+        version: 0.4.1(@babel/core@7.29.13)(@babel/parser@7.29.15)(@babel/types@7.29.15)(react-streaming@0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(srvx@1.0.8)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))
       vike-react:
-        specifier: ^0.6.33
-        version: 0.6.33(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
+        specifier: ^0.6.35
+        version: 0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
     devDependencies:
       '@types/express':
         specifier: ^5.0.6
@@ -1563,8 +1563,8 @@ importers:
         specifier: 0.5.0
         version: link:../../packages/vike
       vike-react:
-        specifier: ^0.6.33
-        version: 0.6.33(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
+        specifier: ^0.6.35
+        version: 0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
     devDependencies:
       '@types/express':
         specifier: ^5.0.6
@@ -1609,8 +1609,8 @@ importers:
         specifier: ^19.2.6
         version: 19.2.6(react@19.2.6)
       react-streaming:
-        specifier: ^0.4.28
-        version: 0.4.28(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
+        specifier: ^0.4.29
+        version: 0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -1618,8 +1618,8 @@ importers:
         specifier: 0.5.0
         version: link:../../packages/vike
       vike-react:
-        specifier: ^0.6.33
-        version: 0.6.33(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
+        specifier: ^0.6.35
+        version: 0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
       vite:
         specifier: ^7.1.2
         version: 7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)
@@ -1654,11 +1654,11 @@ importers:
         specifier: 0.5.0
         version: link:../../packages/vike
       vike-react:
-        specifier: ^0.6.33
-        version: 0.6.33(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
+        specifier: ^0.6.35
+        version: 0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
       vike-react-redux:
         specifier: 0.1.4
-        version: 0.1.4(react-redux@9.2.0(@types/react@19.2.15)(react@19.2.6)(redux@5.0.1))(react@19.2.6)(vike-react@0.6.33(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike))(vike@packages+vike)
+        version: 0.1.4(react-redux@9.2.0(@types/react@19.2.15)(react@19.2.6)(redux@5.0.1))(react@19.2.6)(vike-react@0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike))(vike@packages+vike)
       vite:
         specifier: ^7.3.1
         version: 7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)
@@ -1690,11 +1690,11 @@ importers:
         specifier: 0.5.0
         version: link:../../packages/vike
       vike-react:
-        specifier: ^0.6.33
-        version: 0.6.33(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
+        specifier: ^0.6.35
+        version: 0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
       vike-react-zustand:
         specifier: ^0.1.11
-        version: 0.1.11(react-dom@19.2.6(react@19.2.6))(react-streaming@0.4.28(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(vike-react@0.6.33(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike))(vike@packages+vike)(zustand@5.0.9(@types/react@19.2.15)(immer@10.2.0)(react@19.2.6)(use-sync-external-store@1.5.0(react@19.2.6)))
+        version: 0.1.11(react-dom@19.2.6(react@19.2.6))(react-streaming@0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(vike-react@0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike))(vike@packages+vike)(zustand@5.0.9(@types/react@19.2.15)(immer@10.2.0)(react@19.2.6)(use-sync-external-store@1.5.0(react@19.2.6)))
       vite:
         specifier: ^7.2.2
         version: 7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)
@@ -1723,8 +1723,8 @@ importers:
         specifier: 0.5.0
         version: link:../../packages/vike
       vike-react:
-        specifier: ^0.6.33
-        version: 0.6.33(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
+        specifier: ^0.6.35
+        version: 0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
       vike-server:
         specifier: ^1.0.25
         version: 1.0.25(@hattip/core@0.0.49)(@types/express@5.0.6)(hono@4.13.13)(srvx@1.0.8)(vike@packages+vike)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))
@@ -1864,8 +1864,8 @@ importers:
         specifier: 0.5.0
         version: link:../../packages/vike
       vike-react:
-        specifier: ^0.6.33
-        version: 0.6.33(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
+        specifier: ^0.6.35
+        version: 0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
       vite:
         specifier: ^7.0.6
         version: 7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)
@@ -1888,8 +1888,8 @@ importers:
         specifier: 0.5.0
         version: link:../../packages/vike
       vike-react:
-        specifier: ^0.6.33
-        version: 0.6.33(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
+        specifier: ^0.6.35
+        version: 0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
       vite:
         specifier: ^7.3.1
         version: 7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)
@@ -7629,8 +7629,8 @@ packages:
     resolution: {integrity: sha512-QgT5//D3jfjJb6Gsjxv0Slpj23ip+HtOpnNgnb2S5zU3CB26G/IDPGoy4RJB42wzFE46DRsstbW6tKHoKbhAxw==}
     engines: {node: '>=0.10.0'}
 
-  react-streaming@0.4.28:
-    resolution: {integrity: sha512-cR2oHvxKVJrnCspCoxvUPob1ZbJn1fqQaY85WVMoT0LIQvxKKNFXcy+reVhPwWDqcJuX8Iqw7XmAtYpA0tW7yg==}
+  react-streaming@0.4.29:
+    resolution: {integrity: sha512-ZuN2go+1z6NCrA116O7j9gU4hCi2eBX2VgB3MtENQb5c8RrURgZbKwHm447GIvRz8z+/u1Y3TZkJeRrLq27dSw==}
     peerDependencies:
       react: '>=19'
       react-dom: '>=19'
@@ -8411,12 +8411,12 @@ packages:
       vike-react: '>=0.4.13'
       zustand: '>=5.0.0'
 
-  vike-react@0.6.33:
-    resolution: {integrity: sha512-BbhjOmy2vqIaX6/lxQrPGKKZFHtkM6ogT1mNadGsuzxIHE6abKlMar1MHQ7DC4RKzjjTuIvW3Z3OLS1v8TaO8A==}
+  vike-react@0.6.35:
+    resolution: {integrity: sha512-qcazxE76ELqEnfTrszPvhIM8+sXAdCWD6Hji506iJklAYnGmt9PNDRAmp9VvTgo05hJxBZj90aH7SV5OM6pVNg==}
     peerDependencies:
       react: '>=19'
       react-dom: '>=19'
-      vike: '>=0.4.271'
+      vike: '>=0.5.0'
 
   vike-server@1.0.25:
     resolution: {integrity: sha512-drzqh062+1go2ZNR8A1SfNPxnMEGSdcPqWdlLaxq6JvgJXS0xDWh0utbwtTVz1ig8TVwrlutj/rq9JN/pP4caQ==}
@@ -14954,7 +14954,7 @@ snapshots:
 
   react-refresh@0.18.0: {}
 
-  react-streaming@0.4.28(react-dom@19.2.6(react@19.2.6))(react@19.2.6):
+  react-streaming@0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6):
     dependencies:
       '@brillout/import': 0.2.6
       '@brillout/json-serializer': 0.5.27
@@ -15679,7 +15679,7 @@ snapshots:
       minizlib: 3.1.0
       yallist: 5.0.0
 
-  telefunc@0.4.1(@babel/core@7.29.13)(@babel/parser@7.29.15)(@babel/types@7.29.15)(react-streaming@0.4.28(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(srvx@1.0.8)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)):
+  telefunc@0.4.1(@babel/core@7.29.13)(@babel/parser@7.29.15)(@babel/types@7.29.15)(react-streaming@0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(srvx@1.0.8)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)):
     dependencies:
       '@brillout/import': 0.2.6
       '@brillout/json-serializer': 0.5.27
@@ -15694,12 +15694,12 @@ snapshots:
       '@babel/parser': 7.29.15
       '@babel/types': 7.29.15
       react: 19.2.6
-      react-streaming: 0.4.28(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
+      react-streaming: 0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       vite: 7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)
     transitivePeerDependencies:
       - srvx
 
-  telefunc@0.4.1(@babel/core@7.29.13)(@babel/parser@7.29.15)(@babel/types@7.29.15)(react-streaming@0.4.28(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(srvx@1.0.8)(vite@8.0.7(@types/node@24.10.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.38.1)(tsx@4.20.6)):
+  telefunc@0.4.1(@babel/core@7.29.13)(@babel/parser@7.29.15)(@babel/types@7.29.15)(react-streaming@0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(srvx@1.0.8)(vite@8.0.7(@types/node@24.10.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.38.1)(tsx@4.20.6)):
     dependencies:
       '@brillout/import': 0.2.6
       '@brillout/json-serializer': 0.5.27
@@ -15714,7 +15714,7 @@ snapshots:
       '@babel/parser': 7.29.15
       '@babel/types': 7.29.15
       react: 19.2.6
-      react-streaming: 0.4.28(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
+      react-streaming: 0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       vite: 8.0.7(@types/node@24.10.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.38.1)(tsx@4.20.6)
     transitivePeerDependencies:
       - srvx
@@ -16073,32 +16073,32 @@ snapshots:
       - srvx
       - supports-color
 
-  vike-react-redux@0.1.4(react-redux@9.2.0(@types/react@19.2.15)(react@19.2.6)(redux@5.0.1))(react@19.2.6)(vike-react@0.6.33(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike))(vike@packages+vike):
+  vike-react-redux@0.1.4(react-redux@9.2.0(@types/react@19.2.15)(react@19.2.6)(redux@5.0.1))(react@19.2.6)(vike-react@0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike))(vike@packages+vike):
     dependencies:
       react: 19.2.6
       react-redux: 9.2.0(@types/react@19.2.15)(react@19.2.6)(redux@5.0.1)
       vike: link:packages/vike
-      vike-react: 0.6.33(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
+      vike-react: 0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
 
-  vike-react-zustand@0.1.11(react-dom@19.2.6(react@19.2.6))(react-streaming@0.4.28(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(vike-react@0.6.33(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike))(vike@packages+vike)(zustand@5.0.9(@types/react@19.2.15)(immer@10.2.0)(react@19.2.6)(use-sync-external-store@1.5.0(react@19.2.6))):
+  vike-react-zustand@0.1.11(react-dom@19.2.6(react@19.2.6))(react-streaming@0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(vike-react@0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike))(vike@packages+vike)(zustand@5.0.9(@types/react@19.2.15)(immer@10.2.0)(react@19.2.6)(use-sync-external-store@1.5.0(react@19.2.6))):
     dependencies:
       '@babel/core': 7.29.7
       '@babel/types': 7.29.8
       '@brillout/json-serializer': 0.5.27
       react: 19.2.6
       react-dom: 19.2.6(react@19.2.6)
-      react-streaming: 0.4.28(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
+      react-streaming: 0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       vike: link:packages/vike
-      vike-react: 0.6.33(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
+      vike-react: 0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
       zustand: 5.0.9(@types/react@19.2.15)(immer@10.2.0)(react@19.2.6)(use-sync-external-store@1.5.0(react@19.2.6))
     transitivePeerDependencies:
       - supports-color
 
-  vike-react@0.6.33(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike):
+  vike-react@0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike):
     dependencies:
       react: 19.2.6
       react-dom: 19.2.6(react@19.2.6)
-      react-streaming: 0.4.28(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
+      react-streaming: 0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       vike: link:packages/vike
 
   vike-server@1.0.25(@hattip/core@0.0.49)(@types/express@5.0.6)(hono@4.13.13)(srvx@1.0.8)(vike@packages+vike)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)):
