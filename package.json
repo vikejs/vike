@@ -13,6 +13,7 @@
     "test:types": "test-types",
     "// https://github.com/vitejs/vite-ecosystem-ci/blob/6b5e66429c57047394cf7b7d8e052532ea03a414/tests/vike.ts#L14": "",
     "test:vite-ecosystem-ci": "(export VITE_ECOSYSTEM_CI=true; pnpm run test)",
+    "sync:copies": "node test/sync-copies.mjs",
     "========= Docs": "",
     "// Develop website https://vike.dev locally": "",
     "docs": "cd docs/ && pnpm run dev",
@@ -44,6 +45,7 @@
     "@brillout/test-e2e": "^0.6.26",
     "@brillout/test-types": "^0.1.13",
     "playwright-chromium": "1.65.1",
+    "semver": "^7.8.6",
     "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@10.34.9"

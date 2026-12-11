@@ -116,7 +116,7 @@ async function testCounter(currentValue?: number) {
     { timeout: 5 * 1000 },
   )
   const valueNew = currentValue! + 1
-  // Await hydration — clicking repeatedly until the value changes is flaky: a click can land while the previous one is still being processed, overshooting `valueNew`.
+  // Await hydration — clicking repeatedly until the value changes is flaky: a click can land while the previous one is still being processed, overshooting the expected value.
   await page.waitForFunction(() => !!(window as any)._vike?.fullyRenderedUrl)
   const btn = page.locator('button', { hasText: 'Counter' })
   await btn.click()
