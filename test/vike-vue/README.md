@@ -1,3 +1,3 @@
 Copy of https://github.com/vikejs/vike-vue/tree/vike-vue@0.9.17/examples/full
 
-To update, run `pnpm run sync:copies`.
+To update, run `pnpm run test:sync-copies`.

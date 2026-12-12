@@ -54,7 +54,7 @@ function sync({ dir, repo, example }) {
   fs.writeFileSync(path.join(copyDir, '.test-e2e.json'), '{ "ci": { "job": "Extensions" } }\n')
   fs.writeFileSync(
     path.join(copyDir, 'README.md'),
-    `Copy of https://github.com/vikejs/${repo}/tree/${tag}/examples/${example}\n\nTo update, run \`pnpm run sync:copies\`.\n`,
+    `Copy of https://github.com/vikejs/${repo}/tree/${tag}/examples/${example}\n\nTo update, run \`pnpm run test:sync-copies\`.\n`,
   )
 }
 
