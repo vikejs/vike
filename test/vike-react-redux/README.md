@@ -1,7 +1,3 @@
-Copy of https://github.com/vikejs/vike-react/tree/main/examples/redux/
+Copy of https://github.com/vikejs/vike-react/tree/vike-react@0.6.35/examples/redux
 
-To update:
-- Copy directory
-- Pin `"vike"` dependency in `package.json`
-- Update `README.md`
-- Add `.test-e2e.json` with `{ "ci": { "job": "Extensions" } }`
+To update, run `pnpm run test:sync-copies`.
