@@ -4,6 +4,7 @@ import {
   processStream,
   stampPipe,
   streamReadableWebToBytes,
+  streamToString,
   type StreamPipeNode,
   type StreamPipeWeb,
 } from './stream.js'
@@ -121,6 +122,21 @@ describe('processStream', () => {
     const streamWrapper = (await processStream(streamReactStreaming as never, opts)) as ReadableStream
     await streamWrapper.cancel()
     expect(cancelled).toBe(true)
+  })
+
+  it("report an error thrown while ending the HTML (e.g. the pageContext JSON can't be serialized)", async () => {
+    const err = new Error('Some passToClient value cannot be serialized')
+    const readable = new Readable({ read() {} })
+    readable.push('<a>')
+    readable.push(null)
+    const injectStringAtEnd = async () => {
+      throw err
+    }
+    let errorReported: unknown
+    const onErrorWhileStreaming = (e: unknown) => (errorReported = e)
+    const streamWrapper = await processStream(readable, { ...opts, onErrorWhileStreaming, injectStringAtEnd })
+    expect(await streamToString(streamWrapper)).toBe('<a>')
+    expect(errorReported).toBe(err)
   })
 })
 
