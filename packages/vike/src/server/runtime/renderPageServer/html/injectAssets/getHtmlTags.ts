@@ -195,7 +195,7 @@ async function getHtmlTags(
     htmlTags.push({
       htmlTag: () =>
         // Needs to be called after resolvePageContextPromise()
-        getPageContextJsonScriptTag(pageContext, streamFromReactStreamingPackage),
+        getPageContextJsonScriptTag(pageContext),
       position: positionJavaScriptEntry,
     })
     // <script id="vike_globalContext" type="application/json">
@@ -257,11 +257,8 @@ function mergeScriptEntries(
   return scriptEntry
 }
 
-function getPageContextJsonScriptTag(
-  pageContext: PageContextSerialization & PageContextStreamedValuesHtml,
-  streamFromReactStreamingPackage: null | StreamFromReactStreamingPackage,
-): string {
-  const pageContextClientSerialized = serializePageContextHtml(pageContext, streamFromReactStreamingPackage)
+function getPageContextJsonScriptTag(pageContext: PageContextSerialization & PageContextStreamedValuesHtml): string {
+  const pageContextClientSerialized = serializePageContextHtml(pageContext)
   const nonceAttr = inferNonceAttr(pageContext)
   const htmlTag = `<script id="${htmlElementId_pageContext}" type="application/json"${nonceAttr}>${pageContextClientSerialized}</script>`
   // Used by contra.com https://github.com/gajus

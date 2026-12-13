@@ -46,6 +46,7 @@ import {
   StreamFromReactStreamingPackagePublic,
   streamFromReactStreamingPackageToString,
 } from './stream/react-streaming.js'
+import type { HtmlInjector } from './htmlInjector.js'
 import { import_ } from '@brillout/import'
 import type {
   Readable as Readable_,
@@ -364,19 +365,19 @@ async function processStream(
   {
     injectStringAtBegin,
     injectStringAfterFirstChunk,
-    injectStringAtEnd,
+    injector,
+    getHtmlEnd,
     onErrorWhileStreaming,
     enableEagerStreaming,
-    onCancel: onCancelOption,
   }: {
     injectStringAtBegin?: () => Promise<string>
     injectStringAfterFirstChunk?: () => string | null
-    /** `writeHtml()` writes HTML before the returned string (e.g. streamed pageContext values) */
-    injectStringAtEnd?: (writeHtml: (html: string) => void) => Promise<string>
+    /** Also told when the stream is cancelled (e.g. the user closed the tab) or failed */
+    injector: HtmlInjector
+    /** The end of the HTML: the injector writes its HTML between the two parts (e.g. before `</body>`) */
+    getHtmlEnd?: () => Promise<[string, string]>
     onErrorWhileStreaming: (err: unknown) => void
     enableEagerStreaming?: boolean
-    /** The stream was cancelled (e.g. the user closed the tab) or failed */
-    onCancel: () => void
   },
 ): Promise<StreamProviderNormalized> {
   const buffer: unknown[] = []
@@ -391,11 +392,7 @@ async function processStream(
   let reject: (err: unknown) => void
   let promiseHasResolved = false
   let injectStringAfterFirstChunk_done = false
-  let isCancelled = false
-  const onCancel = () => {
-    isCancelled = true
-    onCancelOption()
-  }
+  const onCancel = () => injector._onCancel()
   const onError = (err: unknown) => {
     // The HTML won't end: its streamed pageContext values won't be sent
     onCancel()
@@ -405,6 +402,7 @@ async function processStream(
       onErrorWhileStreaming(err)
     }
   }
+  injector._attach({ write: writeStream, flush: flushStream })
   const streamWrapperPromise = new Promise<StreamProviderNormalized>((resolve_, reject_) => {
     resolve = (streamWrapper) => {
       promiseHasResolved = true
@@ -454,7 +452,7 @@ async function processStream(
     async onEnd(isCancel_) {
       // A pipe's source ends after the response was closed, without telling it was cancelled. The response can also be
       // cancelled while the end is written.
-      const isCancel = () => isCancel_ || isCancelled
+      const isCancel = () => isCancel_ || injector.isCancelled()
       try {
         assert(!onEndWasCalled)
         onEndWasCalled = true
@@ -463,13 +461,11 @@ async function processStream(
         onStreamDataOrEnd(() => {
           streamOriginalEnded = true
         })
-        if (injectStringAtEnd && !isCancel()) {
+        if (!isCancel()) {
           try {
-            const injectedChunk = await injectStringAtEnd((html) => {
-              writeStream(html)
-              flushStream()
-            })
-            if (!isCancel()) writeStream(injectedChunk)
+            const htmlEnd = getHtmlEnd ? await getHtmlEnd() : null
+            await injector._end(htmlEnd?.[0])
+            if (htmlEnd && !isCancel()) writeStream(htmlEnd[1])
           } catch (err) {
             if (isVikeBug(err)) throw err
             // E.g. the `pageContext` JSON can't be serialized: the HTML won't end

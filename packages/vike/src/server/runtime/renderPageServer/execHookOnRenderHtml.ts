@@ -25,6 +25,7 @@ import { assertHookReturnedObject } from '../../../shared-server-client/assertHo
 import { logRuntimeError } from '../loggerRuntime.js'
 import { catchStreamedPromises } from './streamedValues/catchStreamedPromises.js'
 import type { PageContextSerialization } from './html/serializeContext.js'
+import { initHtmlInjector } from './html/htmlInjector.js'
 import pc from '@brillout/picocolors'
 import { execHookSingleWithReturn, type PageContextExecHook } from '../../../shared-server-client/hooks/execHook.js'
 import type { PageContextConfig } from '../../../shared-server-client/getPageFiles.js'
@@ -62,6 +63,7 @@ async function execHookOnRenderHtml(
 > {
   const hook = getRenderHook(pageContext)
   objectAssign(pageContext, { _renderHook: hook })
+  initHtmlInjector(pageContext)
 
   const { hookReturn } = await execHookSingleWithReturn(hook, pageContext, getPageContextPublicServer)
 

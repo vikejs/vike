@@ -26,9 +26,9 @@ import {
   StreamTypePatch,
   StreamProviderNormalized,
 } from './stream.js'
-import { isStreamFromReactStreamingPackage } from './stream/react-streaming.js'
-import { cancelStreamedValuesHtml } from './streamedValuesHtml.js'
+import { getReactStreaming, isStreamFromReactStreamingPackage } from './stream/react-streaming.js'
 import type { StreamFromReactStreamingPackage } from './stream/react-streaming.js'
+import { getHtmlInjector } from './htmlInjector.js'
 import type { PageAsset } from '../getPageAssets.js'
 import type { PreloadFilter } from './injectAssets/getHtmlTags.js'
 import pc from '@brillout/picocolors'
@@ -108,10 +108,14 @@ async function renderHtmlStream(
   onErrorWhileStreaming: (err: unknown) => void,
   injectFilter: PreloadFilter,
 ) {
+  const reactStreaming = getReactStreaming(streamOriginal)
+  const injector = getHtmlInjector(pageContext)
+  injector._setTiming(reactStreaming?.timing ?? 'deferred')
+
   const processStreamOptions: Parameters<typeof processStream>[1] = {
     onErrorWhileStreaming,
     enableEagerStreaming: pageContext.enableEagerStreaming,
-    onCancel: () => cancelStreamedValuesHtml(pageContext),
+    injector,
   }
 
   if (injectString) {
@@ -127,8 +131,8 @@ async function renderHtmlStream(
     processStreamOptions.injectStringAtBegin = async () => {
       return await injectAtStreamBegin(injectString.htmlPartsBegin)
     }
-    processStreamOptions.injectStringAtEnd = async (writeHtml) => {
-      return await injectAtStreamEnd(injectString.htmlPartsEnd, writeHtml)
+    processStreamOptions.getHtmlEnd = async () => {
+      return await injectAtStreamEnd(injectString.htmlPartsEnd)
     }
     processStreamOptions.injectStringAfterFirstChunk = () => {
       return injectAtStreamAfterFirstChunk()
@@ -136,9 +140,9 @@ async function renderHtmlStream(
   }
 
   let makeClosableAgain = () => {}
-  if (isStreamFromReactStreamingPackage(streamOriginal)) {
+  if (reactStreaming) {
     // Make sure Vike injects its HTML fragments, such as `<script id="vike_pageContext" type="application/json">`, before the stream is closed (if React/Vue finishes its stream before the promise below resolves).
-    makeClosableAgain = streamOriginal.doNotClose()
+    makeClosableAgain = reactStreaming.doNotClose()
   }
   try {
     const streamWrapper = await processStream(streamOriginal, processStreamOptions)

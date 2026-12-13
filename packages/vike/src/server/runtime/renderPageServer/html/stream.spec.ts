@@ -8,6 +8,7 @@ import {
   type StreamPipeNode,
   type StreamPipeWeb,
 } from './stream.js'
+import { createHtmlInjector, type HtmlInjectorTiming } from './htmlInjector.js'
 import { expect, describe, it, vi } from 'vitest'
 import { Readable, Writable } from 'node:stream'
 
@@ -89,7 +90,7 @@ describe('awaitFirstChunk', () => {
   })
 })
 
-const opts = { onErrorWhileStreaming() {}, onCancel() {} }
+const opts = { onErrorWhileStreaming() {} }
 const sleep = (ms?: number) => new Promise((r) => setTimeout(r, ms))
 
 describe('processStream', () => {
@@ -103,7 +104,7 @@ describe('processStream', () => {
         reason = r
       },
     })
-    const streamWrapper = (await processStream(stream, opts)) as ReadableStream
+    const streamWrapper = (await processStream(stream, { ...opts, injector: createHtmlInjector() })) as ReadableStream
     await streamWrapper.cancel('Some reason')
     expect(reason).toBe('Some reason')
   })
@@ -119,7 +120,10 @@ describe('processStream', () => {
       },
     })
     const streamReactStreaming = { readable, pipe: null, injectToStream() {}, hasStreamEnded: () => false }
-    const streamWrapper = (await processStream(streamReactStreaming as never, opts)) as ReadableStream
+    const streamWrapper = (await processStream(streamReactStreaming as never, {
+      ...opts,
+      injector: createHtmlInjector(),
+    })) as ReadableStream
     await streamWrapper.cancel()
     expect(cancelled).toBe(true)
   })
@@ -134,33 +138,128 @@ describe('processStream', () => {
     }
     stampPipe(pipe, 'node-stream')
     let reported: unknown
-    const streamWrapper = await processStream(pipe, { ...opts, onErrorWhileStreaming: (e) => (reported = e) })
+    const streamWrapper = await processStream(pipe, {
+      ...opts,
+      injector: createHtmlInjector(),
+      onErrorWhileStreaming: (e) => (reported = e),
+    })
     ;(streamWrapper as StreamPipeNode)(new Writable({ write: (_chunk, _encoding, callback) => callback() }))
     await sleep(20)
     process.off('uncaughtExceptionMonitor', uncaught)
     expect(reported).toBe(err)
     expect(uncaught).not.toHaveBeenCalled()
   })
+})
+
+describe('processStream() injections', () => {
+  const encode = (s: string) => new TextEncoder().encode(s)
+  const createInjector = (timing: HtmlInjectorTiming = 'deferred') => {
+    const injector = createHtmlInjector()
+    injector._setTiming(timing)
+    return injector
+  }
+
+  it('are written before the end, and rejected once the HTML has been sent', async () => {
+    const injector = createInjector()
+    const readable = new Readable({ read() {} })
+    readable.push('<a>')
+    readable.push(null)
+    injector.inject('<i>')
+    const getHtmlEnd = async (): Promise<[string, string]> => ['', '</html>']
+    expect(await streamToString(await processStream(readable, { ...opts, injector, getHtmlEnd }))).toBe('<a><i></html>')
+    expect(() => injector.inject('<late>')).toThrow()
+  })
+
+  it("wait for the end if the stream doesn't accept injections", async () => {
+    const injector = createInjector('deferred')
+    injector.inject('<i>')
+    const readable = new Readable({ read() {} })
+    readable.push('<a>')
+    setTimeout(() => {
+      readable.push('<b>')
+      readable.push(null)
+    }, 10)
+    // The template's end: the injected HTML goes before `</body>`
+    const getHtmlEnd = async (): Promise<[string, string]> => ['<x>', '</body>']
+    expect(await streamToString(await processStream(readable, { ...opts, injector, getHtmlEnd }))).toBe(
+      '<a><b><x><i></body>',
+    )
+  })
+
+  it("aren't given to react-streaming once React's stream has ended", async () => {
+    const injector = createHtmlInjector()
+    // Injected while the onRenderHtml() hook ran
+    injector.inject('<i>')
+    const write = () => {
+      throw new Error('The stream has already ended')
+    }
+    injector._setTiming({ write, hasEnded: () => true })
+    const written: string[] = []
+    injector._attach({ write: (html) => written.push(html), flush() {} })
+    await injector._end()
+    expect(written).toEqual(['<i>'])
+  })
 
   it("report an error thrown while ending the HTML (e.g. the pageContext JSON can't be serialized)", async () => {
+    const injector = createInjector()
     const err = new Error('Some passToClient value cannot be serialized')
     const readable = new Readable({ read() {} })
     readable.push('<a>')
     readable.push(null)
-    const injectStringAtEnd = async () => {
+    const getHtmlEnd = async (): Promise<[string, string]> => {
       throw err
     }
     let errorReported: unknown
     const onErrorWhileStreaming = (e: unknown) => (errorReported = e)
-    const streamWrapper = await processStream(readable, { ...opts, onErrorWhileStreaming, injectStringAtEnd })
+    const streamWrapper = await processStream(readable, { onErrorWhileStreaming, injector, getHtmlEnd })
     expect(await streamToString(streamWrapper)).toBe('<a>')
     expect(errorReported).toBe(err)
+  })
+
+  it('keep the HTML open until the holds settle, in the order of the injections', async () => {
+    const injector = createHtmlInjector()
+    const written: string[] = []
+    injector._attach({ write: (html) => written.push(html), flush() {} })
+    let settle = () => {}
+    injector.keepOpen({ done: new Promise<void>((r) => (settle = r)), cancel() {} })
+    injector.inject('<i1>')
+    const end = injector._end()
+    injector.inject('<i2>')
+    settle()
+    await end
+    expect(written).toEqual(['<i1>', '<i2>'])
+    expect(() => injector.inject('<late>')).toThrow()
+  })
+
+  it('flush the end of the HTML before waiting for the holds', async () => {
+    const injector = createHtmlInjector()
+    let flushed = false
+    injector._attach({ write() {}, flush: () => (flushed = true) })
+    injector.keepOpen({ done: new Promise(() => {}), cancel() {} })
+    injector._end('<script src="entry.js"></script>')
+    expect(flushed).toBe(true)
+  })
+
+  it('are dropped once the response is cancelled', async () => {
+    const injector = createInjector()
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(encode('<a>'))
+      },
+    })
+    const streamWrapper = (await processStream(stream, { ...opts, injector })) as ReadableStream
+    await streamWrapper.cancel()
+    expect(() => injector.inject('<i>')).not.toThrow()
   })
 })
 
 describe('the response', () => {
   const response = () => new Writable({ write: (_chunk, _encoding, callback) => callback() })
-  const withOnCancel = (onCancels: string[], source: string) => ({ ...opts, onCancel: () => onCancels.push(source) })
+  const withOnCancel = (onCancels: string[], source: string) => {
+    const injector = createHtmlInjector()
+    injector.keepOpen({ done: new Promise(() => {}), cancel: () => onCancels.push(source) })
+    return { ...opts, injector }
+  }
 
   it('stops the source if the response is already closed', async () => {
     const [closedResponse1, closedResponse2] = [response().destroy(), response().destroy()]
@@ -189,18 +288,20 @@ describe('the response', () => {
   })
 
   it("doesn't write the end of the HTML once the response is closed", async () => {
+    const injector = createHtmlInjector()
     let endInjected = false
-    const injectStringAtEnd = async () => {
+    const getHtmlEnd = async (): Promise<[string, string]> => {
       endInjected = true
-      return '</html>'
+      return ['', '</html>']
     }
     const pipe: StreamPipeNode = (writable) => writable.write('a')
     stampPipe(pipe, 'node-stream')
     const res = response()
-    ;((await processStream(pipe, { ...opts, injectStringAtEnd })) as StreamPipeNode)(res)
+    ;((await processStream(pipe, { ...opts, injector, getHtmlEnd })) as StreamPipeNode)(res)
     res.destroy()
     await sleep(10)
     expect(endInjected).toBe(false)
+    expect(() => injector.inject('<i>')).not.toThrow()
   })
 
   it('stops every kind of source when the response closes early', async () => {

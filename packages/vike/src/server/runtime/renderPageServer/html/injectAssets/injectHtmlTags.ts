@@ -4,6 +4,7 @@ export { injectHtmlTags }
 export { injectHtmlTagsUsingStream }
 export { createHtmlHeadIfMissing }
 export { joinHtmlTags }
+export { splitAtHtmlEnd }
 
 // Only needed for unit tests
 export { injectAtOpeningTag }
@@ -101,6 +102,15 @@ function injectAtClosingTag(tag: 'body' | 'html', htmlString: string, htmlFragme
   htmlFragment = injectBreakLines(htmlFragment, before, after)
 
   return before + htmlFragment + after
+}
+
+// Where Vike injects at the end of the HTML: before `</body>`, else before `</html>`. Before the last closing tag written
+// as the first one is (e.g. not `<!-- </BODY> -->` after `</body>`).
+function splitAtHtmlEnd(htmlString: string): null | [string, string] {
+  const tagInstance = (htmlString.match(getTagClosing('body')) ?? htmlString.match(getTagClosing('html')))?.[0]
+  if (!tagInstance) return null
+  const i = htmlString.lastIndexOf(tagInstance)
+  return [htmlString.slice(0, i), htmlString.slice(i)]
 }
 
 function injectBreakLines(htmlFragment: string, before: string, after: string) {

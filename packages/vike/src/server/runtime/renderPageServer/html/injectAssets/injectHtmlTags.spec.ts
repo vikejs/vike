@@ -1,4 +1,4 @@
-import { injectAtOpeningTag, injectAtClosingTag } from './injectHtmlTags.js'
+import { injectAtOpeningTag, injectAtClosingTag, splitAtHtmlEnd } from './injectHtmlTags.js'
 import { expect, describe, it } from 'vitest'
 
 const htmlHead1 = '<html><head></head></html>'
@@ -55,6 +55,13 @@ describe('injectHtmlTags', () => {
       </html>"
     `,
     )
+  })
+
+  it("isn't misled by a closing tag written differently after the first one (e.g. in a comment)", () => {
+    expect(splitAtHtmlEnd('<html><body>page</body></html><!-- </BODY> -->')).toEqual([
+      '<html><body>page',
+      '</body></html><!-- </BODY> -->',
+    ])
   })
 
   it('injectAtClosingTag()', () => {

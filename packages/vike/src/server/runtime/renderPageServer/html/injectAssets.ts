@@ -13,16 +13,14 @@ import {
   injectHtmlTags,
   createHtmlHeadIfMissing,
   injectHtmlTagsUsingStream,
+  splitAtHtmlEnd,
 } from './injectAssets/injectHtmlTags.js'
 import type { HtmlPart } from './renderHtml.js'
 import { getHtmlTags, type PreloadFilter, type HtmlTag } from './injectAssets/getHtmlTags.js'
 import type { StreamFromReactStreamingPackage } from './stream/react-streaming.js'
+import { getHtmlInjector } from './htmlInjector.js'
 import type { PageContextSerialization } from './serializeContext.js'
-import {
-  getStreamedValuesHtml,
-  writeStreamedValuesHtmlAtStreamEnd,
-  type PageContextStreamedValuesHtml,
-} from './streamedValuesHtml.js'
+import type { PageContextStreamedValuesHtml } from './streamedValuesHtml.js'
 import { getViteDevScript } from './injectAssets/getViteDevScript.js'
 import type { GlobalContextServerInternal } from '../../globalContext.js'
 import '../../../assertEnvServer.js'
@@ -55,11 +53,12 @@ async function injectHtmlTagsToString(
   htmlString = injectToHtmlBegin(htmlString, htmlTags)
   htmlString = injectToHtmlEnd(htmlString, htmlTags)
   assert(htmlTags.filter((snippet) => snippet.position === 'HTML_STREAM').length === 0)
-  const streamedValuesHtml = await getStreamedValuesHtml(pageContext)
-  if (streamedValuesHtml !== null) {
-    htmlString = injectToHtmlEnd(htmlString, [{ htmlTag: streamedValuesHtml, position: 'HTML_END' }])
-  }
-  return htmlString
+  const injected: string[] = []
+  const injector = getHtmlInjector(pageContext)
+  injector._attach({ write: (html) => injected.push(html), flush() {} })
+  await injector._end()
+  const [before, after] = splitAtHtmlEnd(htmlString) ?? [htmlString, '']
+  return before + injected.join('') + after
 }
 
 function injectHtmlTagsToStream(
@@ -107,14 +106,13 @@ function injectHtmlTagsToStream(
     return htmlFragment
   }
 
-  async function injectAtStreamEnd(htmlPartsEnd: HtmlPart[], writeHtml: (html: string) => void): Promise<string> {
+  async function injectAtStreamEnd(htmlPartsEnd: HtmlPart[]): Promise<[string, string]> {
     assert(htmlTags)
     await resolvePageContextPromise(pageContext)
     const pageAssets = await pageContext.__getPageAssets()
     let htmlEnd = htmlPartsToString(htmlPartsEnd, pageAssets)
     htmlEnd = injectToHtmlEnd(htmlEnd, htmlTags)
-    htmlEnd = await writeStreamedValuesHtmlAtStreamEnd(pageContext, htmlEnd, writeHtml)
-    return htmlEnd
+    return splitAtHtmlEnd(htmlEnd) ?? [htmlEnd, '']
   }
 }
 
