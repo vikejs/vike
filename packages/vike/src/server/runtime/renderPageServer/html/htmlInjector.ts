@@ -103,7 +103,7 @@ function createHtmlInjector(): HtmlInjector {
     _onChunk() {
       if (hasFirstChunk) return
       hasFirstChunk = true
-      if (writeQueue('stream')) writer!.flush()
+      writeAndFlush('stream')
     },
     _onStreamEnd() {
       hasStreamEnded = true
@@ -132,7 +132,7 @@ function createHtmlInjector(): HtmlInjector {
   function route(html: Html, duringStream: boolean) {
     if (isEndOpen) {
       queues.end.push(html)
-      if (writeQueue('end')) writer!.flush()
+      writeAndFlush('end')
       return
     }
     if (typeof timing === 'object' && !timing.hasEnded()) {
@@ -141,6 +141,9 @@ function createHtmlInjector(): HtmlInjector {
     }
     const position = !hasFirstChunk && !hasStreamEnded && duringStream ? 'stream' : 'end'
     queues[position].push(html)
+  }
+  function writeAndFlush(position: Position) {
+    if (writeQueue(position)) writer!.flush()
   }
   function writeQueue(position: Position): boolean {
     assert(writer)
