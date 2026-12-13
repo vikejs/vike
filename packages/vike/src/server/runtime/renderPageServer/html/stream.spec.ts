@@ -230,7 +230,7 @@ describe('processStream() injections', () => {
     injector.inject('<i>')
     const getHtmlEnd = async (): Promise<[string, string]> => ['', '</html>']
     expect(await streamToString(await processStream(readable, { ...opts, injector, getHtmlEnd }))).toBe('<a><i></html>')
-    expect(() => injector.inject('<late>')).toThrow()
+    expect(() => injector.inject('<late>')).toThrow('the HTML has already been sent')
   })
 
   it("wait for the end if the stream doesn't accept injections, except `duringStream` ones", async () => {
@@ -387,7 +387,7 @@ describe('processStream() injections', () => {
     settle()
     await end
     expect(written).toEqual(['<i1>', '<i2>'])
-    expect(() => injector.inject('<late>')).toThrow()
+    expect(() => injector.inject('<late>')).toThrow('the HTML has already been sent')
   })
 
   it('flush the end of the HTML before waiting for the holds', async () => {

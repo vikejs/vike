@@ -10,6 +10,7 @@ import type { PageAsset } from '../getPageAssets.js'
 import { assertPageContextProvidedByUser } from '../../../../shared-server-client/assertPageContextProvidedByUser.js'
 import {
   injectHtmlTags,
+  injectHtmlTagsAtEnd,
   createHtmlHeadIfMissing,
   injectHtmlTagsUsingStream,
   splitAtHtmlEnd,
@@ -47,14 +48,15 @@ async function injectHtmlTagsToString(
   const pageAssets = await pageContext.__getPageAssets()
   const viteDevScript = await getViteDevScript(pageContext)
   const htmlTags = await getHtmlTags(pageContext, injectFilter, pageAssets, viteDevScript, false)
+  const injector = getHtmlInjector(pageContext)
   let htmlString = htmlPartsToString(htmlParts, pageAssets)
   htmlString = injectToHtmlBegin(htmlString, htmlTags)
-  htmlString = injectToHtmlEnd(htmlString, htmlTags)
+  htmlString = injectHtmlTagsAtEnd(htmlString, htmlTags, injector)
   assert(htmlTags.filter((snippet) => snippet.position === 'HTML_STREAM').length === 0)
   const injected: string[] = []
-  const injector = getHtmlInjector(pageContext)
   injector._attach({ write: (html) => injected.push(html), flush() {} })
   await injector._end()
+  // As is: it can be the user's HTML (`pageContext.injectToStream()`)
   const [before, after] = splitAtHtmlEnd(htmlString) ?? [htmlString, '']
   return before + injected.join('') + after
 }
@@ -88,7 +90,7 @@ function injectHtmlTagsToStream(
     await resolvePageContextPromise(pageContext)
     const pageAssets = await pageContext.__getPageAssets()
     let htmlEnd = htmlPartsToString(htmlPartsEnd, pageAssets)
-    htmlEnd = injectToHtmlEnd(htmlEnd, htmlTags)
+    htmlEnd = injectHtmlTagsAtEnd(htmlEnd, htmlTags, injector)
     return splitAtHtmlEnd(htmlEnd) ?? [htmlEnd, '']
   }
 }
@@ -96,13 +98,8 @@ function injectHtmlTagsToStream(
 function injectToHtmlBegin(htmlBegin: string, htmlTags: HtmlTag[]): string {
   // Ensure existence of `<head>`
   htmlBegin = createHtmlHeadIfMissing(htmlBegin)
-  htmlBegin = injectHtmlTags(htmlBegin, htmlTags, 'HTML_BEGIN')
+  htmlBegin = injectHtmlTags(htmlBegin, htmlTags)
   return htmlBegin
-}
-
-function injectToHtmlEnd(htmlEnd: string, htmlTags: HtmlTag[]): string {
-  htmlEnd = injectHtmlTags(htmlEnd, htmlTags, 'HTML_END')
-  return htmlEnd
 }
 
 // https://vike.dev/streaming#initial-data-after-stream-end

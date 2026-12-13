@@ -1,5 +1,10 @@
-import { injectAtOpeningTag, injectAtClosingTag, splitAtHtmlEnd } from './injectHtmlTags.js'
+import { injectAtOpeningTag, formatAtHtmlEnd, splitAtHtmlEnd } from './injectHtmlTags.js'
 import { expect, describe, it } from 'vitest'
+
+const injectAtHtmlEnd = (htmlString: string, htmlFragment: string) => {
+  const [before, after] = splitAtHtmlEnd(htmlString) ?? [htmlString, '']
+  return before + formatAtHtmlEnd(htmlFragment, htmlString) + after
+}
 
 const htmlHead1 = '<html><head></head></html>'
 const htmlHead2 = `<html>
@@ -64,14 +69,12 @@ describe('injectHtmlTags', () => {
     ])
   })
 
-  it('injectAtClosingTag()', () => {
-    expect(injectAtClosingTag('body', htmlBody1, tag1)).toMatchInlineSnapshot(
-      `"<html><body><link href="/foo.ttf"></body></html>"`,
-    )
-    expect(injectAtClosingTag('body', htmlBody1, `${tag1}${tag1}`)).toMatchInlineSnapshot(
+  it('formatAtHtmlEnd()', () => {
+    expect(injectAtHtmlEnd(htmlBody1, tag1)).toMatchInlineSnapshot(`"<html><body><link href="/foo.ttf"></body></html>"`)
+    expect(injectAtHtmlEnd(htmlBody1, `${tag1}${tag1}`)).toMatchInlineSnapshot(
       `"<html><body><link href="/foo.ttf"><link href="/foo.ttf"></body></html>"`,
     )
-    expect(injectAtClosingTag('body', htmlBody2, `${tag1}${tag1}`)).toMatchInlineSnapshot(
+    expect(injectAtHtmlEnd(htmlBody2, `${tag1}${tag1}`)).toMatchInlineSnapshot(
       `
       "<html>
         <body>
@@ -81,7 +84,7 @@ describe('injectHtmlTags', () => {
       </html>"
     `,
     )
-    expect(injectAtClosingTag('body', htmlBody3, `${tag1}${tag2}${tag1}${tag2}`)).toMatchInlineSnapshot(
+    expect(injectAtHtmlEnd(htmlBody3, `${tag1}${tag2}${tag1}${tag2}`)).toMatchInlineSnapshot(
       `
       "<html>
         <body>
@@ -97,7 +100,7 @@ describe('injectHtmlTags', () => {
 
   // https://github.com/vikejs/vike/issues/3457
   it("doesn't inject line breaks inside inline <script>/<style> nor inside attributes", () => {
-    expect(injectAtClosingTag('body', htmlBody3, `${tag3}${tag4}${tag5}${tag1}`)).toMatchInlineSnapshot(
+    expect(injectAtHtmlEnd(htmlBody3, `${tag3}${tag4}${tag5}${tag1}`)).toMatchInlineSnapshot(
       `
       "<html>
         <body>

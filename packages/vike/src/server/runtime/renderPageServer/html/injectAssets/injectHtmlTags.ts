@@ -1,6 +1,7 @@
 // Unit tests at ./injectHtmlTags.spec.ts
 
 export { injectHtmlTags }
+export { injectHtmlTagsAtEnd }
 export { injectHtmlTagsUsingStream }
 export { createHtmlHeadIfMissing }
 export { joinHtmlTags }
@@ -8,7 +9,7 @@ export { splitAtHtmlEnd }
 
 // Only needed for unit tests
 export { injectAtOpeningTag }
-export { injectAtClosingTag }
+export { formatAtHtmlEnd }
 
 import { assert, assertUsage } from '../../../../../utils/assert.js'
 import { slice } from '../../../../../utils/slice.js'
@@ -17,15 +18,29 @@ import type { HtmlTag } from './getHtmlTags.js'
 import '../../../../assertEnvServer.js'
 
 type Position = 'HTML_BEGIN' | 'HTML_END'
-function injectHtmlTags(htmlString: string, htmlTags: HtmlTag[], position: Position): string {
-  const htmlFragment = joinHtmlTags(htmlTags.filter((h) => h.position === position))
+function injectHtmlTags(htmlString: string, htmlTags: HtmlTag[]): string {
+  const htmlFragment = joinHtmlTags(htmlTags.filter((h) => h.position === 'HTML_BEGIN'))
   {
-    const res = injectAtPlaceholder(htmlFragment, htmlString, position)
+    const res = injectAtPlaceholder(htmlFragment, htmlString, 'HTML_BEGIN')
     if (res !== null) return res
   }
   if (htmlFragment) {
-    htmlString = injectHtmlFragment(position, htmlFragment, htmlString)
+    assert(tagOpeningExists('head', htmlString))
+    htmlString = injectAtOpeningTag('head', htmlString, htmlFragment)
   }
+  return htmlString
+}
+
+// At the template's placeholder, else written by the injector: in call order with the HTML injected with
+// `pageContext.injectToStream()`
+function injectHtmlTagsAtEnd(htmlString: string, htmlTags: HtmlTag[], injector: HtmlInjector): string {
+  const tags = htmlTags.filter((h) => h.position === 'HTML_END')
+  if (placeholders.HTML_END.some((placeholder) => htmlString.includes(placeholder))) {
+    const res = injectAtPlaceholder(joinHtmlTags(tags), htmlString, 'HTML_END')
+    assert(res !== null)
+    return res
+  }
+  if (tags.length > 0) injector.inject(() => formatAtHtmlEnd(joinHtmlTags(tags), htmlString))
   return htmlString
 }
 
@@ -38,24 +53,6 @@ function injectHtmlTagsUsingStream(htmlTags: HtmlTag[], injector: HtmlInjector):
 function joinHtmlTags(htmlTags: HtmlTag[]): string {
   const htmlFragment = htmlTags.map((h) => resolveHtmlTag(h.htmlTag)).join('')
   return htmlFragment
-}
-
-function injectHtmlFragment(position: Position, htmlFragment: string, htmlString: string): string {
-  if (position === 'HTML_BEGIN') {
-    assert(tagOpeningExists('head', htmlString))
-    htmlString = injectAtOpeningTag('head', htmlString, htmlFragment)
-    return htmlString
-  }
-  if (position === 'HTML_END') {
-    if (tagClosingExists('body', htmlString)) {
-      return injectAtClosingTag('body', htmlString, htmlFragment)
-    }
-    if (tagClosingExists('html', htmlString)) {
-      return injectAtClosingTag('html', htmlString, htmlFragment)
-    }
-    return htmlString + '\n' + htmlFragment
-  }
-  assert(false)
 }
 
 function resolveHtmlTag(htmlTag: HtmlTag['htmlTag']) {
@@ -80,22 +77,11 @@ function injectAtOpeningTag(tag: 'head' | 'html' | '!doctype', htmlString: strin
   return before + htmlFragment + after
 }
 
-function injectAtClosingTag(tag: 'body' | 'html', htmlString: string, htmlFragment: string): string {
-  const tagClosing = getTagClosing(tag)
-  const matches = htmlString.match(tagClosing)
-  assert(matches && matches.length >= 1)
-  const tagInstance = matches[0]
-  assert(tagInstance)
-  const htmlParts = htmlString.split(tagInstance)
-  assert(htmlParts.length >= 2)
-
-  // Insert `htmlFragment` before last `tagClosing`
-  const before = slice(htmlParts, 0, -1).join(tagInstance)
-  const after = tagInstance + slice(htmlParts, -1, 0)
-
-  htmlFragment = injectBreakLines(htmlFragment, before, after)
-
-  return before + htmlFragment + after
+// What's written before `</body>` (else `</html>`, else at the end), with the line breaks of the HTML around it
+function formatAtHtmlEnd(htmlFragment: string, htmlString: string): string {
+  const parts = splitAtHtmlEnd(htmlString)
+  if (!parts) return '\n' + htmlFragment
+  return injectBreakLines(htmlFragment, ...parts)
 }
 
 // Where Vike injects at the end of the HTML: before `</body>`, else before `</html>`. Before the last closing tag written

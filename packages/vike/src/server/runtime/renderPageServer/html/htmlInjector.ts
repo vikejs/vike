@@ -1,5 +1,6 @@
-// Writes HTML into the rendered HTML, one injector per render: the entry `<script>`, the `pageContext` JSON and the
-// streamed pageContext values. What's injected while the UI framework is streaming is written:
+// Writes HTML into the rendered HTML, one injector per render: the entry `<script>`, the `pageContext` JSON, the
+// streamed pageContext values and `pageContext.injectToStream()` calls. What's injected while the UI framework is
+// streaming is written:
 // - react-streaming: by react-streaming, which orders it with React's writes (see ./stream/react-streaming.ts).
 // - `pageContext.enableStreamInjection`: at the next task boundary after a chunk of the UI framework.
 // - Otherwise: once the UI framework's stream (or the HTML string) has ended, before `</body>` (after the stream if
@@ -13,7 +14,7 @@ export type { HtmlInjector }
 export type { HtmlInjectorTiming }
 export type { PageContextHtmlInjector }
 
-import { assert } from '../../../../utils/assert.js'
+import { assert, assertUsage } from '../../../../utils/assert.js'
 import { objectAssign } from '../../../../utils/objectAssign.js'
 import '../../../assertEnvServer.js'
 
@@ -55,7 +56,13 @@ type PageContextHtmlInjector = { _htmlInjector?: HtmlInjector }
 
 function initHtmlInjector(pageContext: Record<string, unknown>) {
   const injector = createHtmlInjector()
-  objectAssign(pageContext, { _htmlInjector: injector })
+  objectAssign(pageContext, {
+    _htmlInjector: injector,
+    injectToStream(html: string) {
+      assertUsage(typeof html === 'string', 'pageContext.injectToStream(html): argument html should be a string')
+      injector.inject(html)
+    },
+  })
 }
 function getHtmlInjector(pageContext: PageContextHtmlInjector): HtmlInjector {
   // Not set if the deprecated `injectAssets()` is used with a pageContext that isn't the hook's one
@@ -84,7 +91,9 @@ function createHtmlInjector(): HtmlInjector {
     inject(html, options) {
       // The page may still be rendering while the response was cancelled (e.g. the user closed the tab)
       if (isCancelled) return
-      assert(!isClosed)
+      if (isClosed) {
+        assertUsage(false, `Cannot inject the following because the HTML has already been sent:\n${resolve(html)}`)
+      }
       route(html, options?.duringStream ?? false)
     },
     isLive() {

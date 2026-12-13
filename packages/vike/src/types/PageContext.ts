@@ -269,6 +269,17 @@ type PageContextBuiltInServer<Data> = PageContextBuiltInCommon<Data> &
     cspNonce: string | null
 
     /**
+     * @beta Breaking changes may occur at any time (even in a patch update).
+     *
+     * Inject HTML into the HTML stream, e.g. a `<script>` that sends data to the client while the page is still streaming.
+     *
+     * Defined while the `onRenderHtml()` hook runs (and while the page renders).
+     *
+     * https://vike.dev/streaming#pagecontext-injecttostream
+     */
+    injectToStream?: (html: string) => void
+
+    /**
      * @experimental It can be removed at any time (even in a patch update). Reach out to the Vike maintainers on GitHub before using it.
      *
      * List of previous `pageContext` aborted by `throw redirect()` or `throw render()` that led to the final rendered page.

@@ -1,16 +1,19 @@
 export { onRenderHtml }
 
 import { escapeInject } from 'vike/server'
+import type { PageContextServer } from 'vike/types'
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 // TEST: Vike injects into the HTML stream of a UI framework other than React (https://vike.dev/streaming#enablestreaminjection)
-function onRenderHtml() {
+function onRenderHtml(pageContext: PageContextServer) {
   const encoder = new TextEncoder()
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       controller.enqueue(encoder.encode('<h1>Stream injection</h1><p id="value">pending</p>'))
-      await sleep(1000)
+      await sleep(300)
+      pageContext.injectToStream!('<p id="injected">injected</p>')
+      await sleep(700)
       controller.enqueue(encoder.encode('<p id="last">last</p>'))
       controller.close()
     },
