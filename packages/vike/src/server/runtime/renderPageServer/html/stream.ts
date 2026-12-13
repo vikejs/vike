@@ -655,6 +655,9 @@ async function createStreamWrapper({
       },
     })
 
+    // Reported by destroy() above: not to the process
+    writableProxy.on('error', () => {})
+
     // Forward the flush() call
     objectAssign(writableProxy, {
       flush: () => {
