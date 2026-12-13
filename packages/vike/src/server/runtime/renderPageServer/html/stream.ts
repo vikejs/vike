@@ -364,14 +364,12 @@ async function processStream(
   streamOriginal: StreamProviderAny,
   {
     injectStringAtBegin,
-    injectStringAfterFirstChunk,
     injector,
     getHtmlEnd,
     onErrorWhileStreaming,
     enableEagerStreaming,
   }: {
     injectStringAtBegin?: () => Promise<string>
-    injectStringAfterFirstChunk?: () => string | null
     /** Also told when the stream is cancelled (e.g. the user closed the tab) or failed */
     injector: HtmlInjector
     /** The end of the HTML: the injector writes its HTML between the two parts (e.g. before `</body>`) */
@@ -391,7 +389,6 @@ async function processStream(
   let resolve: (result: StreamProviderNormalized) => void
   let reject: (err: unknown) => void
   let promiseHasResolved = false
-  let injectStringAfterFirstChunk_done = false
   const onCancel = () => injector._onCancel()
   const onError = (err: unknown) => {
     // The HTML won't end: its streamed pageContext values won't be sent
@@ -402,7 +399,7 @@ async function processStream(
       onErrorWhileStreaming(err)
     }
   }
-  injector._attach({ write: writeStream, flush: flushStream })
+  injector._attach({ write: writeStream, flush: flushStream, onError })
   const streamWrapperPromise = new Promise<StreamProviderNormalized>((resolve_, reject_) => {
     resolve = (streamWrapper) => {
       promiseHasResolved = true
@@ -442,11 +439,7 @@ async function processStream(
     onData(chunk: unknown) {
       onStreamDataOrEnd(() => {
         writeStream(chunk)
-        if (injectStringAfterFirstChunk && !injectStringAfterFirstChunk_done) {
-          const injectedChunk = injectStringAfterFirstChunk()
-          if (injectedChunk !== null) writeStream(injectedChunk)
-          injectStringAfterFirstChunk_done = true
-        }
+        injector._onChunk()
       })
     },
     async onEnd(isCancel_) {
@@ -463,6 +456,7 @@ async function processStream(
         })
         if (!isCancel()) {
           try {
+            injector._onStreamEnd()
             const htmlEnd = getHtmlEnd ? await getHtmlEnd() : null
             await injector._end(htmlEnd?.[0])
             if (htmlEnd && !isCancel()) writeStream(htmlEnd[1])

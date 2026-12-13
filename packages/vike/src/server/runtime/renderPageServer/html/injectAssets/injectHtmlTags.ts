@@ -12,7 +12,7 @@ export { injectAtClosingTag }
 
 import { assert, assertUsage } from '../../../../../utils/assert.js'
 import { slice } from '../../../../../utils/slice.js'
-import type { StreamFromReactStreamingPackage } from '../stream/react-streaming.js'
+import type { HtmlInjector } from '../htmlInjector.js'
 import type { HtmlTag } from './getHtmlTags.js'
 import '../../../../assertEnvServer.js'
 
@@ -29,16 +29,10 @@ function injectHtmlTags(htmlString: string, htmlTags: HtmlTag[], position: Posit
   return htmlString
 }
 
-// Is it worth it? Should we remove this? https://github.com/vikejs/vike/pull/1740#issuecomment-2230540892
-function injectHtmlTagsUsingStream(
-  htmlTags: HtmlTag[],
-  streamFromReactStreamingPackage: StreamFromReactStreamingPackage,
-): void {
-  const htmlFragment = joinHtmlTags(htmlTags.filter((h) => h.position === 'HTML_STREAM'))
-  if (htmlFragment) {
-    assert(!streamFromReactStreamingPackage.hasStreamEnded())
-    streamFromReactStreamingPackage.injectToStream(htmlFragment, { flush: true })
-  }
+function injectHtmlTagsUsingStream(htmlTags: HtmlTag[], injector: HtmlInjector): void {
+  const tags = htmlTags.filter((h) => h.position === 'HTML_STREAM')
+  if (tags.length === 0) return
+  injector.inject(() => joinHtmlTags(tags), { duringStream: true })
 }
 
 function joinHtmlTags(htmlTags: HtmlTag[]): string {

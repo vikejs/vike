@@ -26,8 +26,7 @@ import {
   StreamTypePatch,
   StreamProviderNormalized,
 } from './stream.js'
-import { getReactStreaming, isStreamFromReactStreamingPackage } from './stream/react-streaming.js'
-import type { StreamFromReactStreamingPackage } from './stream/react-streaming.js'
+import { getReactStreaming } from './stream/react-streaming.js'
 import { getHtmlInjector } from './htmlInjector.js'
 import type { PageAsset } from '../getPageAssets.js'
 import type { PreloadFilter } from './injectAssets/getHtmlTags.js'
@@ -119,23 +118,12 @@ async function renderHtmlStream(
   }
 
   if (injectString) {
-    let streamFromReactStreamingPackage: null | StreamFromReactStreamingPackage = null
-    if (isStreamFromReactStreamingPackage(streamOriginal) && !streamOriginal.disabled) {
-      streamFromReactStreamingPackage = streamOriginal
-    }
-    const { injectAtStreamBegin, injectAtStreamAfterFirstChunk, injectAtStreamEnd } = injectHtmlTagsToStream(
-      pageContext,
-      streamFromReactStreamingPackage,
-      injectFilter,
-    )
+    const { injectAtStreamBegin, injectAtStreamEnd } = injectHtmlTagsToStream(pageContext, injectFilter)
     processStreamOptions.injectStringAtBegin = async () => {
       return await injectAtStreamBegin(injectString.htmlPartsBegin)
     }
     processStreamOptions.getHtmlEnd = async () => {
       return await injectAtStreamEnd(injectString.htmlPartsEnd)
-    }
-    processStreamOptions.injectStringAfterFirstChunk = () => {
-      return injectAtStreamAfterFirstChunk()
     }
   }
 

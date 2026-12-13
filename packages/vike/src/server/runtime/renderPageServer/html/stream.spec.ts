@@ -159,6 +159,23 @@ describe('processStream() injections', () => {
     return injector
   }
 
+  it('`duringStream` ones are written right after the first chunk: the chunks after it may end in the middle of a tag', async () => {
+    const injector = createInjector()
+    let resolved = 0
+    injector.inject(() => (resolved++, '<i>'), { duringStream: true })
+    const pipe: StreamPipeNode = (writable) => {
+      writable.write('<p>ok</p>')
+      writable.write('<span title="')
+      setTimeout(() => {
+        writable.write('hi">')
+        writable.end()
+      }, 10)
+    }
+    stampPipe(pipe, 'node-stream')
+    expect(await streamToString(await processStream(pipe, { ...opts, injector }))).toBe('<p>ok</p><i><span title="hi">')
+    expect(resolved).toBe(1)
+  })
+
   it('are written before the end, and rejected once the HTML has been sent', async () => {
     const injector = createInjector()
     const readable = new Readable({ read() {} })
@@ -170,9 +187,10 @@ describe('processStream() injections', () => {
     expect(() => injector.inject('<late>')).toThrow()
   })
 
-  it("wait for the end if the stream doesn't accept injections", async () => {
+  it("wait for the end if the stream doesn't accept injections, except `duringStream` ones", async () => {
     const injector = createInjector('deferred')
     injector.inject('<i>')
+    injector.inject('<d>', { duringStream: true })
     const readable = new Readable({ read() {} })
     readable.push('<a>')
     setTimeout(() => {
@@ -182,7 +200,7 @@ describe('processStream() injections', () => {
     // The template's end: the injected HTML goes before `</body>`
     const getHtmlEnd = async (): Promise<[string, string]> => ['<x>', '</body>']
     expect(await streamToString(await processStream(readable, { ...opts, injector, getHtmlEnd }))).toBe(
-      '<a><b><x><i></body>',
+      '<a><d><b><x><i></body>',
     )
   })
 
@@ -198,6 +216,28 @@ describe('processStream() injections', () => {
     injector._attach({ write: (html) => written.push(html), flush() {} })
     await injector._end()
     expect(written).toEqual(['<i>'])
+  })
+
+  it('report an error thrown while writing to the stream (e.g. while serializing the pageContext)', async () => {
+    const injector = createInjector()
+    const err = new Error('Some passToClient getter throws')
+    const readable = new Readable({ read() {} })
+    readable.push('<a>')
+    setTimeout(() => {
+      readable.push('<b>')
+      readable.push(null)
+    }, 10)
+    let errorReported: unknown
+    const onErrorWhileStreaming = (e: unknown) => (errorReported = e)
+    const streamWrapper = await processStream(readable, { onErrorWhileStreaming, injector })
+    injector.inject(
+      () => {
+        throw err
+      },
+      { duringStream: true },
+    )
+    await streamToString(streamWrapper)
+    expect(errorReported).toBe(err)
   })
 
   it("report an error thrown while ending the HTML (e.g. the pageContext JSON can't be serialized)", async () => {

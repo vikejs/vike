@@ -1,8 +1,9 @@
-// Writes HTML into the rendered HTML, one injector per render: the streamed pageContext values. What's injected while the
-// UI framework is streaming is written:
+// Writes HTML into the rendered HTML, one injector per render: the entry `<script>`, the `pageContext` JSON and the
+// streamed pageContext values. What's injected while the UI framework is streaming is written:
 // - react-streaming: by react-streaming, which orders it with React's writes (see ./stream/react-streaming.ts).
 // - Otherwise: once the UI framework's stream (or the HTML string) has ended, before `</body>` (after the stream if
-//   `onRenderHtml()` returns it without an HTML template).
+//   `onRenderHtml()` returns it without an HTML template). Except `injectScriptsAt: 'HTML_STREAM'` tags: right after
+//   the UI framework's first chunk.
 
 export { initHtmlInjector }
 export { getHtmlInjector }
@@ -15,16 +16,26 @@ import { assert } from '../../../../utils/assert.js'
 import { objectAssign } from '../../../../utils/objectAssign.js'
 import '../../../assertEnvServer.js'
 
+/** A function is called when the HTML is written (e.g. so that the `pageContext` JSON includes what the stream's first chunk set) */
+type Html = string | (() => string)
 type Writer = {
   write: (html: string) => void
   flush: () => void
+  /** Without it, the error is thrown to the caller of `_end()` */
+  onError?: (err: unknown) => void
 }
+/** Where the HTML is written if it isn't written right away: in the stream (after the content the UI framework has
+ * written so far), or at the end (before `</body>`) */
+type Position = 'stream' | 'end'
 type HtmlInjectorTiming =
   | 'deferred'
   // react-streaming
   | { write: (html: string) => void; hasEnded: () => boolean }
 type HtmlInjector = {
-  inject: (html: string) => void
+  /** `duringStream`: written right after the stream's first chunk even if the stream doesn't accept injections
+   * (`injectScriptsAt: 'HTML_STREAM'`) */
+  inject: (html: Html, options?: { duringStream?: boolean }) => void
+  isLive: () => boolean
   /** The response was cancelled (e.g. the user closed the tab) or failed: nothing is written anymore */
   isCancelled: () => boolean
   /** The HTML ends once `done` settles (one hold per render: the streamed `pageContext` values); `cancel()` is called if
@@ -32,7 +43,9 @@ type HtmlInjector = {
   keepOpen: (hold: { done: Promise<unknown>; cancel: () => void }) => void
   _setTiming: (timing: HtmlInjectorTiming) => void
   _attach: (writer: Writer) => void
-  /** Writes `htmlBefore`, then what's pending; closes once the hold settled */
+  _onChunk: () => void
+  _onStreamEnd: () => void
+  /** Writes what belongs in the stream, `htmlBefore`, then the rest; closes once all holds settled */
   _end: (htmlBefore?: string) => Promise<void>
   _onCancel: () => void
 }
@@ -52,18 +65,26 @@ function createHtmlInjector(): HtmlInjector {
   let timing: HtmlInjectorTiming = 'deferred'
   let writer: null | Writer = null
   /** What's injected and not written yet, in call order */
-  const pending: string[] = []
+  const queues: Record<Position, Html[]> = { stream: [], end: [] }
   let hold: null | { done: Promise<unknown>; cancel: () => void } = null
+  let hasFirstChunk = false
+  let hasStreamEnded = false
+  let isWriting = false
   let isEndOpen = false
   let isClosed = false
   let isCancelled = false
 
   return {
-    inject(html) {
+    inject(html, options) {
       // The page may still be rendering while the response was cancelled (e.g. the user closed the tab)
       if (isCancelled) return
       assert(!isClosed)
-      route(html)
+      route(html, options?.duringStream ?? false)
+    },
+    isLive() {
+      if (hasStreamEnded || isEndOpen) return false
+      if (typeof timing === 'object') return !timing.hasEnded()
+      return false
     },
     isCancelled: () => isCancelled,
     keepOpen(hold_) {
@@ -72,21 +93,35 @@ function createHtmlInjector(): HtmlInjector {
     },
     _setTiming(timing_) {
       timing = timing_
-      pending.splice(0).forEach(route)
+      // Injected while the `onRenderHtml()` hook ran (Vike injects its `HTML_STREAM` tags once the stream started)
+      assert(queues.stream.length === 0)
+      queues.end.splice(0).forEach((html) => route(html, false))
     },
     _attach(writer_) {
       writer = writer_
+    },
+    _onChunk() {
+      if (hasFirstChunk) return
+      hasFirstChunk = true
+      if (writeQueue('stream')) writer!.flush()
+    },
+    _onStreamEnd() {
+      hasStreamEnded = true
     },
     async _end(htmlBefore = '') {
       if (isEndOpen || isClosed) return
       assert(writer)
       isEndOpen = true
-      const html = htmlBefore + pending.splice(0).join('')
-      if (html) {
-        writer.write(html)
-        // Also if only `htmlBefore` is written: it can contain the entry `<script>`, while the hold can take long
-        writer.flush()
+      // The stream can end without a chunk
+      let hasWritten = writeQueue('stream')
+      if (isClosed) return
+      if (htmlBefore) {
+        writer.write(htmlBefore)
+        hasWritten = true
       }
+      if (writeQueue('end')) hasWritten = true
+      // Also if only `htmlBefore` was written: it can contain the entry `<script>`, while the holds can take long
+      if (hasWritten) writer.flush()
       // Set by now: the `pageContext` JSON, which starts the streamed values, has been written
       await hold?.done.catch(() => {})
       close()
@@ -94,17 +129,54 @@ function createHtmlInjector(): HtmlInjector {
     _onCancel: cancel,
   }
 
-  function route(html: string) {
+  function route(html: Html, duringStream: boolean) {
     if (isEndOpen) {
-      writer!.write(html)
-      writer!.flush()
+      queues.end.push(html)
+      if (writeQueue('end')) writer!.flush()
       return
     }
     if (typeof timing === 'object' && !timing.hasEnded()) {
-      timing.write(html)
+      timing.write(resolve(html))
       return
     }
-    pending.push(html)
+    const position = !hasFirstChunk && !hasStreamEnded && duringStream ? 'stream' : 'end'
+    queues[position].push(html)
+  }
+  function writeQueue(position: Position): boolean {
+    assert(writer)
+    // Resolving an HTML function can inject (e.g. the `pageContext` JSON starts streaming its values): the loop below
+    // writes it afterwards
+    if (isWriting) return false
+    isWriting = true
+    let hasWritten = false
+    const queue = queues[position]
+    // Removed once written, all at once: `shift()` is linear (the queue can grow while it's written)
+    let i = 0
+    try {
+      while (!isClosed && i < queue.length) {
+        const html = queue[i++]!
+        let htmlResolved: string
+        try {
+          htmlResolved = resolve(html)
+        } catch (err) {
+          onWriteError(err)
+          break
+        }
+        writer.write(htmlResolved)
+        hasWritten = true
+      }
+    } finally {
+      queue.splice(0, i)
+      isWriting = false
+    }
+    return hasWritten
+  }
+  // Resolving the HTML runs user code (e.g. a `passToClient` getter), possibly in a timer: no caller can catch the error
+  function onWriteError(err: unknown) {
+    assert(writer)
+    if (!writer.onError) throw err
+    cancel()
+    writer.onError(err)
   }
   function cancel() {
     if (isCancelled) return
@@ -114,6 +186,11 @@ function createHtmlInjector(): HtmlInjector {
   }
   function close() {
     isClosed = true
-    pending.length = 0
+    queues.stream.length = 0
+    queues.end.length = 0
   }
+}
+
+function resolve(html: Html): string {
+  return typeof html === 'string' ? html : html()
 }
