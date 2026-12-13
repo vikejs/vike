@@ -134,6 +134,7 @@ async function prerenderPageEntry(
 ) {
   objectAssign(pageContext, {
     pageContextsAborted: [],
+    errorWhileRendering: null as null | Error,
   })
 
   /* Should we execute the guard() hook upon pre-rendering? Is there a use case for this?
@@ -157,6 +158,8 @@ async function prerenderPageEntry(
   )
   const documentHtml = await getHtmlString(htmlRender)
   assert(typeof documentHtml === 'string')
+  // The HTML stream reports an error that happens once it has started (e.g. a source that fails), and ends early
+  if (pageContext.errorWhileRendering) throw pageContext.errorWhileRendering
   // The streamed pageContext values were read while rendering the HTML: the same lines go into `index.pageContext.json`, and
   // a value that failed makes pre-rendering fail (also without Client Routing)
   const streamedValuesLines = await getStreamedValuesLinesPrerendered(pageContext)
