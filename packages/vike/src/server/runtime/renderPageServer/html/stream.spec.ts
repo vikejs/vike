@@ -154,6 +154,21 @@ describe('the response', () => {
     expect(onCancels.sort()).toEqual(['pipe node', 'readable web'])
   })
 
+  it("doesn't write the end of the HTML once the response is closed", async () => {
+    let endInjected = false
+    const injectStringAtEnd = async () => {
+      endInjected = true
+      return '</html>'
+    }
+    const pipe: StreamPipeNode = (writable) => writable.write('a')
+    stampPipe(pipe, 'node-stream')
+    const res = response()
+    ;((await processStream(pipe, { ...opts, injectStringAtEnd })) as StreamPipeNode)(res)
+    res.destroy()
+    await sleep(10)
+    expect(endInjected).toBe(false)
+  })
+
   it('stops every kind of source when the response closes early', async () => {
     const stopped: string[] = []
     const onCancels: string[] = []
