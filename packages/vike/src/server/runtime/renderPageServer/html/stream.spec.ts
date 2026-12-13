@@ -176,6 +176,52 @@ describe('processStream() injections', () => {
     expect(resolved).toBe(1)
   })
 
+  it('are written after the first burst of chunks, never inside it', async () => {
+    const injector = createInjector('taskBoundary')
+    let resolved = 0
+    injector.inject(() => (resolved++, '<i>'))
+    const pipe: StreamPipeNode = (writable) => {
+      writable.write('<a>')
+      writable.write('<b>')
+      setTimeout(() => {
+        writable.write('<c>')
+        writable.end()
+      }, 10)
+    }
+    stampPipe(pipe, 'node-stream')
+    expect(await streamToString(await processStream(pipe, { ...opts, injector }))).toBe('<a><b><i><c>')
+    expect(resolved).toBe(1)
+  })
+
+  it('wait for a burst delivered across microtasks', async () => {
+    const injector = createInjector('taskBoundary')
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(encode('<a>'))
+        setTimeout(() => {
+          controller.enqueue(encode('<b1>'))
+          queueMicrotask(() => injector.inject('<i>'))
+          controller.enqueue(encode('<b2>'))
+          setTimeout(() => controller.close(), 10)
+        }, 10)
+      },
+    })
+    expect(await streamToString(await processStream(stream, { ...opts, injector }))).toBe('<a><b1><b2><i>')
+  })
+
+  it('wait for chunks of a Node.js Readable pushed in the same task', async () => {
+    const injector = createInjector('taskBoundary')
+    const readable = new Readable({ read() {} })
+    readable.push('<a>')
+    setTimeout(() => {
+      readable.push('<b1>')
+      injector.inject('<i>')
+      readable.push('<b2>')
+      setTimeout(() => readable.push(null), 10)
+    }, 10)
+    expect(await streamToString(await processStream(readable, { ...opts, injector }))).toBe('<a><b1><b2><i>')
+  })
+
   it('are written before the end, and rejected once the HTML has been sent', async () => {
     const injector = createInjector()
     const readable = new Readable({ read() {} })
@@ -202,6 +248,22 @@ describe('processStream() injections', () => {
     expect(await streamToString(await processStream(readable, { ...opts, injector, getHtmlEnd }))).toBe(
       '<a><d><b><x><i></body>',
     )
+  })
+
+  it.each([
+    // Only the HTML_STREAM tags belong in the stream
+    ['deferred', { duringStream: true }, '<a><s><tail><e></body>'],
+    // All that's injected while streaming belongs in the stream
+    ['taskBoundary', {}, '<a><s><e><tail></body>'],
+  ] as const)('stay in the stream if it ends before the next task boundary (%s)', async (timing, options, expected) => {
+    const injector = createInjector(timing)
+    injector.inject('<s>', options)
+    const readable = new Readable({ read() {} })
+    readable.push('<a>')
+    readable.push(null)
+    const getHtmlEnd = async (): Promise<[string, string]> => ['<tail>', '</body>']
+    injector.inject('<e>')
+    expect(await streamToString(await processStream(readable, { ...opts, injector, getHtmlEnd }))).toBe(expected)
   })
 
   it("aren't given to react-streaming once React's stream has ended", async () => {
@@ -541,7 +603,7 @@ describe('the response', () => {
 describe('processStream() failures', () => {
   const encode = (s: string) => new TextEncoder().encode(s)
   const sourceKinds = ['readable node', 'readable web', 'pipe node', 'pipe web'] as const
-  const timings = ['deferred'] as const
+  const timings = ['deferred', 'taskBoundary'] as const
   const failures = ['first chunk', 'during the stream', 'end of the HTML', 'after the end', 'source'] as const
   // The response's `write()` and `flush()` (e.g. compression middleware): only a Node.js Writable throws them, or
   // errors after a write

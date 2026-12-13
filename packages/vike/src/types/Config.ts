@@ -270,6 +270,8 @@ type OnRenderHtmlPageContextReturn = Partial<
   Vike.PageContext & {
     /** See https://vike.dev/streaming */
     enableEagerStreaming: boolean
+    /** See https://vike.dev/streaming#enablestreaminjection */
+    enableStreamInjection: boolean
   }
 >
 /** @deprecated This type is deprecated, see:

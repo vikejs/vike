@@ -1,6 +1,7 @@
 // Writes HTML into the rendered HTML, one injector per render: the entry `<script>`, the `pageContext` JSON and the
 // streamed pageContext values. What's injected while the UI framework is streaming is written:
 // - react-streaming: by react-streaming, which orders it with React's writes (see ./stream/react-streaming.ts).
+// - `pageContext.enableStreamInjection`: at the next task boundary after a chunk of the UI framework.
 // - Otherwise: once the UI framework's stream (or the HTML string) has ended, before `</body>` (after the stream if
 //   `onRenderHtml()` returns it without an HTML template). Except `injectScriptsAt: 'HTML_STREAM'` tags: right after
 //   the UI framework's first chunk.
@@ -29,6 +30,7 @@ type Writer = {
 type Position = 'stream' | 'end'
 type HtmlInjectorTiming =
   | 'deferred'
+  | 'taskBoundary'
   // react-streaming
   | { write: (html: string) => void; hasEnded: () => boolean }
 type HtmlInjector = {
@@ -61,6 +63,9 @@ function getHtmlInjector(pageContext: PageContextHtmlInjector): HtmlInjector {
   return pageContext._htmlInjector
 }
 
+// `enableStreamInjection`: a chunk may end in the middle of a tag (e.g. React writes 2048-byte pieces) while the UI
+// framework writes the chunks of a burst within one task (synchronously, or across microtasks such as `reader.read()`
+// of a Web Stream): we only write at a task boundary, after a chunk of the UI framework.
 function createHtmlInjector(): HtmlInjector {
   let timing: HtmlInjectorTiming = 'deferred'
   let writer: null | Writer = null
@@ -69,6 +74,7 @@ function createHtmlInjector(): HtmlInjector {
   let hold: null | { done: Promise<unknown>; cancel: () => void } = null
   let hasFirstChunk = false
   let hasStreamEnded = false
+  let isScheduled = false
   let isWriting = false
   let isEndOpen = false
   let isClosed = false
@@ -84,7 +90,7 @@ function createHtmlInjector(): HtmlInjector {
     isLive() {
       if (hasStreamEnded || isEndOpen) return false
       if (typeof timing === 'object') return !timing.hasEnded()
-      return false
+      return timing === 'taskBoundary'
     },
     isCancelled: () => isCancelled,
     keepOpen(hold_) {
@@ -101,9 +107,10 @@ function createHtmlInjector(): HtmlInjector {
       writer = writer_
     },
     _onChunk() {
-      if (hasFirstChunk) return
+      const isFirstChunk = !hasFirstChunk
       hasFirstChunk = true
-      writeAndFlush('stream')
+      if (timing === 'taskBoundary') schedule()
+      else if (isFirstChunk) writeAndFlush('stream')
     },
     _onStreamEnd() {
       hasStreamEnded = true
@@ -112,7 +119,7 @@ function createHtmlInjector(): HtmlInjector {
       if (isEndOpen || isClosed) return
       assert(writer)
       isEndOpen = true
-      // The stream can end without a chunk
+      // The stream can end without a chunk, or before the next task boundary
       let hasWritten = writeQueue('stream')
       if (isClosed) return
       if (htmlBefore) {
@@ -139,8 +146,20 @@ function createHtmlInjector(): HtmlInjector {
       timing.write(resolve(html))
       return
     }
-    const position = !hasFirstChunk && !hasStreamEnded && duringStream ? 'stream' : 'end'
+    const position =
+      !hasStreamEnded && (timing === 'taskBoundary' || (duringStream && !hasFirstChunk)) ? 'stream' : 'end'
     queues[position].push(html)
+    schedule()
+  }
+  function schedule() {
+    if (timing !== 'taskBoundary' || !hasFirstChunk || hasStreamEnded || isScheduled) return
+    if (queues.stream.length === 0) return
+    isScheduled = true
+    setMacrotask(() => {
+      isScheduled = false
+      if (isClosed || hasStreamEnded || isEndOpen) return
+      writeAndFlush('stream')
+    })
   }
   function writeAndFlush(position: Position) {
     if (writeQueue(position)) writer!.flush()
@@ -196,4 +215,8 @@ function createHtmlInjector(): HtmlInjector {
 
 function resolve(html: Html): string {
   return typeof html === 'string' ? html : html()
+}
+function setMacrotask(fn: () => void) {
+  if (typeof setImmediate === 'function') setImmediate(fn)
+  else setTimeout(fn, 0)
 }

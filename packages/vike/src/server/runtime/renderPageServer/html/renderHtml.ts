@@ -103,13 +103,17 @@ async function renderDocumentHtml(
 async function renderHtmlStream(
   streamOriginal: StreamProviderAny & { injectionBuffer?: string[] },
   injectString: null | { htmlPartsBegin: HtmlPart[]; htmlPartsEnd: HtmlPart[] },
-  pageContext: PageContextInjectAssets & { enableEagerStreaming?: boolean; _isStream: true },
+  pageContext: PageContextInjectAssets & {
+    enableEagerStreaming?: boolean
+    enableStreamInjection?: boolean
+    _isStream: true
+  },
   onErrorWhileStreaming: (err: unknown) => void,
   injectFilter: PreloadFilter,
 ) {
   const reactStreaming = getReactStreaming(streamOriginal)
   const injector = getHtmlInjector(pageContext)
-  injector._setTiming(reactStreaming?.timing ?? 'deferred')
+  injector._setTiming(reactStreaming?.timing ?? (pageContext.enableStreamInjection ? 'taskBoundary' : 'deferred'))
 
   const processStreamOptions: Parameters<typeof processStream>[1] = {
     onErrorWhileStreaming,
