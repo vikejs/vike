@@ -367,7 +367,7 @@ async function processStream(
     injectStringAtEnd,
     onErrorWhileStreaming,
     enableEagerStreaming,
-    onCancel,
+    onCancel: onCancelOption,
   }: {
     injectStringAtBegin?: () => Promise<string>
     injectStringAfterFirstChunk?: () => string | null
@@ -391,6 +391,11 @@ async function processStream(
   let reject: (err: unknown) => void
   let promiseHasResolved = false
   let injectStringAfterFirstChunk_done = false
+  let isCancelled = false
+  const onCancel = () => {
+    isCancelled = true
+    onCancelOption()
+  }
   const onError = (err: unknown) => {
     // The HTML won't end: its streamed pageContext values won't be sent
     onCancel()
@@ -446,7 +451,10 @@ async function processStream(
         }
       })
     },
-    async onEnd(isCancel) {
+    async onEnd(isCancel_) {
+      // A pipe's source ends after the response was closed, without telling it was cancelled. The response can also be
+      // cancelled while the end is written.
+      const isCancel = () => isCancel_ || isCancelled
       try {
         assert(!onEndWasCalled)
         onEndWasCalled = true
@@ -455,13 +463,13 @@ async function processStream(
         onStreamDataOrEnd(() => {
           streamOriginalEnded = true
         })
-        if (injectStringAtEnd && !isCancel) {
+        if (injectStringAtEnd && !isCancel()) {
           try {
             const injectedChunk = await injectStringAtEnd((html) => {
               writeStream(html)
               flushStream()
             })
-            writeStream(injectedChunk)
+            if (!isCancel()) writeStream(injectedChunk)
           } catch (err) {
             if (isVikeBug(err)) throw err
             // E.g. the `pageContext` JSON can't be serialized: the HTML won't end
@@ -470,7 +478,7 @@ async function processStream(
         }
         await promiseReadyToWrite // E.g. if the user calls the pipe wrapper after the original writable has ended
         assert(isReady())
-        if (!isCancel) flushBuffer()
+        if (!isCancel()) flushBuffer()
         streamClosed = true
         debug('stream ended')
       } catch (err) {
