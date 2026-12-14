@@ -19,6 +19,11 @@ function parsePageContextHtml(pageContextJson: string, abortSignal?: AbortSignal
   const linesQueued = Array.isArray(g.__vike_streamed) ? g.__vike_streamed : []
   g.__vike_streamed = { push: receiver.onLine }
   linesQueued.forEach(receiver.onLine)
+  // The server ends the HTML only once all values have ended: a document that ended without them was cut short
+  const onDocumentEnd = () =>
+    receiver.fail(new Error('The HTML response ended before the streamed pageContext values ended'))
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', onDocumentEnd, { once: true })
+  else onDocumentEnd()
   return pageContext
 }
 

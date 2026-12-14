@@ -80,6 +80,15 @@ function runScripts(html: string, nonce: string) {
     new Function(content!)()
   })
 }
+// A document being parsed: `endDocument()` is the parser reaching its end
+function setDocument() {
+  const document = Object.assign(new EventTarget(), { readyState: 'loading' })
+  ;(globalThis as any).document = document
+  return function endDocument() {
+    document.readyState = 'interactive'
+    document.dispatchEvent(new Event('DOMContentLoaded'))
+  }
+}
 async function firstRender(obj: Record<string, unknown>, { runScriptsFirst = false } = {}) {
   const g = globalThis as any
   g.self = globalThis
@@ -138,6 +147,7 @@ async function expectValues(pageContext: any) {
 
 beforeEach(() => {
   vi.mocked(logRuntimeError).mockClear()
+  setDocument()
 })
 
 describe('client-side navigation', () => {
@@ -234,6 +244,17 @@ describe('first render (HTML)', () => {
     expect(await pageContext.p).toEqual({ xss })
     expect(new TextDecoder().decode((await readAll(pageContext.s))[0] as Uint8Array)).toBe(xss)
     expect(await getHtml()).not.toContain('</script><script>alert')
+  })
+
+  it('a document that ends without the values fails the values still pending', async () => {
+    ;(globalThis as any).self = globalThis
+    const serialized = serializePageContextHtml(getPageContextHtml({ p: new Promise(() => {}) }), null)
+    const endDocument = setDocument()
+    const pageContext = parsePageContextHtml(serialized) as any
+    endDocument()
+    await expect(pageContext.p).rejects.toThrow('ended before')
+    // The client runtime loaded after the document ended
+    await expect((parsePageContextHtml(serialized) as any).p).rejects.toThrow('ended before')
   })
 
   it('HTML stream: the values are written before </body> once the HTML stream ends, then as they are produced', async () => {
