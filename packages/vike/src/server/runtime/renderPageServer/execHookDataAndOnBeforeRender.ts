@@ -3,7 +3,7 @@ export { execHookDataAndOnBeforeRender }
 import { assertOnBeforeRenderHookReturn } from '../../../shared-server-client/assertOnBeforeRenderHookReturn.js'
 import { execHookServer, type PageContextExecHookServer } from './execHookServer.js'
 import type { PageContext_logRuntime } from '../loggerRuntime.js'
-import { catchStreamedPromises } from './streamedValues/catchStreamedPromises.js'
+import { logPromiseRejections } from './streamedValues/logPromiseRejections.js'
 import '../../assertEnvServer.js'
 
 async function execHookDataAndOnBeforeRender(
@@ -24,7 +24,7 @@ async function execHookDataAndOnBeforeRender(
     const pageContextFromHook = {
       data: dataHook.hookReturn,
     }
-    catchStreamedPromises(pageContextFromHook.data, pageContext)
+    logPromiseRejections(pageContextFromHook.data, pageContext)
     Object.assign(pageContext, pageContextFromHook)
 
     // Execute +onData

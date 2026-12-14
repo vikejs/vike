@@ -23,7 +23,7 @@ import { getPageContextPublicServer } from './getPageContextPublicServer.js'
 import type { PageContextPromise } from './html/injectAssets.js'
 import { assertHookReturnedObject } from '../../../shared-server-client/assertHookReturnedObject.js'
 import { logRuntimeError } from '../loggerRuntime.js'
-import { catchStreamedPromises } from './streamedValues/catchStreamedPromises.js'
+import { logPromiseRejections } from './streamedValues/logPromiseRejections.js'
 import type { PageContextSerialization } from './html/serializeContext.js'
 import pc from '@brillout/picocolors'
 import { execHookSingleWithReturn, type PageContextExecHook } from '../../../shared-server-client/hooks/execHook.js'
@@ -88,7 +88,7 @@ async function execHookOnRenderHtml(
     hook,
   )
 
-  catchStreamedPromises(pageContextProvidedByRenderHook, pageContext)
+  logPromiseRejections(pageContextProvidedByRenderHook, pageContext)
   Object.assign(pageContext, pageContextProvidedByRenderHook)
   objectAssign(pageContext, { _pageContextPromise: pageContextPromise })
 
