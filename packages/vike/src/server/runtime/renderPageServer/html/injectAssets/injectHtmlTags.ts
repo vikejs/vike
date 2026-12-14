@@ -32,7 +32,7 @@ function injectHtmlTags(htmlString: string, htmlTags: HtmlTag[]): string {
 }
 
 // At the template's placeholder, else written by the injector: in call order with the HTML injected with
-// `pageContext.injectToStream()`
+// `injectToStream()`
 function injectHtmlTagsAtEnd(htmlString: string, htmlTags: HtmlTag[], injector: HtmlInjector): string {
   const tags = htmlTags.filter((h) => h.position === 'HTML_END')
   if (placeholders.HTML_END.some((placeholder) => htmlString.includes(placeholder))) {

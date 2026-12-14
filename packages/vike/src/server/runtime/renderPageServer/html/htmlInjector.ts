@@ -1,5 +1,5 @@
 // Writes HTML into the rendered HTML, one injector per render: the entry `<script>`, the `pageContext` JSON, the
-// streamed pageContext values and `pageContext.injectToStream()` calls. What's injected while the UI framework is
+// streamed pageContext values and `injectToStream()` calls. What's injected while the UI framework is
 // streaming is written:
 // - react-streaming: by react-streaming, which orders it with React's writes (see ./stream/react-streaming.ts).
 // - `pageContext.enableStreamInjection`: at the next task boundary after a chunk of the UI framework.
@@ -8,6 +8,7 @@
 //   the UI framework's first chunk.
 
 export { initHtmlInjector }
+export { injectToStream }
 export { getHtmlInjector }
 export { createHtmlInjector }
 export type { HtmlInjector }
@@ -56,13 +57,23 @@ type PageContextHtmlInjector = { _htmlInjector?: HtmlInjector }
 
 function initHtmlInjector(pageContext: Record<string, unknown>) {
   const injector = createHtmlInjector()
-  objectAssign(pageContext, {
-    _htmlInjector: injector,
-    injectToStream(html: string) {
-      assertUsage(typeof html === 'string', 'pageContext.injectToStream(html): argument html should be a string')
-      injector.inject(html)
-    },
-  })
+  objectAssign(pageContext, { _htmlInjector: injector })
+}
+/**
+ * @beta Breaking changes may occur at any time (even in a patch update).
+ *
+ * Inject HTML into the HTML stream, e.g. a `<script>` that sends data to the client while the page is still streaming.
+ *
+ * https://vike.dev/streaming#injecttostream
+ */
+function injectToStream(html: string, pageContext: object): void {
+  assertUsage(typeof html === 'string', 'injectToStream(html, pageContext): argument html should be a string')
+  const injector = (pageContext as PageContextHtmlInjector | undefined)?._htmlInjector
+  assertUsage(
+    injector,
+    'injectToStream(html, pageContext): argument pageContext should be the pageContext object of the page that is being rendered',
+  )
+  injector.inject(html)
 }
 function getHtmlInjector(pageContext: PageContextHtmlInjector): HtmlInjector {
   // Not set if the deprecated `injectAssets()` is used with a pageContext that isn't the hook's one

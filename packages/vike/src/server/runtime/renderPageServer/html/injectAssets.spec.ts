@@ -16,7 +16,7 @@ beforeEach(() => {
   htmlTags.length = 0
 })
 
-describe('the HTML injected with pageContext.injectToStream()', () => {
+describe('the HTML injected with injectToStream()', () => {
   it('is inserted as is into an HTML string', async () => {
     const { pageContext, injector } = getPageContext(false)
     injector.inject('\n<pre>a\n<b>b</b></pre>\n')

@@ -15,7 +15,7 @@ function testStreamInjection() {
       ' type="module" async',
       // The streamed pageContext value
       '(self.__vike_streamed=',
-      // pageContext.injectToStream()
+      // injectToStream()
       '<p id="injected">',
     ]
     const misplaced = injected.filter((s) => {

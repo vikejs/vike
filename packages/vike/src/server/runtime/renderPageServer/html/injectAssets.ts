@@ -56,7 +56,7 @@ async function injectHtmlTagsToString(
   const injected: string[] = []
   injector._attach({ write: (html) => injected.push(html), flush() {} })
   await injector._end()
-  // As is: it can be the user's HTML (`pageContext.injectToStream()`)
+  // As is: it can be the user's HTML (`injectToStream()`)
   const [before, after] = splitAtHtmlEnd(htmlString) ?? [htmlString, '']
   return before + injected.join('') + after
 }

@@ -114,7 +114,7 @@ async function handleFetchEvent(event: Event) {
 - <Link href="#enableeagerstreaming">**`enableEagerStreaming`**</Link>: Start the stream as soon as possible.
 - <Link href="#stamppipe">**`stampPipe()`**</Link>: Only needed if your UI framework provides a stream pipe.
 - <Link href="#enablestreaminjection">**`enableStreamInjection`**</Link>: Let Vike inject into the stream while it's running.
-- <Link href="#pagecontext-injecttostream">**`pageContext.injectToStream()`**</Link>: Inject HTML into the stream.
+- <Link href="#injecttostream">**`injectToStream()`**</Link>: Inject HTML into the stream.
 - <Link href="#pagecontext-httpresponse-getbody" >**`pageContext.httpResponse.getBody()`**</Link>: Convert the stream into a string.
 - <Link href="#initial-data-after-stream-end">**`pageContext`** promise</Link>: You can return a `pageContext` promise, in order to send initial data to the client after the stream ends.
 
@@ -306,15 +306,17 @@ Only set it if your UI framework fulfills both conditions:
 > Setting <Link href="/injectScriptsAt">`injectScriptsAt`</Link> to `'HTML_STREAM'` also injects Vike's scripts after the first chunk, but streamed `pageContext` values are still injected after the stream has ended.
 
 
-### `pageContext.injectToStream()`
+### `injectToStream()`
 
-Use `pageContext.injectToStream(html)` to inject HTML into the stream, for example a `<script>` that sends data to the client while the page is still streaming.
+Use `injectToStream(html, pageContext)` to inject HTML into the stream, for example a `<script>` that sends data to the client while the page is still streaming.
 
 ```ts
-pageContext.injectToStream('<script>console.log("Hello")</script>')
+import { injectToStream } from 'vike/server'
+
+injectToStream('<script>console.log("Hello")</script>', pageContext)
 ```
 
-It's defined while the `onRenderHtml()` hook runs and while your page renders. Where the HTML is injected:
+Call it while the `onRenderHtml()` hook runs or while your page renders, with the `pageContext` of the page (e.g. the one of `usePageContext()`). Where the HTML is injected:
 - If Vike can inject into the stream while it's running (<Link href="#enablestreaminjection">`enableStreamInjection`</Link> or `react-streaming`): at the next safe position of the stream.
 - Otherwise: once the stream (or the HTML string) has ended, before `</body>` (or at the very end if `onRenderHtml()` returns the stream without an HTML template).
 
