@@ -8,7 +8,7 @@ import {
   type StreamPipeNode,
   type StreamPipeWeb,
 } from './stream.js'
-import { expect, describe, it } from 'vitest'
+import { expect, describe, it, vi } from 'vitest'
 import { Readable, Writable } from 'node:stream'
 
 describe('streamReadableWebToBytes', () => {
@@ -137,6 +137,27 @@ describe('processStream', () => {
     const streamWrapper = await processStream(readable, { ...opts, onErrorWhileStreaming, injectStringAtEnd })
     expect(await streamToString(streamWrapper)).toBe('<a>')
     expect(errorReported).toBe(err)
+  })
+
+  it("doesn't let the error of a Node.js pipe's source reach the process", async () => {
+    const uncaught = vi.fn()
+    process.on('uncaughtExceptionMonitor', uncaught)
+    const err = new Error('The source failed')
+    const pipe: StreamPipeNode = (writable) => {
+      writable.write('a')
+      setTimeout(() => writable.destroy(err), 5)
+    }
+    stampPipe(pipe, 'node-stream')
+    let reported: unknown
+    const streamWrapper = await processStream(pipe, {
+      ...opts,
+      onErrorWhileStreaming: (e) => (reported = e),
+    })
+    ;(streamWrapper as StreamPipeNode)(new Writable({ write: (_chunk, _encoding, callback) => callback() }))
+    await sleep(20)
+    process.off('uncaughtExceptionMonitor', uncaught)
+    expect(reported).toBe(err)
+    expect(uncaught).not.toHaveBeenCalled()
   })
 })
 
