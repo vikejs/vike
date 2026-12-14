@@ -9,8 +9,8 @@ import { ConfigSpec } from '../../components'
 </ConfigSpec>
 
 Vike injects scripts at three possible positions:
-- At the end of the HTML.
-- At the beginning of the HTML.
+- At the end of the HTML (at <Link href="/escapeInject#assets">`html.assetsEnd`</Link>).
+- At the beginning of the HTML (at <Link href="/escapeInject#assets">`html.assetsBegin`</Link>).
 - At the beginning of the <Link href="/streaming">HTML stream</Link>.
 
 Depending on heuristics, Vike makes a sensible choice about where to inject scripts.
