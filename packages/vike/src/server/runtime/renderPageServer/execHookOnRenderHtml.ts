@@ -71,7 +71,8 @@ async function execHookOnRenderHtml(
     // ```
     logRuntimeError(err, pageContext)
     if (!pageContext.errorWhileRendering) {
-      pageContext.errorWhileRendering = err
+      // A stream can fail without a reason (e.g. `controller.error()`)
+      pageContext.errorWhileRendering = err || new Error('The HTML stream failed', { cause: err })
     }
   }
 
