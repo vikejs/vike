@@ -396,6 +396,15 @@ async function processStream(
     isCancelled = true
     onCancelOption()
   }
+  const onError = (err: unknown) => {
+    // The HTML won't end: its streamed pageContext values won't be sent
+    onCancel()
+    if (!promiseHasResolved) {
+      reject(err)
+    } else {
+      onErrorWhileStreaming(err)
+    }
+  }
   const streamWrapperPromise = new Promise<StreamProviderNormalized>((resolve_, reject_) => {
     resolve = (streamWrapper) => {
       promiseHasResolved = true
@@ -431,15 +440,7 @@ async function processStream(
       flushBuffer()
       resolveReadyToWrite()
     },
-    onError(err) {
-      // The HTML won't end: its streamed pageContext values won't be sent
-      onCancel()
-      if (!promiseHasResolved) {
-        reject(err)
-      } else {
-        onErrorWhileStreaming(err)
-      }
-    },
+    onError,
     onData(chunk: unknown) {
       onStreamDataOrEnd(() => {
         writeStream(chunk)
@@ -463,11 +464,17 @@ async function processStream(
           streamOriginalEnded = true
         })
         if (injectStringAtEnd && !isCancel()) {
-          const injectedChunk = await injectStringAtEnd((html) => {
-            writeStream(html)
-            flushStream()
-          })
-          if (!isCancel()) writeStream(injectedChunk)
+          try {
+            const injectedChunk = await injectStringAtEnd((html) => {
+              writeStream(html)
+              flushStream()
+            })
+            if (!isCancel()) writeStream(injectedChunk)
+          } catch (err) {
+            if (isVikeBug(err)) throw err
+            // E.g. the `pageContext` JSON can't be serialized: the HTML won't end
+            onError(err)
+          }
         }
         await promiseReadyToWrite // E.g. if the user calls the pipe wrapper after the original writable has ended
         assert(isReady())
