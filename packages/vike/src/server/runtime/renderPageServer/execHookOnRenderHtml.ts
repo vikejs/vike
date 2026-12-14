@@ -23,7 +23,7 @@ import { getPageContextPublicServer } from './getPageContextPublicServer.js'
 import type { PageContextPromise } from './html/injectAssets.js'
 import { assertHookReturnedObject } from '../../../shared-server-client/assertHookReturnedObject.js'
 import { logRuntimeError } from '../loggerRuntime.js'
-import { catchStreamedPromises } from './streamedValues/catchStreamedPromises.js'
+import { logPromiseRejections } from './streamedValues/logPromiseRejections.js'
 import type { PageContextSerialization } from './html/serializeContext.js'
 import { initHtmlInjector } from './html/htmlInjector.js'
 import pc from '@brillout/picocolors'
@@ -74,7 +74,7 @@ async function execHookOnRenderHtml(
     // ```
     logRuntimeError(err, pageContext)
     if (!pageContext.errorWhileRendering) {
-      // A stream can fail without a reason (e.g. `controller.error()`): pre-rendering still has to fail
+      // A stream can fail without a reason (e.g. `controller.error()`)
       pageContext.errorWhileRendering = err || new Error('The HTML stream failed', { cause: err })
     }
   }
@@ -90,7 +90,7 @@ async function execHookOnRenderHtml(
     hook,
   )
 
-  catchStreamedPromises(pageContextProvidedByRenderHook, pageContext)
+  logPromiseRejections(pageContextProvidedByRenderHook, pageContext)
   Object.assign(pageContext, pageContextProvidedByRenderHook)
   objectAssign(pageContext, { _pageContextPromise: pageContextPromise })
 

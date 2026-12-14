@@ -1,4 +1,4 @@
-export { catchStreamedPromises }
+export { logPromiseRejections }
 
 import { logRuntimeError, type PageContext_logRuntime } from '../../loggerRuntime.js'
 import '../../../assertEnvServer.js'
@@ -8,7 +8,7 @@ import '../../../assertEnvServer.js'
 // - Otherwise a promise that rejects before is an unhandled rejection
 // - Only native promises: a thenable (e.g. a query builder) runs only once it's read
 // - Each object is walked once: the value can be cyclic (e.g. with `toJSON()`)
-function catchStreamedPromises(value: unknown, pageContext: NonNullable<PageContext_logRuntime>): void {
+function logPromiseRejections(value: unknown, pageContext: NonNullable<PageContext_logRuntime>): void {
   const walked = new WeakSet<object>()
   const walk = (value: unknown): void => {
     if (typeof value !== 'object' || value === null || walked.has(value)) return
