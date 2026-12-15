@@ -113,6 +113,8 @@ async function handleFetchEvent(event: Event) {
 - <Link href="#basics" >**`pageContext.httpResponse.getReadableNodeStream()`**</Link>
 - <Link href="#enableeagerstreaming">**`enableEagerStreaming`**</Link>: Start the stream as soon as possible.
 - <Link href="#stamppipe">**`stampPipe()`**</Link>: Only needed if your UI framework provides a stream pipe.
+- <Link href="#enablestreaminjection">**`enableStreamInjection`**</Link>: Let Vike inject into the stream while it's running.
+- <Link href="#injecttostream">**`injectToStream()`**</Link>: Inject HTML into the stream.
 - <Link href="#pagecontext-httpresponse-getbody" >**`pageContext.httpResponse.getBody()`**</Link>: Convert the stream into a string.
 - <Link href="#initial-data-after-stream-end">**`pageContext`** promise</Link>: You can return a `pageContext` promise, in order to send initial data to the client after the stream ends.
 
@@ -259,6 +261,68 @@ async function onRenderHtml(pageContext: PageContextServer) {
 ```
 
 See <RepoLink path='/examples/cloudflare-workers-vue' /> for an example of using a pipe wrapper with Vue's `pipeToWebWritable()`/`pipeToNodeWritable()`, as well as using `new TransformStream()` for Cloudflare Workers.
+
+
+### `enableStreamInjection`
+
+By default, Vike injects its scripts (and the <Link href="/passToClient#streaming">streamed `pageContext` values</Link>) after the stream has ended.
+
+If you set `pageContext.enableStreamInjection` to `true` then Vike injects them while the stream is running, enabling <Link href="#progressive-rendering">progressive rendering</Link>:
+- Vike's scripts are injected after the first chunk of your stream.
+- Each streamed `pageContext` value is injected as soon as it's available.
+
+```ts
+// /renderer/+onRenderHtml.ts
+
+export { onRenderHtml }
+
+import type { PageContextServer } from 'vike/types'
+import { escapeInject } from 'vike/server'
+import { renderToStream } from 'some-ui-framework'
+
+async function onRenderHtml(pageContext: PageContextServer) {
+  const stream = renderToStream(pageContext.Page)
+
+  return {
+    documentHtml: escapeInject`<!DOCTYPE html>
+      <html>
+        <body>
+          <div id="root">${stream}</div>
+        </body>
+      </html>`,
+    pageContext: {
+      enableStreamInjection: true
+    }
+  }
+}
+```
+
+Only set it if your UI framework fulfills both conditions:
+- Between two tasks of the JavaScript event loop, what the stream has written so far ends where a `<script>` element can be inserted. (Vike never injects in the middle of a chunk, nor between chunks written within the same task.)
+- Its hydration tolerates `<script>` elements inserted among the elements it rendered. (For example, Vue's hydration replaces an element that follows an unexpected `<script>`.)
+
+> Not needed with [`react-streaming`](https://github.com/brillout/react-streaming), which has its own injection mechanism that Vike uses.
+
+> Setting <Link href="/injectScriptsAt">`injectScriptsAt`</Link> to `'HTML_STREAM'` also injects Vike's scripts after the first chunk, but streamed `pageContext` values are still injected after the stream has ended.
+
+
+### `injectToStream()`
+
+Use `injectToStream(html, pageContext)` to inject HTML into the stream, for example a `<script>` that sends data to the client while the page is still streaming.
+
+```ts
+import { injectToStream } from 'vike/server'
+
+injectToStream('<script>console.log("Hello")</script>', pageContext)
+```
+
+Call it while the `onRenderHtml()` hook runs or while your page renders, with the `pageContext` of the page (e.g. the one of `usePageContext()`). Where the HTML is injected:
+- If Vike can inject into the stream while it's running (<Link href="#enablestreaminjection">`enableStreamInjection`</Link> or `react-streaming`): at the next safe position of the stream.
+- Otherwise: once the stream (or the HTML string) has ended, before `</body>` (or at the very end if `onRenderHtml()` returns the stream without an HTML template).
+
+It throws an error if it's called after the HTML has been sent.
+
+The HTML is injected as is: escape the data you put into it, and add the <Link href="/csp">CSP nonce</Link> to your `<script>` tags yourself (`pageContext.cspNonce`).
 
 
 ### `pageContext.httpResponse.getBody()`

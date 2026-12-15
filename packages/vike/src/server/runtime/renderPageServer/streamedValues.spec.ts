@@ -11,12 +11,8 @@ vi.mock('./html/serializeContext.js', () => ({
 import { stringify } from '@brillout/json-serializer/stringify'
 import { getReplacer } from './streamedValues/registry.js'
 import { getPageContextJson, getPageContextJsonFile } from './getPageContextJson.js'
-import {
-  serializePageContextHtml,
-  getStreamedValuesHtml,
-  getStreamedValuesLinesPrerendered,
-  writeStreamedValuesHtmlAtStreamEnd,
-} from './html/streamedValuesHtml.js'
+import { serializePageContextHtml, getStreamedValuesLinesPrerendered } from './html/streamedValuesHtml.js'
+import { getHtmlInjector } from './html/htmlInjector.js'
 import { parsePageContextHtml } from '../../../client/shared/streamedValues.js'
 import { readPageContextJson } from '../../../client/runtime-client-routing/streamedValues.js'
 import { logRuntimeError } from '../loggerRuntime.js'
@@ -70,6 +66,15 @@ async function navigation(obj: Record<string, unknown>) {
   return { pageContext: pageContextFromServer, text: new Response(forText).text() }
 }
 
+// The HTML string: the injected `<script>` tags, once all values have ended
+async function getInjectedHtml(pageContext: object): Promise<string> {
+  const written: string[] = []
+  const injector = getHtmlInjector(pageContext)
+  injector._attach({ write: (html) => written.push(html), flush() {} })
+  await injector._end()
+  return written.join('')
+}
+
 // First render: the server's `<script>` tags, run by the "browser", read by the client
 function runScripts(html: string, nonce: string) {
   const scripts = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)]
@@ -94,8 +99,9 @@ async function firstRender(obj: Record<string, unknown>, { runScriptsFirst = fal
   g.self = globalThis
   delete g.__vike_streamed
   const pageContextServer = getPageContextHtml(obj, { cspNonce: 'test-nonce' })
-  const serialized = serializePageContextHtml(pageContextServer, null)
-  const getHtml = async () => (await getStreamedValuesHtml(pageContextServer))!
+  const serialized = serializePageContextHtml(pageContextServer)
+  const html = getInjectedHtml(pageContextServer)
+  const getHtml = () => html
   if (runScriptsFirst) {
     runScripts(await getHtml(), 'test-nonce')
     return { pageContext: parsePageContextHtml(serialized) as any, getHtml }
@@ -248,7 +254,7 @@ describe('first render (HTML)', () => {
 
   it('a document that ends without the values fails the values still pending', async () => {
     ;(globalThis as any).self = globalThis
-    const serialized = serializePageContextHtml(getPageContextHtml({ p: new Promise(() => {}) }), null)
+    const serialized = serializePageContextHtml(getPageContextHtml({ p: new Promise(() => {}) }))
     const endDocument = setDocument()
     const pageContext = parsePageContextHtml(serialized) as any
     endDocument()
@@ -257,22 +263,36 @@ describe('first render (HTML)', () => {
     await expect((parsePageContextHtml(serialized) as any).p).rejects.toThrow('ended before')
   })
 
-  it('HTML stream: the values are written before </body> once the HTML stream ends, then as they are produced', async () => {
+  it('HTML stream: the values are written once the HTML stream ends, then as they are produced', async () => {
     let resolveLater!: (value: string) => void
     const later = new Promise<string>((resolve) => (resolveLater = resolve))
     const pageContext = getPageContextHtml({ now: Promise.resolve('now'), later })
-    serializePageContextHtml(pageContext, null)
+    serializePageContextHtml(pageContext)
     await sleep(0)
     const written: string[] = []
-    const htmlEnd = writeStreamedValuesHtmlAtStreamEnd(pageContext, '<p>end</p></body></html>', (html) => {
-      written.push(html)
-    })
-    expect(written).toHaveLength(1)
-    expect(written[0]).toMatch(/^<p>end<\/p><script>.*now.*<\/script>$/)
+    const injector = getHtmlInjector(pageContext)
+    injector._attach({ write: (html) => written.push(html), flush() {} })
+    const htmlEnd = injector._end('<p>end</p>')
+    expect(written.join('')).toMatch(/^<p>end<\/p><script>.*now.*<\/script>$/)
+    const count = written.length
     resolveLater('later')
-    expect(await htmlEnd).toBe('</body></html>')
-    expect(written).toHaveLength(2)
-    expect(written[1]).toContain('later')
+    await htmlEnd
+    expect(written).toHaveLength(count + 1)
+    expect(written.at(-1)).toContain('later')
+  })
+
+  it("doesn't read the values once the response is cancelled", async () => {
+    let reads = 0
+    const pageContext = getPageContextHtml({
+      g: (async function* () {
+        reads++
+        yield 1
+      })(),
+    })
+    getHtmlInjector(pageContext)._onCancel()
+    serializePageContextHtml(pageContext)
+    await sleep(0)
+    expect(reads).toBe(0)
   })
 })
 
@@ -280,8 +300,8 @@ describe('pre-rendering', () => {
   it('the HTML and index.pageContext.json have the same lines, read once', async () => {
     const values = { s: streamOf([enc('a'), bytes]), p: Promise.resolve(1) }
     const pageContext = getPageContextHtml(values, { isPrerendering: true })
-    const serialized = serializePageContextHtml(pageContext, null)
-    const html = (await getStreamedValuesHtml(pageContext))!
+    const serialized = serializePageContextHtml(pageContext)
+    const html = await getInjectedHtml(pageContext)
     // The pageContext.json is serialized after the HTML: same ids
     const { serialized: serializedJson } = serialize(values, pageContext)
     expect(`[${serializedJson}]`).toBe(serialized)
@@ -294,7 +314,7 @@ describe('pre-rendering', () => {
 
   it('a failing value fails the pre-rendering', async () => {
     const pageContext = getPageContextHtml({ p: Promise.reject(new Error('boom')) }, { isPrerendering: true })
-    serializePageContextHtml(pageContext, null)
+    serializePageContextHtml(pageContext)
     await expect(getStreamedValuesLinesPrerendered(pageContext)).rejects.toThrow('boom')
   })
 })
