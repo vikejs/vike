@@ -98,6 +98,16 @@ async function prefetchPageContextFromHooksServer(
   pageContextLink: PageContextForPrefetch,
   resultMaxAge: number | null,
 ): Promise<void> {
+  if (
+    // Save client-side KBs
+    globalThis.__VIKE__IS_DEV
+  ) {
+    assertUsage(
+      isBrilloutDocpress(),
+      "Prefetching pageContext (+prefetch.pageContext) isn't supported yet: only static assets can be prefetched, see https://vike.dev/prefetchStaticAssets",
+    )
+  }
+  assert(isBrilloutDocpress()) // Ensure this API isn't used by anyone else
   const result = await getPageContextFromHooksServer(pageContextLink)
   setPageContextPrefetchCache(pageContextLink, result, resultMaxAge)
 }
@@ -116,7 +126,6 @@ function setPageContextPrefetchCache(
 ) {
   if (resultMaxAge === null) resultMaxAge = getResultMaxAge()
   const key = getCacheKey(pageContext.urlPathname)
-  assert(isBrilloutDocpress()) // Ensure this API isn't used by anyone else
   globalObject.prefetchedPageContexts[key] = {
     resultFetchedAt: Date.now(),
     resultMaxAge,
@@ -285,13 +294,6 @@ async function prefetchOnEvent(linkTag: HTMLAnchorElement, event: 'hover' | 'vie
     })(),
     (async () => {
       if (event !== 'viewport' && prefetchSettings.pageContext) {
-        // Only in development, in order to save client-side KBs
-        if (import.meta.env.DEV) {
-          assertUsage(
-            isBrilloutDocpress(),
-            "Prefetching pageContext (+prefetch.pageContext) isn't supported yet: only static assets can be prefetched, see https://vike.dev/prefetchStaticAssets",
-          )
-        }
         const key = getCacheKey(urlOfLink)
         const found = globalObject.prefetchedPageContexts[key]
         if (!found || isExpired(found)) {
