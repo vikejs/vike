@@ -285,6 +285,13 @@ async function prefetchOnEvent(linkTag: HTMLAnchorElement, event: 'hover' | 'vie
     })(),
     (async () => {
       if (event !== 'viewport' && prefetchSettings.pageContext) {
+        // Only in development, in order to save client-side KBs
+        if (import.meta.env.DEV) {
+          assertUsage(
+            isBrilloutDocpress(),
+            "Prefetching pageContext (+prefetch.pageContext) isn't supported yet: only static assets can be prefetched, see https://vike.dev/prefetchStaticAssets",
+          )
+        }
         const key = getCacheKey(urlOfLink)
         const found = globalObject.prefetchedPageContexts[key]
         if (!found || isExpired(found)) {
