@@ -368,7 +368,6 @@ const headings = [
     description: 'Config files, settings, hooks, components, and utilities.',
     titleIcon: iconGear,
     color: '#80c1db',
-    menuModalFullWidth: true,
   },
   {
     level: 4,
@@ -762,7 +761,6 @@ const headings = [
     description: 'Announcements and monthly releases.',
     titleIcon: iconMegaphone,
     color: '#ff4343',
-    menuModalFullWidth: true,
   },
   {
     level: 2,
