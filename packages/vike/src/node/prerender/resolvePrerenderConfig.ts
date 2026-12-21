@@ -51,7 +51,7 @@ async function resolvePrerenderConfigGlobal(vikeConfig: Pick<VikeConfigInternal,
   const pageConfigs = vikeConfig._pageConfigs
   const prerenderConfigLocalList = await Promise.all(pageConfigs.map(resolvePrerenderConfigLocal))
   const isEnable = (prerenderConfigLocal: PrerenderConfigLocal) => prerenderConfigLocal?.value ?? defaultLocalValue
-  const isPrerenderingEnabled = pageConfigs.length > 0 && prerenderConfigLocalList.some(isEnable)
+  const isPrerenderingEnabled = prerenderConfigLocalList.some(isEnable)
   const isPrerenderingEnabledForAllPages = pageConfigs.length > 0 && prerenderConfigLocalList.every(isEnable)
   objectAssign(prerenderConfigGlobal, {
     defaultLocalValue,
@@ -59,9 +59,6 @@ async function resolvePrerenderConfigGlobal(vikeConfig: Pick<VikeConfigInternal,
     isPrerenderingEnabledForAllPages,
     redirects: pickFirst(prerenderSettings.map((c) => c.redirects)) ?? isPrerenderingEnabledForAllPages,
   })
-
-  // TO-DO/next-major-release: remove
-  if (vikeConfig._pageConfigs.length === 0 && defaultLocalValue) prerenderConfigGlobal.isPrerenderingEnabled = true
 
   return prerenderConfigGlobal
 }

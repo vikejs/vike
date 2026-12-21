@@ -23,7 +23,7 @@ import { objectAssign } from '../../utils/objectAssign.js'
 import {
   normalizeUrlPathname,
   removeBaseServer,
-  modifyUrlPathname,
+  modifyUrlPath,
   prependBase,
   removeUrlOrigin,
   setUrlOrigin,
@@ -241,9 +241,9 @@ async function renderPageServerEntryRecursive(
   }
 
   // Route
-  let pageContextFromRoute: Awaited<ReturnType<typeof route>>
+  let pageContextFromRoute: ReturnType<typeof route>
   try {
-    pageContextFromRoute = await route(pageContextNominalPageBegin)
+    pageContextFromRoute = route(pageContextNominalPageBegin)
   } catch (err) {
     return await onError(err)
   }
@@ -254,10 +254,7 @@ async function renderPageServerEntryRecursive(
   } else {
     objectAssign(pageContextNominalPageBegin, { is404: true, isErrorPage: true })
     log404(pageContextNominalPageBegin)
-    const errorPageId = getErrorPageId(
-      pageContextNominalPageBegin._globalContext._pageFilesAll,
-      pageContextNominalPageBegin._globalContext._pageConfigs,
-    )
+    const errorPageId = getErrorPageId(pageContextNominalPageBegin._globalContext._pageConfigs)
     if (!errorPageId) {
       assert(hasProp(pageContextNominalPageBegin, 'pageId', 'null')) // Help TS
       return handleErrorWithoutErrorPage(pageContextNominalPageBegin)
@@ -327,7 +324,7 @@ async function renderPageServerEntryRecursive_onError(
   }
 
   {
-    const errorPageId = getErrorPageId(globalContext._pageFilesAll, globalContext._pageConfigs)
+    const errorPageId = getErrorPageId(globalContext._pageConfigs)
     if (!errorPageId) {
       objectAssign(pageContextErrorPageInit, { pageId: null })
       return handleErrorWithoutErrorPage(pageContextErrorPageInit)
@@ -379,7 +376,7 @@ async function getPageContextJsonOfErrorPage(
     pageContextBegin._isPageContextJsonRequest?.errorPageInfo
   if (!errorPageInfo) return null
 
-  const errorPageId = getErrorPageId(globalContext._pageFilesAll, globalContext._pageConfigs)
+  const errorPageId = getErrorPageId(globalContext._pageConfigs)
   if (
     // E.g. a tab running the bundle of an older deployment that had an error page, or a newer bundle reaching a server that isn't updated yet during a rolling deploy
     !errorPageId
@@ -585,7 +582,7 @@ async function getPermanentRedirect(pageContextBegin: PageContextBegin, globalCo
   const urlWithoutBase = removeBaseServer(pageContext.urlOriginal, globalContext.baseServer)
   let origin: null | string = null
   let urlTargetExternal: null | string = null
-  let urlTarget = modifyUrlPathname(urlWithoutBase, (urlPathname) => {
+  let urlTarget = modifyUrlPath(urlWithoutBase, (urlPathname) => {
     const urlTarget = resolveRedirects(globalContext.config.redirects ?? [], urlPathname)
     if (urlTarget === null) return null
     if (!isUrl(urlTarget)) {
@@ -611,7 +608,7 @@ async function getPermanentRedirect(pageContextBegin: PageContextBegin, globalCo
     }
     if (normalize(urlTarget) === normalize(urlWithoutBase)) return null
     if (!originChanged)
-      urlTarget = modifyUrlPathname(urlTarget, (urlPathname) => prependBase(urlPathname, globalContext.baseServer))
+      urlTarget = modifyUrlPath(urlTarget, (urlPathname) => prependBase(urlPathname, globalContext.baseServer))
     assert(urlTarget !== pageContext.urlOriginal)
   }
   logRuntimeInfo?.(
@@ -636,7 +633,7 @@ async function handleAbort(
   pageContextErrorPageInit: Omit<PageContext_loadPageConfigsLazyServerSide, 'pageId'>,
   globalContext: GlobalContextServerInternal,
 ) {
-  if (pageContextNominalPageBegin.pageId === getErrorPageId(globalContext._pageFilesAll, globalContext._pageConfigs)) {
+  if (pageContextNominalPageBegin.pageId === getErrorPageId(globalContext._pageConfigs)) {
     logWrongUsageAbortedErrorPage(errAbort, pageContextNominalPageBegin)
     return { pageContextReturn: getPageContextHttpErrorFallback(errAbort, pageContextBegin) }
   }
@@ -676,7 +673,7 @@ async function handleAbort(
     const pageContext = forkPageContextBegin()
     let pageContextJson: string | ReadableStream<Uint8Array>
     if (pageContextAbort.abortStatusCode) {
-      const errorPageId = getErrorPageId(globalContext._pageFilesAll, globalContext._pageConfigs)
+      const errorPageId = getErrorPageId(globalContext._pageConfigs)
       const abortCall = pageContextAbort._abortCall
       assert(abortCall)
       assertUsage(

@@ -2,22 +2,14 @@ export { getCacheControl }
 export { cacheControlDisable }
 
 import type { PageConfigRuntime } from '../../../types/PageConfig.js'
-import { getPageConfig } from '../../../shared-server-client/page-configs/helpers.js'
 import { getConfigValueRuntime } from '../../../shared-server-client/page-configs/getConfigValueRuntime.js'
 import '../../assertEnvServer.js'
 
 const cacheControlDisable = 'no-store, max-age=0'
 
-function getCacheControl(pageId: string | null, pageConfigs: PageConfigRuntime[]): string {
-  // TO-DO/next-major-release: remove this line
-  if (pageConfigs.length === 0) return cacheControlDisable
-
-  if (pageId) {
-    const pageConfig = getPageConfig(pageId, pageConfigs)
-    const configValue = getConfigValueRuntime(pageConfig, 'cacheControl', 'string')
-    const value = configValue?.value
-    if (value) return value
-  }
+function getCacheControl(pageConfig: PageConfigRuntime): string {
+  const value = getConfigValueRuntime(pageConfig, 'cacheControl', 'string')?.value
+  if (value) return value
 
   // - Disabling caching by default is the safest strategy, because caching is problematic with authentication as described in https://github.com/vikejs/vike/issues/1275#issuecomment-1824366875
   // - Are there use cases when we don't need to disable caching?

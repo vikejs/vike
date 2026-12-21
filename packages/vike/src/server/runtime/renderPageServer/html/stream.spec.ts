@@ -4,10 +4,11 @@ import {
   processStream,
   stampPipe,
   streamReadableWebToBytes,
+  streamToString,
   type StreamPipeNode,
   type StreamPipeWeb,
 } from './stream.js'
-import { expect, describe, it } from 'vitest'
+import { expect, describe, it, vi } from 'vitest'
 import { Readable, Writable } from 'node:stream'
 
 describe('streamReadableWebToBytes', () => {
@@ -122,6 +123,42 @@ describe('processStream', () => {
     await streamWrapper.cancel()
     expect(cancelled).toBe(true)
   })
+
+  it("report an error thrown while ending the HTML (e.g. the pageContext JSON can't be serialized)", async () => {
+    const err = new Error('Some passToClient value cannot be serialized')
+    const readable = new Readable({ read() {} })
+    readable.push('<a>')
+    readable.push(null)
+    const injectStringAtEnd = async () => {
+      throw err
+    }
+    let errorReported: unknown
+    const onErrorWhileStreaming = (e: unknown) => (errorReported = e)
+    const streamWrapper = await processStream(readable, { ...opts, onErrorWhileStreaming, injectStringAtEnd })
+    expect(await streamToString(streamWrapper)).toBe('<a>')
+    expect(errorReported).toBe(err)
+  })
+
+  it("doesn't let the error of a Node.js pipe's source reach the process", async () => {
+    const uncaught = vi.fn()
+    process.on('uncaughtExceptionMonitor', uncaught)
+    const err = new Error('The source failed')
+    const pipe: StreamPipeNode = (writable) => {
+      writable.write('a')
+      setTimeout(() => writable.destroy(err), 5)
+    }
+    stampPipe(pipe, 'node-stream')
+    let reported: unknown
+    const streamWrapper = await processStream(pipe, {
+      ...opts,
+      onErrorWhileStreaming: (e) => (reported = e),
+    })
+    ;(streamWrapper as StreamPipeNode)(new Writable({ write: (_chunk, _encoding, callback) => callback() }))
+    await sleep(20)
+    process.off('uncaughtExceptionMonitor', uncaught)
+    expect(reported).toBe(err)
+    expect(uncaught).not.toHaveBeenCalled()
+  })
 })
 
 describe('the response', () => {
@@ -152,6 +189,21 @@ describe('the response', () => {
     await sleep(10)
     expect({ cancelled, closed }).toEqual({ cancelled: true, closed: true })
     expect(onCancels.sort()).toEqual(['pipe node', 'readable web'])
+  })
+
+  it("doesn't write the end of the HTML once the response is closed", async () => {
+    let endInjected = false
+    const injectStringAtEnd = async () => {
+      endInjected = true
+      return '</html>'
+    }
+    const pipe: StreamPipeNode = (writable) => writable.write('a')
+    stampPipe(pipe, 'node-stream')
+    const res = response()
+    ;((await processStream(pipe, { ...opts, injectStringAtEnd })) as StreamPipeNode)(res)
+    res.destroy()
+    await sleep(10)
+    expect(endInjected).toBe(false)
   })
 
   it('stops every kind of source when the response closes early', async () => {

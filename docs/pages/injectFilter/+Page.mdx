@@ -1,5 +1,5 @@
-import { Link, Warning, RepoLink } from '@brillout/docpress'
-import { ConfigSpec } from '../../components'
+import { Link, RepoLink } from '@brillout/docpress'
+import { BetaWarning, ConfigSpec } from '../../components'
 
 <ConfigSpec
   env="server"
@@ -23,7 +23,7 @@ The `injectFilter()` helper allows you to control where and what tags Vike injec
 
 > `injectFilter()` is called only in production: it has no effect in development. (Because, in development, the dependency graph is <Link href="/lazy-transpiling" >lazily discovered</Link> and therefore not fully known upon rendering HTML.)
 
-<Warning>`injectFilter()` is a beta feature: breaking changes may occur upon any version update.</Warning>
+<BetaWarning />
 
 ```ts
 // /renderer/+onRenderHtml.ts

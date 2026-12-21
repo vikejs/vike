@@ -8,7 +8,6 @@ import type { PageConfigRuntime, DefinedAtData } from '../../types/PageConfig.js
 
 function getPageConfig(pageId: string, pageConfigs: PageConfigRuntime[]): PageConfigRuntime {
   const pageConfig = pageConfigs.find((p) => p.pageId === pageId)
-  assert(pageConfigs.length > 0)
   assert(pageConfig)
   return pageConfig
 }

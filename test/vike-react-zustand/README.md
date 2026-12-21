@@ -1,7 +1,6 @@
-Copy of https://github.com/vikejs/vike-react/tree/main/examples/zustand/
+Copy of https://github.com/vikejs/vike-react/tree/vike-react@0.6.35/examples/zustand
 
-To update:
-- Copy directory
-- Pin `"vike"` dependency in `package.json`
-- Update `README.md`
-- Add `.test-e2e.json` with `{ "ci": { "job": "Extensions" } }`
+> [!WARNING]
+> DON'T MODIFY THIS DIRECTORY without also modifying it upstream at https://github.com/vikejs/vike-react/tree/main/examples/zustand — the copies should remain synced.
+
+To update, run `pnpm run test:sync-copies`.

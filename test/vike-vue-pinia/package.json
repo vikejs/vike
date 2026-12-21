@@ -8,8 +8,9 @@
   "dependencies": {
     "@vitejs/plugin-vue": "^6.0.1",
     "pinia": "^3.0.1",
-    "vike": "0.4.270",
-    "vike-vue": "^0.9.16",
+    "pinia-plugin-persistedstate": "^4.7.1",
+    "vike": "0.5.1",
+    "vike-vue": "^0.9.17",
     "vike-vue-pinia": "^0.2.6",
     "vite": "^7.3.1",
     "vue": "^3.5.13"

@@ -35,7 +35,7 @@ type PageContextInjectAssets = {
   _pageContextPromise: PageContextPromise
   _renderHook: {
     hookFilePath: string
-    hookName: 'onRenderHtml' | 'render'
+    hookName: 'onRenderHtml'
   }
   _baseServer: string
   is404: null | boolean
@@ -136,7 +136,7 @@ async function resolvePageContextPromise(pageContext: {
   _pageContextPromise: PageContextPromise
   _renderHook: {
     hookFilePath: string
-    hookName: 'onRenderHtml' | 'render'
+    hookName: 'onRenderHtml'
   }
 }) {
   const pageContextPromise = pageContext._pageContextPromise

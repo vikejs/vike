@@ -59,38 +59,6 @@ function getManifestEntry(
   assert(found)
   const [manifestKey, manifestEntry] = found
   return { manifestEntry, manifestKey }
-
-  /* Can we remove this?
-  // extensions[number].pageConfigsSrcDir
-  if (id.startsWith('/node_modules/') || id.startsWith('/../')) {
-    let manifestKeyEnd = id.split('/node_modules/').slice(-1)[0]
-    assert(manifestKeyEnd, debugInfo)
-    assert(!manifestKeyEnd.startsWith('/'), debugInfo)
-    manifestKeyEnd = '/' + manifestKeyEnd
-    {
-      const { manifestEntry, manifestKey } = findEntryWithKeyEnd(manifestKeyEnd, assetsManifest, id)
-      if (manifestEntry) {
-        assert(manifestKey, debugInfo)
-        return { manifestEntry, manifestKey }
-      }
-    }
-    {
-      assert(manifestKeyEnd.startsWith('/'), debugInfo)
-      const dirS = manifestKeyEnd.split('/')
-      assert(dirS[0] === '', debugInfo)
-      manifestKeyEnd = '/' + dirS.slice(2).join('/')
-      assert(manifestKeyEnd.startsWith('/'), debugInfo)
-    }
-    {
-      const { manifestEntry, manifestKey } = findEntryWithKeyEnd(manifestKeyEnd, assetsManifest, id)
-      if (manifestEntry) {
-        assert(manifestKey, debugInfo)
-        return { manifestEntry, manifestKey }
-      }
-    }
-    assert(false, debugInfo)
-  }
-  */
 }
 
 function findEntryWithKeyEnd(manifestKeyEnd: string, assetsManifest: AssetsManifest, id: string) {

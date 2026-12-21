@@ -5,7 +5,7 @@ import { ConfigSpec } from '../../components'
   env="server"
   isTypeOneLiner
 >
-`'HTML_BEGIN' | 'HTML_END' | 'STREAM' | null {:ts}`
+`'HTML_BEGIN' | 'HTML_END' | 'HTML_STREAM' | null {:ts}`
 </ConfigSpec>
 
 Vike injects scripts at three possible positions:
@@ -30,7 +30,7 @@ export default {
   // Inject scripts at the end of the HTML
   injectScriptsAt: 'HTML_END',
   // Inject scripts at the beginning of the HTML stream
-  injectScriptsAt: 'STREAM',
+  injectScriptsAt: 'HTML_STREAM',
   // Let Vike decide
   injectScriptsAt: null
 } satisfies Config

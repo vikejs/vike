@@ -5,7 +5,6 @@ packages:
   - 'examples/*'
   - 'test/'
   - 'test/*'
-  - 'test-deprecated-design/*'
   - '.github/workflows/*'
 allowBuilds:
   '@biomejs/biome': true

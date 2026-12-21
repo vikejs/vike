@@ -50,6 +50,7 @@ async function handleHistoryNavigation(previous: HistoryInfo, current: HistoryIn
     return
   }
 
+  // If the user changes the URL with his own history.pushState() call, Vike lets the user handle back/forward navigation to/from that history entry if it stays on the same Vike page via his own popstate event handler — https://vike.dev/navigate#history-pushstate
   const isUserPushStateNavigation =
     current.state.vike.triggeredBy === 'user' || previous.state.vike.triggeredBy === 'user'
   const doNotReRenderIfSamePage = isUserPushStateNavigation
@@ -59,7 +60,14 @@ async function handleHistoryNavigation(previous: HistoryInfo, current: HistoryIn
       ? null
       : current.state.vike.timestamp < previous.state.vike.timestamp
 
-  await renderPageClient({ scrollTarget, isBackwardNavigation, doNotReRenderIfSamePage, isHistoryNavigation: true })
+  await renderPageClient({
+    isClientSideNavigation: true,
+    isTriggeredByUserAction: true,
+    scrollTarget,
+    isBackwardNavigation,
+    doNotReRenderIfSamePage,
+    isHistoryNavigation: true,
+  })
 }
 
 function removeHash(url: `/${string}`) {

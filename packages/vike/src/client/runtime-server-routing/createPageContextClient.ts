@@ -1,5 +1,5 @@
 export { createPageContextClient }
-export type PageContextCreatedClient_ServerRouting = Awaited<ReturnType<typeof createPageContextClient>>
+export type PageContextCreatedClient_ServerRouting = ReturnType<typeof createPageContextClient>
 
 import { objectAssign } from '../../utils/objectAssign.js'
 import { updateType } from '../../utils/updateType.js'
@@ -7,13 +7,12 @@ import { createPageContextObject, createPageContextShared } from '../../shared-s
 import { getGlobalContextClientInternal } from './getGlobalContextClientInternal.js'
 import '../assertEnvClient.js'
 
-async function createPageContextClient() {
+function createPageContextClient() {
   const pageContext = createPageContextBase()
 
-  const globalContext = await getGlobalContextClientInternal()
+  const globalContext = getGlobalContextClientInternal()
   objectAssign(pageContext, {
     _globalContext: globalContext,
-    _pageFilesAll: globalContext._pageFilesAll, // TO-DO/next-major-release: remove
   })
 
   // Sets pageContext.config to global configs

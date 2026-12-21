@@ -12,7 +12,8 @@
     "test:e2e": "vitest run --project e2e && test-e2e",
     "test:types": "test-types",
     "// https://github.com/vitejs/vite-ecosystem-ci/blob/6b5e66429c57047394cf7b7d8e052532ea03a414/tests/vike.ts#L14": "",
-    "test:vite-ecosystem-ci": "(export VITE_ECOSYSTEM_CI=true; vitest run && test-e2e --exclude test-deprecated-design && test-types)",
+    "test:vite-ecosystem-ci": "(export VITE_ECOSYSTEM_CI=true; pnpm run test)",
+    "test:sync-copies": "node test/sync-copies.mjs",
     "========= Docs": "",
     "// Develop website https://vike.dev locally": "",
     "docs": "cd docs/ && pnpm run dev",
@@ -39,11 +40,13 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",
+    "@brillout/release-me": "^0.5.16",
     "@brillout/replace": "^0.1.6",
     "@brillout/test-e2e": "^0.6.26",
     "@brillout/test-types": "^0.1.13",
-    "playwright-chromium": "1.57.0",
-    "vitest": "^5.1.0"
+    "playwright-chromium": "1.65.1",
+    "semver": "^7.8.6",
+    "vitest": "^5.1.2"
   },
-  "packageManager": "pnpm@9.15.9"
+  "packageManager": "pnpm@10.34.9"
 }

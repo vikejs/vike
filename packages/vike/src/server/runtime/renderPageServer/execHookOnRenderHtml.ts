@@ -23,10 +23,10 @@ import { getPageContextPublicServer } from './getPageContextPublicServer.js'
 import type { PageContextPromise } from './html/injectAssets.js'
 import { assertHookReturnedObject } from '../../../shared-server-client/assertHookReturnedObject.js'
 import { logRuntimeError } from '../loggerRuntime.js'
+import { logPromiseRejections } from './streamedValues/logPromiseRejections.js'
 import type { PageContextSerialization } from './html/serializeContext.js'
 import pc from '@brillout/picocolors'
 import { execHookSingleWithReturn, type PageContextExecHook } from '../../../shared-server-client/hooks/execHook.js'
-import type { GlobalContextServerInternal } from '../globalContext.js'
 import type { PageContextConfig } from '../../../shared-server-client/getPageFiles.js'
 import type { PageContextInternalServer } from '../../../types/PageContext.js'
 import '../../assertEnvServer.js'
@@ -34,11 +34,7 @@ import '../../assertEnvServer.js'
 type GetPageAssets = () => Promise<PageAsset[]>
 type Content = string | Uint8Array | StreamReadableWeb
 
-type RenderHook = HookInternal & { hookName: HookName }
-type HookName =
-  | 'onRenderHtml'
-  // TO-DO/next-major-release: remove this line + remove all occurrences of string literal 'render' in source code
-  | 'render'
+type RenderHook = HookInternal & { hookName: 'onRenderHtml' }
 
 async function execHookOnRenderHtml(
   pageContext: PageContextConfig &
@@ -76,7 +72,8 @@ async function execHookOnRenderHtml(
     // ```
     logRuntimeError(err, pageContext)
     if (!pageContext.errorWhileRendering) {
-      pageContext.errorWhileRendering = err
+      // A stream can fail without a reason (e.g. `controller.error()`)
+      pageContext.errorWhileRendering = err || new Error('The HTML stream failed', { cause: err })
     }
   }
 
@@ -91,6 +88,7 @@ async function execHookOnRenderHtml(
     hook,
   )
 
+  logPromiseRejections(pageContextProvidedByRenderHook, pageContext)
   Object.assign(pageContext, pageContextProvidedByRenderHook)
   objectAssign(pageContext, { _pageContextPromise: pageContextPromise })
 
@@ -109,35 +107,13 @@ async function getContent(content: unknown, onErrorWhileStreaming: (err: unknown
   return await awaitFirstChunk(content, onErrorWhileStreaming)
 }
 
-function getRenderHook(
-  pageContext: PageContextConfig & {
-    _globalContext: GlobalContextServerInternal
-  },
-) {
-  let hookFound: RenderHook | undefined
-  {
-    let hook: null | HookInternal
-    let hookName: undefined | HookName = undefined
-    hook = getHookFromPageContext(pageContext, 'onRenderHtml')
-    if (hook) {
-      hookName = 'onRenderHtml'
-    } else {
-      hook = getHookFromPageContext(pageContext, 'render')
-      if (hook) {
-        hookName = 'render'
-      }
-    }
-    if (hook) {
-      assert(hookName)
-      const { hookFilePath, hookFn, hookTimeout } = hook
-      hookFound = { hookFn, hookFilePath, hookName, hookTimeout }
-    }
-  }
-  if (!hookFound) {
-    const hookName = pageContext._globalContext._pageConfigs.length > 0 ? 'onRenderHtml' : 'render'
-    assertUsage(false, `No ${hookName}() hook found, see https://vike.dev/${hookName}`)
-  }
-  return hookFound
+function getRenderHook(pageContext: PageContextConfig) {
+  const hookName = 'onRenderHtml'
+  const hook = getHookFromPageContext(pageContext, hookName)
+  assertUsage(hook, `No ${hookName}() hook found, see https://vike.dev/${hookName}`)
+  const { hookFilePath, hookFn, hookTimeout } = hook
+  const renderHook: RenderHook = { hookFn, hookFilePath, hookName, hookTimeout }
+  return renderHook
 }
 
 function processHookReturnValue(

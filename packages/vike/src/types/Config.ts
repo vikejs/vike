@@ -5,7 +5,6 @@ export type { ConfigNameBuiltIn }
 export type { ConfigNameBuiltInGlobal }
 export type { ConfigMeta }
 export type { HookName }
-export type { HookNameOld }
 export type { HookNamePage }
 export type { HookNameGlobal }
 export type { Route }
@@ -21,7 +20,6 @@ export type { OnBeforePrerenderStartAsync }
 export type { OnBeforePrerenderStartSync }
 export type { OnBeforeRenderAsync }
 export type { OnBeforeRenderSync }
-export type { OnBeforeRouteAsync }
 export type { OnBeforeRouteSync }
 export type { OnHydrationEndAsync }
 export type { OnHydrationEndSync }
@@ -35,7 +33,6 @@ export type { OnRenderClientAsync }
 export type { OnRenderClientSync }
 export type { OnRenderHtmlAsync }
 export type { OnRenderHtmlSync }
-export type { RouteAsync }
 export type { RouteSync }
 
 import type {
@@ -58,7 +55,6 @@ import type { ImportStringList } from '../node/vite/shared/importString.js'
 import type { HookPublic } from '../shared-server-client/hooks/execHook.js'
 import type { EnhancedMiddleware } from '@universal-middleware/core'
 
-type HookNameOld = HookName | HookNameOldDesign
 type HookName = HookNamePage | HookNameGlobal
 type HookNamePage =
   | 'onHydrationEnd'
@@ -79,8 +75,6 @@ type HookNameGlobal =
   | 'onCreateGlobalContext'
   | 'onError'
   | 'onHookCall'
-// v0.4 design TO-DO/next-major-release: remove
-type HookNameOldDesign = 'render' | 'prerender' | 'onBeforePrerender'
 
 type ConfigNameBuiltIn =
   | Exclude<
@@ -177,22 +171,6 @@ type OnBeforeRenderSync = (pageContext: PageContextServer) => { pageContext: Par
  * - https://vike.dev/migration/hook-types
  * - https://vike.dev/onBeforeRoute
  */
-type OnBeforeRouteAsync = (pageContext: PageContextServer) => Promise<{
-  pageContext: Partial<
-    | {
-        /** The URL you provided to Vike when calling `renderPage({ urlOriginal })` in your server middleware.
-         *
-         * https://vike.dev/renderPage
-         */
-        urlOriginal: string
-      }
-    | Vike.PageContext
-  >
-}>
-/** @deprecated This type is deprecated, see:
- * - https://vike.dev/migration/hook-types
- * - https://vike.dev/onBeforeRoute
- */
 type OnBeforeRouteSync = (pageContext: PageContextServer) => {
   pageContext: Partial<
     | {
@@ -274,6 +252,13 @@ type OnRenderHtmlReturn =
   // The hook sets pageContext.content instead, see https://vike.dev/pageContext#content
   | void
   | {
+      /**
+       * @beta Breaking changes may occur at any time (even in a patch update).
+       *
+       * Control where and what tags Vike injects in the HTML.
+       *
+       * https://vike.dev/injectFilter
+       */
       injectFilter?: (assets: InjectFilterEntry[]) => void
       documentHtml?: DocumentHtml
       pageContext?:
@@ -287,10 +272,6 @@ type OnRenderHtmlPageContextReturn = Partial<
     enableEagerStreaming: boolean
   }
 >
-/** @deprecated Use a sync route() with an async guard() instead */
-type RouteAsync = (
-  pageContext: PageContextServer | PageContextClient,
-) => Promise<{ routeParams?: Record<string, string>; precedence?: number } | boolean>
 /** @deprecated This type is deprecated, see:
  * - https://vike.dev/migration/hook-types
  * - https://vike.dev/route
@@ -313,7 +294,7 @@ type KeepScrollPosition =
  *
  * https://vike.dev/routing
  */
-type Route = string | RouteSync | RouteAsync
+type Route = string | RouteSync
 
 /** Page configuration.
  *
@@ -330,7 +311,7 @@ type ConfigBuiltIn = {
   route?: Route | ImportStringList
 
   /**
-   * @experimental
+   * @experimental It can be removed at any time (even in a patch update).
    *
    * Programmatically define pages.
    */
@@ -382,7 +363,9 @@ type ConfigBuiltIn = {
    */
   onCreateGlobalContext?: ((globalContext: GlobalContext) => void) | ImportStringList | null
 
-  /** Hook called whenever a hook is called.
+  /** @beta Breaking changes may occur at any time (even in a patch update).
+   *
+   *  Hook called whenever a hook is called.
    *
    *  https://vike.dev/onHookCall
    */
@@ -417,12 +400,6 @@ type ConfigBuiltIn = {
    */
   onRenderHtml?: OnRenderHtmlAsync | OnRenderHtmlSync | ImportStringList
 
-  /** Enable async Route Functions.
-   *
-   * https://vike.dev/route-function#async
-   */
-  iKnowThePerformanceRisksOfAsyncRouteFunctions?: boolean | ImportStringList
-
   /** Change the URL root of Filesystem Routing.
    *
    * https://vike.dev/filesystemRoutingRoot
@@ -444,7 +421,7 @@ type ConfigBuiltIn = {
    *
    * https://vike.dev/onBeforeRoute
    */
-  onBeforeRoute?: OnBeforeRouteAsync | OnBeforeRouteSync | ImportStringList
+  onBeforeRoute?: OnBeforeRouteSync | ImportStringList
 
   /** Hook called after the page is hydrated.
    *
@@ -576,9 +553,11 @@ type ConfigBuiltIn = {
   cacheControl?: string
 
   /**
+   * @beta Breaking changes may occur at any time (even in a patch update).
+   *
    * Add HTTP headers to the HTTP response.
    *
-   * https://vike.dev/headers#response
+   * https://vike.dev/headersResponse
    */
   headersResponse?: HeadersInit | ((pageContext: PageContextServer) => HeadersInit | Promise<HeadersInit>)
 
@@ -622,6 +601,8 @@ type ConfigBuiltIn = {
   root?: string
 
   /**
+   * @beta Breaking changes may occur at any time (even in a patch update).
+   *
    * Content Security Policy (CSP).
    *
    * https://vike.dev/csp
@@ -679,7 +660,7 @@ type ConfigBuiltIn = {
   keepScrollPosition?: KeepScrollPosition
 
   /**
-   * @experimental
+   * @beta Breaking changes may occur at any time (even in a patch update).
    *
    * Add server middlewares.
    *
@@ -717,7 +698,7 @@ type ConfigBuiltIn = {
   precompress?: boolean
 
   cli?: {
-    /** @experimental
+    /** @experimental It can be removed at any time (even in a patch update).
      *
      * Preview configuration.
      *
@@ -733,7 +714,7 @@ type ConfigBuiltIn = {
   /**
    * Static code transformations for optimizations like removing component children server-side.
    *
-   * @experimental
+   * @experimental It can be removed at any time (even in a patch update).
    */
   staticReplace?: StaticReplace[]
 

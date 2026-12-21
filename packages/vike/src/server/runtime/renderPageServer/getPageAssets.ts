@@ -44,7 +44,7 @@ async function getPageAssets(
     ? !globalContext._viteDevServer
       ? await getViteRPC<ViteRPC>().retrievePageAssetsDevRPC(clientDependencies, clientEntries)
       : await retrievePageAssetsDev(globalContext._viteDevServer, clientDependencies, clientEntries)
-    : retrievePageAssetsProd(globalContext.assetsManifest, clientDependencies, clientEntries, globalContext.config)
+    : retrievePageAssetsProd(globalContext.assetsManifest, clientDependencies, clientEntries)
   // https://vike.dev/csp#sri
   const integrities = pageContext.config.csp?.sri
     ? new Map(Object.values(globalContext.assetsManifest ?? {}).map((entry) => [`/${entry.file}`, entry.integrity]))

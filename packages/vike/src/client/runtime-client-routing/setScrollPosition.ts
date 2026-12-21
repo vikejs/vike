@@ -6,6 +6,7 @@ export type { ScrollTarget }
 
 import { assert } from '../../utils/assert.js'
 import { onPageHide } from '../../utils/onPageVisibilityChange.js'
+import { decodeSafe } from '../../utils/parseUrl.js'
 import { sleep } from '../../utils/sleep.js'
 import { throttle } from '../../utils/throttle.js'
 import { historyApiReplaceStateOriginal, saveScrollPosition, type ScrollPosition } from './history.js'
@@ -50,17 +51,21 @@ function scrollToHashOrTop(hash: null | string) {
   if (!hash) {
     scrollToTop()
   } else {
-    const id = decodeURIComponent(hash)
-    const hashTarget = document.getElementById(id) || document.getElementsByName(id)[0]
+    const decodedHash = decodeSafe(hash)
+    const hashTarget = findHashTarget(hash) ?? findHashTarget(decodedHash)
     if (hashTarget) {
       hashTarget.scrollIntoView()
       // Is this standard? We just copied SvelteKit: https://github.com/sveltejs/kit/blob/94c45b9372a9ed2b80e21cdca3f235c45edaa5b0/packages/kit/src/runtime/client/client.js#L2132
       hashTarget.focus()
-    } else if (hash === 'top') {
+    } else if (decodedHash.toLowerCase() === 'top') {
       scrollToTop()
     }
   }
 }
+function findHashTarget(id: string) {
+  return document.getElementById(id) ?? document.getElementsByName(id)[0]
+}
+
 function scrollToTop() {
   setScroll({ x: 0, y: 0 })
 }

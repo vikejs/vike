@@ -3,7 +3,7 @@ export { plugin }
 // TO-DO/next-major-release: remove
 export { plugin as ssr }
 export { getVikeConfig } from './shared/resolveVikeConfigInternal.js'
-export { PROJECT_VERSION as version } from '../../utils/PROJECT_VERSION.js'
+export { versionDeprecated as version } from '../../utils/PROJECT_VERSION.js' // TO-DO/next-major-release: remove
 export type { VikeVitePluginOptions as UserConfig }
 export type { VikeVitePluginOptions }
 
@@ -17,8 +17,6 @@ import pc from '@brillout/picocolors'
 import { pluginPreview } from './plugins/pluginPreview.js'
 import { pluginDev } from './plugins/pluginDev.js'
 import { pluginVirtualFiles } from './plugins/pluginVirtualFiles.js'
-import { pluginExtractAssets } from './plugins/pluginExtractAssets.js'
-import { pluginExtractExportNames } from './plugins/pluginExtractExportNames.js'
 import { pluginSetGlobalContext } from './plugins/pluginSetGlobalContext.js'
 import { pluginCommon } from './plugins/pluginCommon.js'
 import { pluginBaseUrls } from './plugins/pluginBaseUrls.js'
@@ -65,8 +63,6 @@ function plugin(vikeVitePluginOptions: VikeVitePluginOptions = {}): Promise<Plug
       ...pluginDev(),
       ...pluginBuild(),
       ...pluginPreview(),
-      ...pluginExtractAssets(),
-      ...pluginExtractExportNames(),
       ...pluginSetGlobalContext(),
       ...pluginBaseUrls(),
       ...pluginReplaceConstantsEnvVars(),

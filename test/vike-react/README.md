@@ -1,5 +1,8 @@
 Copy of https://github.com/vikejs/vike-react/tree/main/examples/full/
 
+> [!WARNING]
+> DON'T MODIFY THIS DIRECTORY without also modifying it upstream at https://github.com/vikejs/vike-react/tree/main/examples/full — the copies should remain synced.
+
 To update:
 - Copy directory
 - Pin `"vike"` dependency in `package.json`

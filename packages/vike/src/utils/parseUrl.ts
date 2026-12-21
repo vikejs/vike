@@ -16,10 +16,12 @@ export { isUrlExternal }
 export { isBaseServer }
 export { assertUrlComponents }
 export { createUrlFromComponents }
+export { decodeSafe }
 export type { UrlPublic }
 
 import { slice } from './slice.js'
 import { assert, assertUsage } from './assert.js'
+import { hasOwnProperty } from './hasOwnProperty.js'
 import pc from '@brillout/picocolors'
 
 type UrlPublic = {
@@ -79,7 +81,8 @@ function parseUrl(url: string, baseServer: string): UrlInternal {
   const searchAll: Record<string, string[]> = {}
   Array.from(new URLSearchParams(searchString)).forEach(([key, val]) => {
     search[key] = val
-    searchAll[key] = [...(searchAll.hasOwnProperty(key) ? searchAll[key]! : []), val]
+    // `hasOwnProperty(searchAll)` instead of `searchAll.hasOwnProperty()` otherwise `?hasOwnProperty=1&a=2` crashes
+    searchAll[key] = [...(hasOwnProperty(searchAll, key) ? searchAll[key]! : []), val]
   })
 
   // Origin + pathname

@@ -1,5 +1,5 @@
 import { Link, Warning } from '@brillout/docpress'
-import { ConfigSpec } from '../../components'
+import { BetaWarning, ConfigSpec } from '../../components'
 
 <ConfigSpec
   env="server"
@@ -9,7 +9,9 @@ import { ConfigSpec } from '../../components'
 
 Vike extensions can use `+middleware` to define server middlewares, which <Link href="/vike(app)">`vike(app)`</Link> then automatically adds to your server.
 
-<Warning>`+middleware` is in beta: expect breaking changes in any minor version update.</Warning>
+<Warning>As a user, don't use this: `+middleware` is only useful for Vike extensions. Use your <Link href="/server">server</Link> instead (e.g. Hono).</Warning>
+
+<BetaWarning />
 
 ```ts
 // +middleware.ts

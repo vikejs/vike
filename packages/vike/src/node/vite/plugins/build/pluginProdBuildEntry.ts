@@ -10,7 +10,6 @@ import { preventConstantFolding } from '../../../../utils/preventConstantFolding
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import type { Plugin, ResolvedConfig, Rollup } from 'vite'
-import { isUsingClientRouter } from '../pluginExtractExportNames.js'
 import { assertBuildInfo, type BuildInfo } from '../../../../server/runtime/globalContext.js'
 import { getOutDirs } from '../../shared/getOutDirs.js'
 import { getViteConfigRuntime } from '../../shared/getViteConfigRuntime.js'
@@ -48,11 +47,10 @@ function getServerProductionEntryCode(config: ResolvedConfig): string {
   const importPath = getImportPath(config)
   const buildInfo: BuildInfo = {
     versionAtBuildTime: PROJECT_VERSION,
-    usesClientRouter: isUsingClientRouter(), // TO-DO/next-major-release: remove
     viteConfigRuntime: getViteConfigRuntime(config),
   }
   assertBuildInfo(buildInfo)
-  // After the old design is removed, let's maybe simplify and move everything into a single virtual module
+  // TO-DO/eventually: maybe simplify and move everything into a single virtual module
   const importerCode = [
     `  import { setGlobalContext_prodBuildEntry } from '${importPath}';`,
     `  import * as virtualFileExportsGlobalEntry from '${virtualFileIdGlobalEntryServer}';`,

@@ -9,13 +9,9 @@ export type { HookLoc }
 export type { HookTimeout }
 export type { HooksTimeoutProvidedByUser }
 
-// TO-DO/next-major-release: remove
-// We export for old V0.4 design which doesn't support config.hooksTimeout
-export { getHookTimeoutDefault }
-
 import { getGlobalObject } from '../../utils/getGlobalObject.js'
 import type { PageContextConfig } from '../getPageFiles.js'
-import type { HookNameOld, HookNamePage, HookNameGlobal, HookName } from '../../types/Config.js'
+import type { HookNamePage, HookNameGlobal, HookName } from '../../types/Config.js'
 import type { ConfigValue, PageConfigGlobalRuntime, PageConfigRuntime } from '../../types/PageConfig.js'
 import { getHookFilePathToShowToUser } from '../page-configs/helpers.js'
 import { getConfigValueRuntime } from '../page-configs/getConfigValueRuntime.js'
@@ -32,8 +28,8 @@ const globalObject = getGlobalObject<{ isPrerendering?: true }>('hooks/getHook.t
 type HookArgDefault = PageContextPublicMinimum
 type HookInternal<HookArg = HookArgDefault> = HookLoc & { hookFn: HookFn<HookArg>; hookTimeout: HookTimeout }
 type HookLoc = {
-  hookName: HookNameOld
-  /* Once we remove the old design, we'll be able to use the full path information.
+  hookName: HookName
+  /* TO-DO/eventually: use the full path information.
    * Le'ts then do this:
    * ```diff
    * - Following error was thrown by the onRenderHtml() hook defined at vike-react/__internal/integration/onRenderHtml
@@ -50,10 +46,10 @@ type HookTimeout = {
   warning: number | false
 }
 // User Interface
-type HooksTimeoutProvidedByUser = false | Partial<Record<HookNameOld, false | Partial<HookTimeout>>>
-type HooksTimeoutProvidedByUserNormalized = false | Partial<Record<HookNameOld, Partial<HookTimeout>>>
+type HooksTimeoutProvidedByUser = false | Partial<Record<HookName, false | Partial<HookTimeout>>>
+type HooksTimeoutProvidedByUserNormalized = false | Partial<Record<HookName, Partial<HookTimeout>>>
 
-function getHookFromPageContext(pageContext: PageContextConfig, hookName: HookNameOld): null | HookInternal {
+function getHookFromPageContext(pageContext: PageContextConfig, hookName: HookName): null | HookInternal {
   if (!(hookName in pageContext.exports)) {
     return null
   }
@@ -61,7 +57,7 @@ function getHookFromPageContext(pageContext: PageContextConfig, hookName: HookNa
   const hookTimeout = getHookTimeout(hooksTimeout, hookName)
   const hookFn = pageContext.exports[hookName]
   if (hookFn === null) return null
-  // TO-DO/eventually: use pageContext.configEntries in favor of pageContext.exportsAll once V0.4 is removed
+  // TO-DO/eventually: use pageContext.configEntries in favor of pageContext.exportsAll
   const file = pageContext.exportsAll[hookName]![0]!
   assert(file.exportValue === hookFn)
   const hookFilePath = file.filePath
@@ -73,7 +69,7 @@ function getHooksFromPageContextNew(hookName: HookName, pageContext: PageContext
   const { hooksTimeout } = pageContext.config
   const hookTimeout = getHookTimeout(hooksTimeout, hookName)
   const hooks: HookInternal[] = []
-  /* TO-DO/eventually: use pageContext.configEntries in favor of pageContext.exportsAll once V0.4 is removed
+  /* TO-DO/eventually: use pageContext.configEntries in favor of pageContext.exportsAll
   pageContext.configEntries[hookName]?.forEach((val) => {
     const hookFn = val.configValue
     if (hookFn === null) return
@@ -122,14 +118,14 @@ function getHooksFromPageConfigGlobalCumulative<HookArg = GlobalContextPublicMin
     return getHook(hookFn, hookName, hookFilePath, hookTimeout)
   })
 }
-function getHookTimeoutGlobal(hookName: HookNameOld) {
+function getHookTimeoutGlobal(hookName: HookName) {
   // TO-DO/perfection: we could use the global value of configooksTimeout but it requires some non-trivial refactoring
   const hookTimeout = getHookTimeoutDefault(hookName)
   return hookTimeout
 }
 function getHook<HookArg = HookArgDefault>(
   hookFn: unknown,
-  hookName: HookNameOld,
+  hookName: HookName,
   hookFilePath: string,
   hookTimeout: HookTimeout,
 ): HookInternal<HookArg> {
@@ -148,7 +144,7 @@ function getHookFromConfigValue(configValue: ConfigValue) {
 
 function assertHookFn<HookArg = HookArgDefault>(
   hookFn: unknown,
-  { hookName, hookFilePath }: { hookName: HookNameOld; hookFilePath: string },
+  { hookName, hookFilePath }: { hookName: HookName; hookFilePath: string },
 ): asserts hookFn is HookFn<HookArg> {
   assert(hookName && hookFilePath)
   assert(!hookName.endsWith(')'))
@@ -157,7 +153,7 @@ function assertHookFn<HookArg = HookArgDefault>(
   checkType<HookFn>(hookFn)
 }
 
-function getHookTimeout(hooksTimeoutProvidedByUser: unknown, hookName: HookNameOld): HookTimeout {
+function getHookTimeout(hooksTimeoutProvidedByUser: unknown, hookName: HookName): HookTimeout {
   const hooksTimeoutProvidedbyUserNormalized = getHooksTimeoutProvidedByUserNormalized(hooksTimeoutProvidedByUser)
   if (hooksTimeoutProvidedbyUserNormalized === false) return { error: false, warning: false }
   const providedbyUser = hooksTimeoutProvidedbyUserNormalized[hookName]
@@ -181,7 +177,7 @@ function getHooksTimeoutProvidedByUserNormalized(
   const hooksTimeoutProvidedByUserNormalized: HooksTimeoutProvidedByUserNormalized = {}
   Object.entries(hooksTimeoutProvidedByUser).forEach(([hookName, hookTimeoutProvidedbyUser]) => {
     if (hookTimeoutProvidedbyUser === false) {
-      hooksTimeoutProvidedByUserNormalized[hookName as HookNameOld] = { error: false, warning: false }
+      hooksTimeoutProvidedByUserNormalized[hookName as HookName] = { error: false, warning: false }
       return
     }
     assertUsage(
@@ -196,12 +192,12 @@ function getHooksTimeoutProvidedByUserNormalized(
       assertUsage(timeoutVal > 0, `${errPrefix} a positive number`)
       return timeoutVal
     })
-    hooksTimeoutProvidedByUserNormalized[hookName as HookNameOld] = { error, warning }
+    hooksTimeoutProvidedByUserNormalized[hookName as HookName] = { error, warning }
   })
   return hooksTimeoutProvidedByUserNormalized
 }
 
-function getHookTimeoutDefault(hookName: HookNameOld): HookTimeout {
+function getHookTimeoutDefault(hookName: HookName): HookTimeout {
   if (hookName === 'onBeforeRoute') {
     return {
       error: 5 * 1000,

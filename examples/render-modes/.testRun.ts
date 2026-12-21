@@ -9,7 +9,6 @@ import {
   partRegex,
   editFile,
   editFileRevert,
-  sleep as sleep_,
 } from '@brillout/test-e2e'
 import assert from 'node:assert'
 import { waitForNavigation, sleepBeforeEditFile } from '../../test/utils'
@@ -21,9 +20,7 @@ export { testRun }
 // Workaround doesn't seem to work: see https://github.com/vikejs/vike/pull/2069 commit `renable HMR test for HTML-only`
 const disableTestHtmlOnlyHMR = true
 
-// TO-DO/next-major-release: remove non-V1 design case
-function testRun(cmd: 'pnpm run dev' | 'pnpm run prod' | 'pnpm run preview', isV1Design?: true) {
-  const sleep = () => (isV1Design ? sleepBeforeEditFile() : sleep_(2000))
+function testRun(cmd: 'pnpm run dev' | 'pnpm run prod') {
   run(cmd, {
     // HMR tests are flaky (I couldn't make them reliable)
     isFlaky: true,
@@ -77,7 +74,7 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run prod' | 'pnpm run preview', isV
         {
           // We can't use `const navPromise = page.waitForURL(url)` for page reloads, see https://github.com/microsoft/playwright/issues/20853
           const navPromise = await waitForNavigation()
-          const file = isV1Design ? './pages/html-only/+Page.jsx' : './pages/html-only/index.page.server.jsx'
+          const file = './pages/html-only/+Page.jsx'
           editFile(file, (s) => s.replace('<h1>HTML-only</h1>', '<h1>HTML-only !</h1>'))
           await navPromise()
           // But auto reload works
@@ -102,64 +99,58 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run prod' | 'pnpm run preview', isV
     })
   }
 
-  if (isV1Design) {
-    test('SPA', async () => {
+  test('SPA', async () => {
+    {
+      const html = await fetchHtml('/spa')
+      expect(html).not.toContain('h1')
+      expect(html).toContain('<div id="react-container"></div>')
+      testClientRouting(html)
+    }
+
+    await page.goto(getServerUrl() + '/spa')
+    await clickCounter()
+
+    expect(await page.textContent('button')).toContain('Counter 1')
+    if (!isProd) {
       {
-        const html = await fetchHtml('/spa')
-        expect(html).not.toContain('h1')
-        expect(html).toContain('<div id="react-container"></div>')
-        testClientRouting(html)
-      }
-
-      await page.goto(getServerUrl() + '/spa')
-      await clickCounter()
-
-      expect(await page.textContent('button')).toContain('Counter 1')
-      if (!isProd) {
-        {
+        expect(await page.textContent('h1')).toBe('SPA')
+        const file = './pages/spa/+Page.jsx'
+        await sleepBeforeEditFile()
+        editFile(file, (s) => s.replace('<h1>SPA</h1>', '<h1>SPA !</h1>'))
+        await autoRetry(async () => {
+          expect(await page.textContent('h1')).toBe('SPA !')
+        })
+        await sleepBeforeEditFile()
+        editFileRevert()
+        await autoRetry(async () => {
           expect(await page.textContent('h1')).toBe('SPA')
-          const file = isV1Design ? './pages/spa/+Page.jsx' : './pages/spa/index.page.client.jsx'
-          await sleep()
-          editFile(file, (s) => s.replace('<h1>SPA</h1>', '<h1>SPA !</h1>'))
-          await autoRetry(async () => {
-            expect(await page.textContent('h1')).toBe('SPA !')
-          })
-          await sleep()
-          editFileRevert()
-          await autoRetry(async () => {
-            expect(await page.textContent('h1')).toBe('SPA')
-          })
-        }
-        // Ensure JavaScript was HMR'd
-        expect(await page.textContent('button')).toContain('Counter 1')
-        {
-          await testColor('green')
-          await sleep()
-          editFile('./pages/spa/index.css', (s) => s.replace('color: green', 'color: gray'))
-          await testColor('gray')
-          await sleep()
-          editFileRevert()
-          await testColor('green')
-        }
-        // Ensure CSS was HMR'd
-        expect(await page.textContent('button')).toContain('Counter 1')
+        })
       }
-    })
-  }
+      // Ensure JavaScript was HMR'd
+      expect(await page.textContent('button')).toContain('Counter 1')
+      {
+        await testColor('green')
+        await sleepBeforeEditFile()
+        editFile('./pages/spa/index.css', (s) => s.replace('color: green', 'color: gray'))
+        await testColor('gray')
+        await sleepBeforeEditFile()
+        editFileRevert()
+        await testColor('green')
+      }
+      // Ensure CSS was HMR'd
+      expect(await page.textContent('button')).toContain('Counter 1')
+    }
+  })
 
   test('HTML + JS', async () => {
     {
       const html = await fetchHtml('/html-js')
       expect(html).toContain('This page is rendered to HTML and has only few lines of browser-side JavaScript.')
       if (isProd) {
-        const jsImport = isV1Design
-          ? partRegex`<script src="/assets/entries/pages_html-js_client.${hash}.js" type="module" async></script>`
-          : partRegex`<script src="/assets/entries/pages_html-js_default.page.client.${hash}.js" type="module" async>`
+        const jsImport = partRegex`<script src="/assets/entries/pages_html-js_client.${hash}.js" type="module" async></script>`
         expect(html).toMatch(jsImport)
       } else {
-        const jsImport = isV1Design
-          ? partRegex`import("/@fs/${path}/pages/html-js/+client.js");`
-          : partRegex`import("/@fs/${path}/pages/html-js/_default.page.client.js");`
+        const jsImport = partRegex`import("/@fs/${path}/pages/html-js/+client.js");`
         expect(html).toMatch(jsImport)
       }
     }
@@ -176,7 +167,7 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run prod' | 'pnpm run preview', isV
         // No HMR for HTML + JS
         {
           const navPromise = await waitForNavigation()
-          const file = isV1Design ? './pages/html-js/+Page.jsx' : './pages/html-js/index.page.server.jsx'
+          const file = './pages/html-js/+Page.jsx'
           expect(await page.textContent('button')).toContain('Counter 1')
           editFile(file, (s) => s.replace('<h1>HTML + JS</h1>', '<h1>HTML + JS !</h1>'))
           await navPromise()
@@ -222,13 +213,13 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run prod' | 'pnpm run preview', isV
       expect(await page.textContent('button')).toContain('Counter 1')
       {
         expect(await page.textContent('h1')).toBe('SSR')
-        const file = isV1Design ? './pages/ssr/+Page.jsx' : './pages/ssr/index.page.jsx'
-        await sleep()
+        const file = './pages/ssr/+Page.jsx'
+        await sleepBeforeEditFile()
         editFile(file, (s) => s.replace('<h1>SSR</h1>', '<h1>SSR !</h1>'))
         await autoRetry(async () => {
           expect(await page.textContent('h1')).toBe('SSR !')
         })
-        await sleep()
+        await sleepBeforeEditFile()
         editFileRevert()
         await autoRetry(async () => {
           expect(await page.textContent('h1')).toBe('SSR')
@@ -238,10 +229,10 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run prod' | 'pnpm run preview', isV
       expect(await page.textContent('button')).toContain('Counter 1')
       {
         await testColor('blue')
-        await sleep()
+        await sleepBeforeEditFile()
         editFile('./pages/ssr/index.css', (s) => s.replace('color: blue', 'color: gray'))
         await testColor('gray')
-        await sleep()
+        await sleepBeforeEditFile()
         editFileRevert()
         await testColor('blue')
       }
@@ -253,14 +244,11 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run prod' | 'pnpm run preview', isV
   test("CSS of other pages isn't loaded", async () => {
     {
       const html = await fetchHtml('/')
-      if (isV1Design) {
-        expect(html.split('text/css').length).toBe(2)
-      }
+      expect(html.split('text/css').length).toBe(2)
       if (!isProd) {
         expect(html).toContain('<link rel="stylesheet" type="text/css" href="/renderer/Layout.css')
       }
     }
-    if (!isV1Design) return
     for (const page of ['html-only', 'html-js', 'spa', 'ssr']) {
       const html = await fetchHtml(`/${page}`)
       expect(html.split('text/css').length).toBe(3)
@@ -274,10 +262,6 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run prod' | 'pnpm run preview', isV
   return
 
   async function testColor(color: Color) {
-    // Color assertions are flaky in the deprecated design (which is going to be removed): sibling
-    // pages define `.colored` at the same specificity (e.g. /html-only orange vs /html-js red), so
-    // CSS ordering can make the wrong rule win. Skip them for the deprecated design.
-    if (!isV1Design) return
     await autoRetry(async () => {
       const node = await page.$('.colored')
       expect(node).not.toBe(null)

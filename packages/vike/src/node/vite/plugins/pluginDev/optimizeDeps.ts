@@ -2,7 +2,7 @@ export { optimizeDeps }
 export { resolveOptimizeDeps }
 
 import type { ResolvedConfig, UserConfig } from 'vite'
-import { findPageFiles } from '../../shared/findPageFiles.js'
+import { escapePath } from 'tinyglobby'
 import { assert } from '../../../../utils/assert.js'
 import { createDebug } from '../../../../utils/debug.js'
 import { deepEqual } from '../../../../utils/deepEqual.js'
@@ -20,7 +20,6 @@ import {
   virtualFileIdGlobalEntryClientCR,
   virtualFileIdGlobalEntryClientSR,
 } from '../../../../shared-server-node/virtualFileId.js'
-import { getFilePathResolved } from '../../shared/getFilePath.js'
 import { getConfigValueSourcesRelevant } from '../pluginVirtualFiles/getConfigValueSourcesRelevant.js'
 import '../../assertEnvVite.js'
 
@@ -96,7 +95,7 @@ async function resolveOptimizeDeps(config: ResolvedConfig) {
   const { _pageConfigs: pageConfigs, _pageConfigGlobal: pageConfigGlobal } = vikeConfig
 
   // Retrieve user's + files (i.e. Vike entries)
-  const { entriesClient, entriesServer, includeClient, includeServer } = await getPageDeps(
+  const { entriesClient, entriesServer, includeClient, includeServer } = getPageDeps(
     config,
     pageConfigs,
     pageConfigGlobal,
@@ -159,7 +158,7 @@ async function resolveOptimizeDeps(config: ResolvedConfig) {
   }
 }
 
-async function getPageDeps(
+function getPageDeps(
   config: ResolvedConfig,
   pageConfigs: PageConfigBuildTime[],
   pageConfigGlobal: PageConfigGlobalBuildTime,
@@ -171,15 +170,18 @@ async function getPageDeps(
 
   const addEntry = (e: string, isForClientSide: boolean, definedAt?: DefinedAtFilePath) => {
     assert(e)
-    // optimizeDeps.entries expects filesystem absolute paths
     assert(isVirtualFileId(e) || isFilePathAbsoluteFilesystem(e))
 
     if (isExcluded(e, isForClientSide, definedAt)) return
 
+    // optimizeDeps.entries expects globs => escape the file path, otherwise for example the folder `pages/(group)/` is interpreted as a glob pattern that doesn't match itself
+    // https://github.com/vikejs/vike/issues/3852
+    const entry = isVirtualFileId(e) ? e : escapePath(e)
+
     if (isForClientSide) {
-      entriesClient.push(e)
+      entriesClient.push(entry)
     } else {
-      entriesServer.push(e)
+      entriesServer.push(entry)
     }
   }
   const addInclude = (e: string, isForClientSide: boolean, definedAt?: DefinedAtFilePath) => {
@@ -214,7 +216,6 @@ async function getPageDeps(
     return exclude.includes(e)
   }
 
-  // V1 design
   {
     ;[true, false].forEach((isForClientSide) => {
       ;[...pageConfigs, pageConfigGlobal].forEach((pageConfig) => {
@@ -236,17 +237,6 @@ async function getPageDeps(
           })
         })
       })
-    })
-  }
-
-  // V0.4 design
-  {
-    const pageFiles = await findPageFiles(config, ['.page', '.page.client'])
-    const userRootDir = config.root
-    pageFiles.forEach((filePathAbsoluteUserRootDir) => {
-      const entry = getFilePathResolved({ filePathAbsoluteUserRootDir, userRootDir })
-      const { filePathAbsoluteFilesystem } = entry
-      addEntry(filePathAbsoluteFilesystem, true)
     })
   }
 
@@ -274,10 +264,6 @@ async function getPageDeps(
     if (hasServerRouting) addEntry(virtualFileIdGlobalEntryClientSR, true)
   }
 
-  entriesClient = entriesClient
-  entriesServer = entriesServer
-  includeClient = includeClient
-  includeServer = includeServer
   return {
     entriesClient,
     entriesServer,

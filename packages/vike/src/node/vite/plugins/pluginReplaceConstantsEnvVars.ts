@@ -55,9 +55,8 @@ function pluginReplaceConstantsEnvVars(): Plugin[] {
       name: 'vike:pluginReplaceConstantsEnvVars',
       // Correct order:
       // 1. @vitejs/plugin-vue
-      // 2. vike:pluginExtractAssets and vike:pluginExtractExportNames [needs to be applied after @vitejs/plugin-vue]
-      // 3. vike:pluginReplaceConstantsEnvVars [needs to be applied after vike:pluginExtractAssets and vike:pluginExtractExportNames]
-      // 4. vite:define (Vite built-in plugin) [needs to be applied after vike:pluginReplaceConstantsEnvVars]
+      // 2. vike:pluginReplaceConstantsEnvVars [needs to be applied after @vitejs/plugin-vue]
+      // 3. vite:define (Vite built-in plugin) [needs to be applied after vike:pluginReplaceConstantsEnvVars]
       enforce: 'post',
       configResolved: {
         handler(config_) {

@@ -1,5 +1,5 @@
-import { Link, Warning } from '@brillout/docpress'
-import { ConfigSpec } from '../../components'
+import { Link } from '@brillout/docpress'
+import { BetaWarning, ConfigSpec } from '../../components'
 
 <ConfigSpec
   env="server"
@@ -18,7 +18,7 @@ type HeadersResponse =
 
 You can modify the HTTP response headers by using `+headersResponse` or `pageContext.headersResponse`.
 
-<Warning>Both `+headersResponse` and `pageContext.headersResponse` are beta features: expect breaking changes in any minor version update. See [#2554 - Stabilize `+headersResponse` and `pageContext.headersResponse`](https://github.com/vikejs/vike/issues/2554).</Warning>
+<BetaWarning what={<>Both <code>+headersResponse</code> and <code>pageContext.headersResponse</code></>} plural>See [#2554 - Stabilize `+headersResponse` and `pageContext.headersResponse`](https://github.com/vikejs/vike/issues/2554).</BetaWarning>
 
 
 ```ts

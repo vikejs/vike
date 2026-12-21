@@ -8,6 +8,8 @@ const SIDE_EXPORTS_TOLERATE = [
   '$$registrations',
   // @vitejs/plugin-vue adds `export { _rerender_only }`
   '_rerender_only',
+  // @solidjs/vite-plugin adds `export const $$moduleUrl` to server modules
+  '$$moduleUrl',
 ]
 // Tolerate `export { frontmatter }` in .mdx files
 // Tolerate any exports from `+server.ts` for Cloudflare Durable Object

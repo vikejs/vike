@@ -3,7 +3,7 @@
 //
 // - Serialization: a marker followed by the value's id, e.g. `"!VikePromise:0"` (the serializer escapes user strings
 //   starting with `!`, so a user string can't be mistaken for a marker).
-// - Delivery: the serialized pageContext is wrapped in a JSON array (the client loads its decoder only then) followed, in
+// - Delivery: the serialized pageContext is wrapped in a JSON array (telling the client to decode streamed values) followed, in
 //   the same response, by one JSON line per chunk / result:
 //   - HTML: see server/runtime/renderPageServer/html/streamedValuesHtml.ts
 //   - `.pageContext.json`: see server/runtime/renderPageServer/getPageContextJson.ts

@@ -1,0 +1,49 @@
+# Publishes to npm
+# - When pushing a release tag to `main`
+# - When pressing the "Run workflow" button
+
+# Security notes:
+# - ONLY RELEASE COMMITS YOU TRUST (e.g. review a pull request before commit-releasing it): a malicious commit can hijack the GitHub Action and push a malicious stable release
+# - ANYONE WITH WRITE ACCESS CAN PUBLISH TO NPM: only give repository write access to people you trust
+
+# DON'T MODIFY THIS FILE: it's a copy created, updated, and owned by `$ pnpm exec release-me init`
+
+name: Release Npm
+on:
+  # Stable release
+  push:
+    tags:
+      # v1.2.3
+      - 'v[0-9]*'
+      # some-package@1.2.3
+      - '**@[0-9]*'
+  # Commit release
+  workflow_dispatch:
+    inputs:
+      commit_release__commit_ref: { description: 'The commit you want to commit-release: SHA, branch, or refs/pull/<number>/head (default: the selected branch). To re-publish a stable release: leave this field empty and select the release tag in "Use workflow from" instead. ⚠️  ALWAYS REVIEW (e.g. the PR you want to commit-release): a malicious commit can hijack the GitHub Action and push a malicious stable release.' }
+      commit_release__package_name: { description: 'The name of the package you want to commit-release (only for commit-release, default: all)' }
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - uses: actions/checkout@v7
+        with:
+          # Checks out the commit to be released:
+          # - The input `commit_release__commit_ref`, if set
+          # - Otherwise: the pushed tag, or the commit of "Use workflow from"
+          ref: ${{ inputs.commit_release__commit_ref }}
+      - uses: pnpm/action-setup@v6
+      - run: pnpm install --ignore-scripts
+      - run: pnpm exec release-me workflow-release-npm
+        env:
+          # - Stable release: the release tag (pushed, or selected in "Use workflow from" with an empty input `commit_release__commit_ref`)
+          # - Commit release: empty
+          RELEASE_TAG: ${{ github.ref_type == 'tag' && !inputs.commit_release__commit_ref && github.ref_name || '' }}
+          COMMIT_RELEASE__PACKAGE_NAME: ${{ inputs.commit_release__package_name }}

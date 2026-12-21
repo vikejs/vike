@@ -54,7 +54,7 @@ Paths below are relative to https://vike.dev (e.g. `/data-fetching` → https://
 - /onRenderHtml — `+onRenderHtml()` server render hook (defined by `vike-{react,vue,solid}`), returns `documentHtml`, or sets `pageContext.content` for non-HTML pages (feeds, sitemaps, images): `Content-Type` from the URL's file extension (override via `headersResponse`), pre-rendered at the URL
 - /onCreatePageContext — `+onCreatePageContext()` after routing before render (server/client/both), per-page cumulative, init pageContext / store setup
 - /onCreateGlobalContext — `+onCreateGlobalContext()` once on globalContext init (server/client/both), global cumulative, global data / auth / store init, `passToClient`
-- /onBeforeRoute — `+onBeforeRoute()` global hook called before routing (server/client), i18n locale extraction (`urlLogical`), custom routing; `throw abort()` (`vike/abort`, client-side) aborts a client-side navigation: user stays on the current page (back/forward URL reverted), e.g. unsaved changes confirmation; also called upon link prefetching (`pageContext.isPrefetch`)
+- /onBeforeRoute — `+onBeforeRoute()` global hook called before routing (server/client, sync only), i18n locale extraction (`urlLogical`), custom routing; `throw abort()` (`vike/abort`, client-side) aborts a client-side navigation: user stays on the current page (back/forward URL reverted), e.g. unsaved changes confirmation; also called upon link prefetching (`pageContext.isPrefetch`)
 - /onError — `+onError()` server-only cumulative, captures server-side errors, error tracking, gets `error` + nullable `pageContext`
 - /onHookCall — `+onHookCall()` wraps every hook call (server/client), APM/instrumentation (Sentry, OpenTelemetry), `hook.call()` before any `await`, profiling
 - /onHydrationEnd — `+onHydrationEnd()` client-only, once after initial hydration (not later nav), needs Client Routing, 3rd-party/DOM init
@@ -101,7 +101,7 @@ Paths below are relative to https://vike.dev (e.g. `/data-fetching` → https://
 - /api-routes — `+server.js` HTTP endpoints, framework integration, RPC (Telefunc), file uploads, HTTP caching, middleware
 - /headers — request headers: `pageContext.headers` (normalized) / `headersOriginal`, cookie parsing, Headers API
 - /headersResponse — `+headersResponse` response headers (static or fn), `pageContext.headersResponse`, `Set-Cookie`, server-only, beta
-- /middleware — `+middleware` server middlewares for Vike extensions (Universal Middleware, beta), before the user's routes or after them as handlers, installed by `vike(app)`, not run by `renderPage()` (/error/setup-middlewares)
+- /middleware — `+middleware` server middlewares for Vike extensions only (users: don't use it, use your server instead, e.g. Hono) (Universal Middleware, beta), before the user's routes or after them as handlers, installed by `vike(app)`, not run by `renderPage()` (/error/setup-middlewares)
 - /csp — `+csp` Content Security Policy nonce (`nonce: true` or callback), per-request nonce, `script-src`; `sri: true` Subresource Integrity: build-time SHA-384 `integrity` + `crossorigin` on injected `<script>`/`<link>` (stylesheet, modulepreload), production only, not for `import()` upon client-side navigation; beta
 - /redirects — `+redirects` permanent 301s, route params `@id`, glob wildcards, external URLs, server-only (not client nav), link aliasing
 - /passToClient — `+passToClient` which `pageContext`/`globalContext` props serialize to client, dot-notation nesting, `@brillout/json-serializer` (class prototypes lost), streaming `Promise`/`ReadableStream`/async iterable values
@@ -117,7 +117,7 @@ Paths below are relative to https://vike.dev (e.g. `/data-fetching` → https://
 - /error-tracking — client via `+client.js`, server via `+onError()`, hook monitoring via `+onHookCall()`, Sentry/Bugsnag/Rollbar
 - /i18n — `onBeforeRoute()` locale extraction, URL prefixes (`/en-US/`), `pageContext.locale`, `passToClient`, per-locale SSG via `onPrerenderStart()`, domain/query strategies
 - /integration — vanilla libs via `onHydrationEnd()`, component libraries, service workers via `+client.js`, view transitions, non-JS backends (Java/Python/Ruby/Go)
-- /extensions — extension ecosystem: `vike-react`/`vike-vue`/`vike-solid`, server adapters, data-fetching & UI-library integrations
+- /extensions — extension ecosystem: `vike-react`/`vike-vue`/`vike-solid`, `vike-react-rsc` (React Server Components, beta), server adapters, data-fetching & UI-library integrations
 
 ## Build, CLI & misc guides
 

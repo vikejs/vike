@@ -17,7 +17,7 @@ function createVueApp(pageContext) {
   const store = createPinia()
   app.use(store)
 
-  // We use `app.changePage()` to do Client Routing, see `_default.page.client.js`
+  // We use `app.changePage()` to do Client Routing, see `+onRenderClient.js`
   Object.assign(app, {
     changePage: (pageContext) => {
       Object.assign(pageContextReactive, pageContext)
@@ -26,7 +26,7 @@ function createVueApp(pageContext) {
     },
   })
 
-  // When doing Client Routing, we mutate pageContext (see usage of `app.changePage()` in `_default.page.client.js`).
+  // When doing Client Routing, we mutate pageContext (see usage of `app.changePage()` in `+onRenderClient.js`).
   // We therefore use a reactive pageContext.
   const pageContextReactive = reactive(pageContext)
 

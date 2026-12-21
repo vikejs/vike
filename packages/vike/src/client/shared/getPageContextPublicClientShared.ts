@@ -17,10 +17,7 @@ function getPageContextPublicClientShared<PageContext extends PageContextPublicC
   pageContext: PageContext,
 ): PageContext & { Page: unknown } {
   // TO-DO/soon/proxy: use proxy
-  const Page =
-    pageContext.config?.Page ||
-    // TO-DO/next-major-release: remove
-    pageContext.exports?.Page
+  const Page = pageContext.config?.Page
   objectAssign(pageContext, { Page })
 
   // TO-DO/next-major-release: after we remove supportVueReactiviy() we can call this later inside the agnostic getPageContextPublicShared()

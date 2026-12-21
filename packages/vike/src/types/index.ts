@@ -38,7 +38,6 @@ export type {
   OnBeforePrerenderStartSync,
   OnBeforeRenderAsync,
   OnBeforeRenderSync,
-  OnBeforeRouteAsync,
   OnBeforeRouteSync,
   OnHydrationEndAsync,
   OnHydrationEndSync,
@@ -52,7 +51,6 @@ export type {
   OnRenderClientSync,
   OnRenderHtmlAsync,
   OnRenderHtmlSync,
-  RouteAsync,
   RouteSync,
 } from './Config.js'
 

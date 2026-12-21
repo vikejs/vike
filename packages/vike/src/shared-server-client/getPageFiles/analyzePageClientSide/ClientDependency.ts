@@ -6,5 +6,4 @@ type ClientDependency = {
   //  - `@vike/dist/...`.
   id: string
   onlyAssets: boolean
-  eagerlyImported: boolean
 }

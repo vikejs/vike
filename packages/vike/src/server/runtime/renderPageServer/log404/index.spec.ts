@@ -28,7 +28,6 @@ describe('getRoutesInfo()', () => {
 
 const routeFunction = {
   pageId: '/pages/hello' as const,
-  comesFromV1PageConfig: true as const,
   routeFunctionFilePath: '/pages/hello/+route.ts' as const,
   routeDefinedAtString: '/pages/hello/+route.ts > export default' as const,
   routeType: 'FUNCTION' as const,
@@ -45,7 +44,6 @@ const pageRoutes1 = [
   {
     pageId: '/pages/index',
     routeFilesystemDefinedBy: '/pages/index/',
-    comesFromV1PageConfig: true,
     routeString: '/',
     routeDefinedAtString: null,
     routeType: 'FILESYSTEM',
@@ -53,7 +51,6 @@ const pageRoutes1 = [
   {
     pageId: '/pages/markdown',
     routeFilesystemDefinedBy: '/pages/markdown/',
-    comesFromV1PageConfig: true,
     routeString: '/markdown',
     routeDefinedAtString: null,
     routeType: 'FILESYSTEM',
@@ -61,7 +58,6 @@ const pageRoutes1 = [
   {
     pageId: '/pages/star-wars/@id',
     routeFilesystemDefinedBy: '/pages/star-wars/@id/',
-    comesFromV1PageConfig: true,
     routeString: '/star-wars/@id',
     routeDefinedAtString: null,
     routeType: 'FILESYSTEM',
@@ -69,7 +65,6 @@ const pageRoutes1 = [
   {
     pageId: '/pages/star-wars/index',
     routeFilesystemDefinedBy: '/pages/star-wars/index/',
-    comesFromV1PageConfig: true,
     routeString: '/star-wars',
     routeDefinedAtString: null,
     routeType: 'FILESYSTEM',

@@ -143,10 +143,7 @@ function createHttpResponseErrorFallback(pageContext: {
   pageContextsAborted: PageContextAborted[]
 }) {
   const reason = (() => {
-    const errorPageId = getErrorPageId(
-      pageContext._globalContext._pageFilesAll,
-      pageContext._globalContext._pageConfigs,
-    )
+    const errorPageId = getErrorPageId(pageContext._globalContext._pageConfigs)
     if (errorPageId) {
       return "the error page (https://vike.dev/error-page) couldn't be rendered (for example if an error occurred while rendering the error page)" as const
     } else {

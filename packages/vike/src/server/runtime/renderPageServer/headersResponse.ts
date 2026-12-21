@@ -52,7 +52,7 @@ function getHeadersSetCookieAborted(pageContext: { pageContextsAborted: PageCont
 async function resolveHeadersResponseEarly(pageContext: PageContextAfterPageEntryLoaded & PageContextCspNonce) {
   const headersResponse = await resolveHeadersResponseConfig(pageContext)
   if (!headersResponse.get('Cache-Control')) {
-    const cacheControl = getCacheControl(pageContext.pageId, pageContext._globalContext._pageConfigs)
+    const cacheControl = getCacheControl(pageContext._pageConfig)
     if (cacheControl) headersResponse.set('Cache-Control', cacheControl)
   }
   addCspResponseHeader(pageContext, headersResponse)

@@ -1,4 +1,3 @@
-export { isImportNpmPackage }
 export { isImportNpmPackageOrPathAlias }
 export { assertImportIsNpmPackage }
 export { isPathAliasRecommendation }

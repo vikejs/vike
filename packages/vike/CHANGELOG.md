@@ -1,3 +1,85 @@
+## [0.5.1](https://github.com/vikejs/vike/compare/v0.5.0...v0.5.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* tolerate `$$moduleUrl` export added by `@solidjs/vite-plugin` (fix [#3881](https://github.com/vikejs/vike/issues/3881)) ([#3882](https://github.com/vikejs/vike/issues/3882)) ([983e48d](https://github.com/vikejs/vike/commit/983e48d570c34827180d5090e8a1f0f6df5bd788))
+
+
+
+# [0.5.0](https://github.com/vikejs/vike/compare/v0.4.271...v0.5.0) (2026-12-09)
+
+
+### Bug Fixes
+
+* a Back that stays on the same page doesn't cancel the rest of that page's render ([#3845](https://github.com/vikejs/vike/issues/3845)) ([21b3984](https://github.com/vikejs/vike/commit/21b39842c261331e929936efc6970a1f383d2684))
+* an outdated rendering aborting the rendering that superseded it ([#3816](https://github.com/vikejs/vike/issues/3816)) ([a6bd22f](https://github.com/vikejs/vike/commit/a6bd22f037e565fcc8034d149a7dfc9c0e3becdd))
+* check `doNotReRenderIfSamePage` against the shown render, without awaiting the hydration ([#3858](https://github.com/vikejs/vike/issues/3858)) ([8b4fa53](https://github.com/vikejs/vike/commit/8b4fa53ecffb32ecd45d9a96c60471e81477b56e))
+* check for the Server Routing fallback after routing ([#3853](https://github.com/vikejs/vike/issues/3853)) ([e1fdb14](https://github.com/vikejs/vike/commit/e1fdb14041d9dae9b07ae396d213389bd2966b5a))
+* don't change the URL back when it changes while the current URL renders ([#3844](https://github.com/vikejs/vike/issues/3844)) ([7c24a49](https://github.com/vikejs/vike/commit/7c24a496cd38a1de7598a8b2a152290ab75eab6a))
+* don't crash on a search parameter or config named like an Object.prototype member (closes [#3812](https://github.com/vikejs/vike/issues/3812)) ([#3820](https://github.com/vikejs/vike/issues/3820)) ([cb50ee7](https://github.com/vikejs/vike/commit/cb50ee7677698d43cb3d170fd44b7cf0011aed27))
+* don't crash upon importing getPageContextClient() from vike/client/router on the server-side ([#3835](https://github.com/vikejs/vike/issues/3835)) ([ed54d07](https://github.com/vikejs/vike/commit/ed54d0787cea1208e66d7e508c7bfd2830ee985d))
+* don't intercept link clicks whose default was prevented ([#3842](https://github.com/vikejs/vike/issues/3842)) ([239d45d](https://github.com/vikejs/vike/commit/239d45d0cbafb681cc8b61d770ed894c945cf2d8))
+* don't intercept links that target another window or frame ([#3843](https://github.com/vikejs/vike/issues/3843)) ([32dbb43](https://github.com/vikejs/vike/commit/32dbb4301b7162f125ec23049809d1c90b73d978))
+* don't intercept links to URLs that aren't rendered on the client-side ([#3864](https://github.com/vikejs/vike/issues/3864)) ([1e2abdd](https://github.com/vikejs/vike/commit/1e2abdd359e7340542207b923339f1072d206c0a))
+* don't let the redirect of an older navigation override a newer navigation ([#3841](https://github.com/vikejs/vike/issues/3841)) ([e74cbce](https://github.com/vikejs/vike/commit/e74cbce4d51a2ae9999de8fbd96f0445b094fdff))
+* don't pass the link click's onNotVikeUrl() to the render of throw redirect()/render() ([#3868](https://github.com/vikejs/vike/issues/3868)) ([f27b0d3](https://github.com/vikejs/vike/commit/f27b0d35afb650a52542a00a5a678eb6f7c29c87))
+* escape the file paths Vike adds to `optimizeDeps.entries` (fix [#3852](https://github.com/vikejs/vike/issues/3852)) ([#3854](https://github.com/vikejs/vike/issues/3854)) ([ada934d](https://github.com/vikejs/vike/commit/ada934d454343e939584c6121e5f97776a8b1cc5))
+* export `version` from `vike` ([#3835](https://github.com/vikejs/vike/issues/3835)) ([#3840](https://github.com/vikejs/vike/issues/3840)) ([07a030a](https://github.com/vikejs/vike/commit/07a030a3b124bc47a241c3c2c0d1e1ba707de39f))
+* handle errors thrown by client-side +onCreateGlobalContext() hooks ([#3861](https://github.com/vikejs/vike/issues/3861)) ([3c1f575](https://github.com/vikejs/vike/commit/3c1f57570f4b2b53f57813661ca26333c620589c))
+* improve client-side rendering's internal ordering ([#3813](https://github.com/vikejs/vike/issues/3813)) ([20629aa](https://github.com/vikejs/vike/commit/20629aab2008b660e53489d0ce320483e9f6748b))
+* improve error upon wrong `throw abort()` usage ([#3824](https://github.com/vikejs/vike/issues/3824)) ([496185b](https://github.com/vikejs/vike/commit/496185b3f628356024e6af7c7da0c44bfa242581))
+* keep additional hash characters in the current fragment ([#3833](https://github.com/vikejs/vike/issues/3833)) ([52bbb42](https://github.com/vikejs/vike/commit/52bbb42643f6d9a8286c046338b86fb4b6228f9e))
+* remove async routing ([#3818](https://github.com/vikejs/vike/issues/3818)) ([4d4472e](https://github.com/vikejs/vike/commit/4d4472e4d0bda18226352c4de1d0b708775d2052))
+* remove old design ([#3817](https://github.com/vikejs/vike/issues/3817)) ([bf913a4](https://github.com/vikejs/vike/commit/bf913a481f0b12d695f41c5880639864a69898a1))
+* remove the assets placeholder when there are no assets to inject there ([#3873](https://github.com/vikejs/vike/issues/3873)) ([850ff46](https://github.com/vikejs/vike/commit/850ff4640a86fffde83831130feaaf6d6840be79))
+* resolve literal hash targets before decoding fragments ([#3832](https://github.com/vikejs/vike/issues/3832)) ([b9e8706](https://github.com/vikejs/vike/commit/b9e8706f84ef3449fe59ed19352a599397801ef3))
+* respect encoded and mixed-case top fragments ([#3834](https://github.com/vikejs/vike/issues/3834)) ([fc32e23](https://github.com/vikejs/vike/commit/fc32e23509fd57e17dd90855b8f607c29ab36833))
+
+
+### Features
+
+* `handleErrorExternal()` to let Vike handle errors outside Vike hooks ([#3829](https://github.com/vikejs/vike/issues/3829)) ([c0ce871](https://github.com/vikejs/vike/commit/c0ce87121f51dc4b01e3c0879574efb7feef0389))
+* support `__VIKE_ASSETS_BEGIN__` and `__VIKE_ASSETS_END__` placeholders ([#695](https://github.com/vikejs/vike/issues/695)) ([#3872](https://github.com/vikejs/vike/issues/3872)) ([c29a7cc](https://github.com/vikejs/vike/commit/c29a7cc30002cf9db3b58a317ed3f71ac029b76f))
+
+
+### Performance Improvements
+
+* await the client-side +onCreateGlobalContext() hooks only before the page's hooks ([#3862](https://github.com/vikejs/vike/issues/3862)) ([0d9fbf4](https://github.com/vikejs/vike/commit/0d9fbf49dbb3f4aee96058060c41c7086de71b66))
+* import the streamed pageContext values decoder statically ([#3859](https://github.com/vikejs/vike/issues/3859)) ([3e38d97](https://github.com/vikejs/vike/commit/3e38d9759739bc73addb32b205736cd6bac6589c))
+
+
+### BREAKING CHANGES
+
+* Vike skips link clicks that call `ev.preventDefault()`
+* Vike skips all `<a>` links with any `target` value (other than `_self`)
+* Async routing (i.e. async Route Functions and async +onBeforeRoute) is removed, see https://vike.dev/migration/0.5
+* The old design (`.page.js` files) is removed, see https://vike.dev/migration/0.5
+
+
+
+## [0.4.271](https://github.com/vikejs/vike/compare/v0.4.270...v0.4.271) (2026-12-03)
+
+
+### Bug Fixes
+
+* `+redirects` target with a query or hash (fix [#3765](https://github.com/vikejs/vike/issues/3765)) ([#3766](https://github.com/vikejs/vike/issues/3766)) ([599aa8e](https://github.com/vikejs/vike/commit/599aa8e6d543037ff8b05a2427f5bc2643524332))
+* `getPageContext()` never returns another request's context (telefunc/telefunc[#520](https://github.com/vikejs/vike/issues/520)) ([#3759](https://github.com/vikejs/vike/issues/3759)) ([9d5a76d](https://github.com/vikejs/vike/commit/9d5a76d3c2a9c8fd56cd05230ab554e02d6e40c6))
+* `throw render()` upon hydration to a page the client-side router can't render falls back to the error page (instead of an infinite reload loop) ([#3786](https://github.com/vikejs/vike/issues/3786)) ([cda4b9f](https://github.com/vikejs/vike/commit/cda4b9fe44b522792e9316b9aff8ce5b4cd6b9e3))
+* `throw render()` upon hydration tries the error page when the target's .pageContext.json gets a 404 whose `Content-Type` lacks `application/json` (instead of an infinite reload loop) ([#3787](https://github.com/vikejs/vike/issues/3787)) ([662a717](https://github.com/vikejs/vike/commit/662a71754f68a73bd7b109d904dd6db9c9e75979))
+* +redirects with a parameter name that is a prefix of another parameter name (fix [#3750](https://github.com/vikejs/vike/issues/3750)) ([#3751](https://github.com/vikejs/vike/issues/3751)) ([16fe615](https://github.com/vikejs/vike/commit/16fe6152fee5518efb6a693cba7eae903642e5df))
+* a client hook that throws a falsy value shows the error page ([#3737](https://github.com/vikejs/vike/issues/3737)) ([0650709](https://github.com/vikejs/vike/commit/0650709a72d1e6fd474a86f8cff81cf92a7e9fc0))
+* a falsy value thrown while rendering a page on the server shows the error page ([#3728](https://github.com/vikejs/vike/issues/3728)) ([12a5f21](https://github.com/vikejs/vike/commit/12a5f219da5aa786d93aa544059f2060fbdc0b47))
+* a pageContext prefetch whose .pageContext.json gets a non-JSON 404 leaves the user on the page ([#3795](https://github.com/vikejs/vike/issues/3795)) ([29fe0e4](https://github.com/vikejs/vike/commit/29fe0e43510406a3a0cb7571b10bd225e5e3ed4f))
+* an additional environment (e.g. vike-react-rsc's `rsc`) works in `vike dev` with @cloudflare/vite-plugin ([#3729](https://github.com/vikejs/vike/issues/3729)) ([9c9141f](https://github.com/vikejs/vike/commit/9c9141f017863938de09480c1a3b333f456deedd))
+* avoid infinite reload loop when falling back to Server Routing ([#3801](https://github.com/vikejs/vike/issues/3801)) ([54dd30d](https://github.com/vikejs/vike/commit/54dd30d99ca5772ae3c6ee6e1edd0ae0c996ec78))
+* in development, handle a failed prefetch like any other error ([#3803](https://github.com/vikejs/vike/issues/3803)) ([e15785f](https://github.com/vikejs/vike/commit/e15785ff9460ef4542c5bdc032c1d5dad4cb86c3))
+* in production, `throw render()` upon hydration to a page whose JavaScript fails to fetch reloads at most once (instead of an infinite reload loop) ([#3788](https://github.com/vikejs/vike/issues/3788)) ([ca38414](https://github.com/vikejs/vike/commit/ca38414c2e9effc43e88a180afe2a4046a04069a))
+* no React "Detected multiple renderers" warning after a page edit with @cloudflare/vite-plugin ([#3776](https://github.com/vikejs/vike/issues/3776)) ([0943b2a](https://github.com/vikejs/vike/commit/0943b2a4c9ee698656d05cd909bf37ea726ded4d))
+* no Rolldown `codeSplitting.groups[N].debugName` warning when `codeSplitting` is an object ([#3779](https://github.com/vikejs/vike/issues/3779)) ([e4d4e86](https://github.com/vikejs/vike/commit/e4d4e86851fc91d9e2cd82a4b3363eca7ae081e9))
+
+
+
 ## [0.4.270](https://github.com/vikejs/vike/compare/v0.4.269...v0.4.270) (2026-11-05)
 
 

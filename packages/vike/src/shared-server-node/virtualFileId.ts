@@ -5,7 +5,6 @@ export { virtualFileIdGlobalEntryServer }
 export { virtualFileIdGlobalEntryClientSR }
 export { virtualFileIdGlobalEntryClientCR }
 
-import { extractAssetsRemoveQuery } from './extractAssetsQuery.js'
 import { assert } from '../utils/assert.js'
 import { isEnvironmentBuiltIn, isEnvironmentNameValid } from './vike-environments.js'
 import { assertIsNotBrowser } from '../utils/assertIsNotBrowser.js'
@@ -42,7 +41,6 @@ type VirtualFileIdEntryParsed =
       type: 'page-entry'
       environmentName: string
       pageId: string
-      isExtractAssets: boolean
     }
 
 function parseVirtualFileId(id: string): false | VirtualFileIdEntryParsed {
@@ -62,21 +60,16 @@ function parseVirtualFileId(id: string): false | VirtualFileIdEntryParsed {
 
   // Page entry
   if (id.includes(virtualFileIdPageEntryPrefix)) {
-    const idOriginal = id
-    id = extractAssetsRemoveQuery(id)
-    const isExtractAssets = idOriginal !== id
     const environmentNameBegin = virtualFileIdPageEntryPrefix.length
     const environmentNameEnd = id.indexOf(':', environmentNameBegin)
     assert(environmentNameEnd > environmentNameBegin)
     const environmentName = id.slice(environmentNameBegin, environmentNameEnd)
     const pageIdSerialized = id.slice(environmentNameEnd + 1)
     const pageId = deserializePageId(pageIdSerialized)
-    if (environmentName === 'client') assert(isExtractAssets === false)
     return {
       type: 'page-entry',
       environmentName,
       pageId,
-      isExtractAssets,
     }
   }
 

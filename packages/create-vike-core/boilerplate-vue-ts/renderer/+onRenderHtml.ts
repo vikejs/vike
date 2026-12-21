@@ -12,7 +12,7 @@ import { getPageTitle } from './getPageTitle'
 const onRenderHtml = async (pageContext: PageContextServer) => {
   // This onRenderHtml() hook only supports SSR, see https://vike.dev/render-modes for how to modify
   // onRenderHtml() to support SPA
-  if (!pageContext.Page) throw new Error('My render() hook expects pageContext.Page to be defined')
+  if (!pageContext.Page) throw new Error('My onRenderHtml() hook expects pageContext.Page to be defined')
 
   const app = createVueApp(pageContext)
 

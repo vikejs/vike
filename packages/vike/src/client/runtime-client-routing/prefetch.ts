@@ -13,13 +13,13 @@ import { hasProp } from '../../utils/hasProp.js'
 import { objectAssign } from '../../utils/objectAssign.js'
 import { isErrorFetchingStaticAssets, loadPageConfigsLazyClientSide } from '../shared/loadPageConfigsLazyClientSide.js'
 import { isLinkSkipped } from './isLinkSkipped.js'
-import { disableClientRouting } from './renderPageClient.js'
+import { reloadFrontendUponUserAction } from './renderPageClient.js'
 import { isClientSideRoutable } from './isClientSideRoutable.js'
 import { createPageContextClient, type PageContextCreatedClient } from './createPageContextClient.js'
 import { route, type PageContextAfterRoute } from '../../shared-server-client/route/index.js'
 import { noRouteMatch } from '../../shared-server-client/route/noRouteMatch.js'
 import { type PageContextFromHooksServer, getPageContextFromHooksServer } from './getPageContextFromHooks.js'
-import type { PageContextConfig, PageFile } from '../../shared-server-client/getPageFiles.js'
+import type { PageContextConfig } from '../../shared-server-client/getPageFiles.js'
 import { getPageContextCurrent } from './getPageContextCurrent.js'
 import {
   PAGE_CONTEXT_MAX_AGE_DEFAULT,
@@ -28,7 +28,7 @@ import {
 } from './prefetch/getPrefetchSettings.js'
 import pc from '@brillout/picocolors'
 import { normalizeUrlArgument } from './normalizeUrlArgument.js'
-import type { GlobalContextClientInternal } from './getGlobalContextClientInternal.js'
+import { getGlobalContextClientInternal, type GlobalContextClientInternal } from './getGlobalContextClientInternal.js'
 import '../assertEnvClient.js'
 
 assertClientRouting()
@@ -65,7 +65,7 @@ function getPageContextPrefetched(
   if (!prefetchSettings.pageContext) return null
   const key = getCacheKey(pageContext.urlPathname)
   const found = globalObject.prefetchedPageContexts[key]
-  if (!found || found.result.is404ServerSideRouted || isExpired(found)) return null
+  if (!found || found.result.isPageContextJson404 || isExpired(found)) return null
   const pageContextPrefetched = found.result.pageContextFromHooksServer
   /* TO-DO/pageContext-prefetch: make it work for when resultMaxAge is Infinity.
   // We discard the prefetched pageContext whenever we use it, so that the user always sees fresh data upon naivgating.
@@ -76,19 +76,18 @@ function getPageContextPrefetched(
 
 async function prefetchAssets(pageContextLink: {
   pageId: string
-  _pageFilesAll: PageFile[]
   _globalContext: GlobalContextClientInternal
 }): Promise<void> {
   try {
     await loadPageConfigsLazyClientSide(
       pageContextLink.pageId,
-      pageContextLink._pageFilesAll,
       pageContextLink._globalContext._pageConfigs,
       pageContextLink._globalContext._pageConfigGlobal,
     )
   } catch (err) {
+    if (import.meta.env.DEV) throw err // Usually a transform error, which a full page load doesn't fix
     if (isErrorFetchingStaticAssets(err)) {
-      disableClientRouting(err, true)
+      reloadFrontendUponUserAction(err, true)
     } else {
       throw err
     }
@@ -99,6 +98,16 @@ async function prefetchPageContextFromHooksServer(
   pageContextLink: PageContextForPrefetch,
   resultMaxAge: number | null,
 ): Promise<void> {
+  if (
+    // Save client-side KBs
+    globalThis.__VIKE__IS_DEV
+  ) {
+    assertUsage(
+      isBrilloutDocpress(),
+      "Prefetching pageContext (+prefetch.pageContext) isn't supported yet: only static assets can be prefetched, see https://vike.dev/prefetchStaticAssets",
+    )
+  }
+  assert(isBrilloutDocpress()) // Ensure this API isn't used by anyone else
   const result = await getPageContextFromHooksServer(pageContextLink)
   setPageContextPrefetchCache(pageContextLink, result, resultMaxAge)
 }
@@ -117,7 +126,6 @@ function setPageContextPrefetchCache(
 ) {
   if (resultMaxAge === null) resultMaxAge = getResultMaxAge()
   const key = getCacheKey(pageContext.urlPathname)
-  assert(isBrilloutDocpress()) // Ensure this API isn't used by anyone else
   globalObject.prefetchedPageContexts[key] = {
     resultFetchedAt: Date.now(),
     resultMaxAge,
@@ -163,7 +171,7 @@ async function prefetch(
   })
   url = normalizeUrlArgument(url, 'prefetch')
 
-  const pageContextLink = await getPageContextLink(url)
+  const pageContextLink = getPageContextLink(url)
   if (!pageContextLink?.pageId) {
     assertWarning(false, `[prefetch(url)] ${pc.string(url)} ${noRouteMatch}`, {
       showStackTrace: true,
@@ -273,10 +281,10 @@ async function prefetchOnEvent(linkTag: HTMLAnchorElement, event: 'hover' | 'vie
 
   const urlOfLink = linkTag.getAttribute('href')!
 
-  const pageContextLink = await getPageContextLink(urlOfLink)
+  const pageContextLink = getPageContextLink(urlOfLink)
   if (!pageContextLink?.pageId) return
   assert(hasProp(pageContextLink, 'pageId', 'string')) // help TypeScript
-  if (!(await isClientSideRoutable(pageContextLink.pageId, pageContextLink))) return
+  if (!isClientSideRoutable(pageContextLink.pageId, pageContextLink)) return
 
   await Promise.all([
     (async () => {
@@ -302,9 +310,9 @@ function isExpired(found: PrefetchedPageContext) {
   return Date.now() - found.resultFetchedAt > found.resultMaxAge
 }
 
-// TO-DO/next-major-release: make it sync
-async function getPageContextLink(urlOfLink: string) {
-  const pageContextLink = await createPageContextClient(urlOfLink)
+function getPageContextLink(urlOfLink: string) {
+  const globalContext = getGlobalContextClientInternal()
+  const pageContextLink = createPageContextClient(urlOfLink, globalContext)
   // https://vike.dev/pageContext#isPrefetch
   objectAssign(pageContextLink, { isPrefetch: true as const })
 
@@ -315,7 +323,7 @@ async function getPageContextLink(urlOfLink: string) {
 
   let pageContextFromRoute: PageContextAfterRoute
   try {
-    pageContextFromRoute = await route(pageContextLink)
+    pageContextFromRoute = route(pageContextLink)
   } catch {
     // If a route() hook has a bug or `throw render()` / `throw redirect()`
     return null

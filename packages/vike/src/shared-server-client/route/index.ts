@@ -2,7 +2,6 @@ export { route }
 export type { PageContextBeforeRoute }
 export type { PageContextAfterRoute }
 export type { PageRoutes }
-export type { RouteMatches }
 
 // Ensure we don't bloat runtime of Server Routing
 import { assertClientRouting } from '../../utils/assertRoutingType.js'
@@ -37,13 +36,8 @@ type RouteMatch = {
   routeType: RouteType
   routeParams: Record<string, string>
 }
-type RouteMatches = 'CUSTOM_ROUTING' | RouteMatch[]
 
-// TO-DO/next-major-release: make it sync
-async function route(
-  pageContext: PageContextBeforeRoute,
-  skipOnBeforeRouteHook?: true,
-): Promise<PageContextAfterRoute> {
+function route(pageContext: PageContextBeforeRoute, skipOnBeforeRouteHook?: true): PageContextAfterRoute {
   const pageContextFromRoute = {}
 
   if (
@@ -56,7 +50,7 @@ async function route(
 
   // onBeforeRoute()
   if (!skipOnBeforeRouteHook) {
-    const pageContextFromOnBeforeRouteHook = await execHookOnBeforeRoute(pageContext)
+    const pageContextFromOnBeforeRouteHook = execHookOnBeforeRoute(pageContext)
     if (pageContextFromOnBeforeRouteHook) {
       if (pageContextFromOnBeforeRouteHook._routingProvidedByOnBeforeRouteHook) {
         assert(pageContextFromOnBeforeRouteHook.pageId)
@@ -72,57 +66,54 @@ async function route(
   // Vike's routing
   const allPageIds = pageContext._globalContext._allPageIds
   assertUsage(allPageIds.length > 0, 'No page found. You must create at least one page.')
-  assert(pageContext._globalContext._pageFilesAll.length > 0 || pageContext._globalContext._pageConfigs.length > 0)
   const { urlPathname } = pageContext
   assert(urlPathname.startsWith('/'))
 
   const routeMatches: RouteMatch[] = []
-  await Promise.all(
-    pageContext._globalContext._pageRoutes.map(async (pageRoute): Promise<void> => {
-      const { pageId, routeType } = pageRoute
+  pageContext._globalContext._pageRoutes.forEach((pageRoute) => {
+    const { pageId, routeType } = pageRoute
 
-      // Filesystem Routing
-      if (pageRoute.routeType === 'FILESYSTEM') {
-        const { routeString } = pageRoute
-        const match = resolveRouteString(routeString, urlPathname)
-        if (match) {
-          const { routeParams } = match
-          routeMatches.push({ pageId, routeParams, routeString, routeType })
-        }
-        return
+    // Filesystem Routing
+    if (pageRoute.routeType === 'FILESYSTEM') {
+      const { routeString } = pageRoute
+      const match = resolveRouteString(routeString, urlPathname)
+      if (match) {
+        const { routeParams } = match
+        routeMatches.push({ pageId, routeParams, routeString, routeType })
       }
+      return
+    }
 
-      // Route String defined in `.page.route.js`
-      if (pageRoute.routeType === 'STRING') {
-        const { routeString } = pageRoute
-        const match = resolveRouteString(routeString, urlPathname)
-        if (match) {
-          const { routeParams } = match
-          assert(routeType === 'STRING')
-          routeMatches.push({
-            pageId,
-            routeString,
-            routeParams,
-            routeType,
-          })
-        }
-        return
+    // Route String defined by +route
+    if (pageRoute.routeType === 'STRING') {
+      const { routeString } = pageRoute
+      const match = resolveRouteString(routeString, urlPathname)
+      if (match) {
+        const { routeParams } = match
+        assert(routeType === 'STRING')
+        routeMatches.push({
+          pageId,
+          routeString,
+          routeParams,
+          routeType,
+        })
       }
+      return
+    }
 
-      // Route Function defined in `.page.route.js`
-      if (pageRoute.routeType === 'FUNCTION') {
-        const { routeFunction, routeFunctionFilePath } = pageRoute
-        const match = await resolveRouteFunction(routeFunction, pageContext, routeFunctionFilePath)
-        if (match) {
-          const { routeParams, precedence } = match
-          routeMatches.push({ pageId, precedence, routeParams, routeType })
-        }
-        return
+    // Route Function defined by +route
+    if (pageRoute.routeType === 'FUNCTION') {
+      const { routeFunction, routeFunctionFilePath } = pageRoute
+      const match = resolveRouteFunction(routeFunction, pageContext, routeFunctionFilePath)
+      if (match) {
+        const { routeParams, precedence } = match
+        routeMatches.push({ pageId, precedence, routeParams, routeType })
       }
+      return
+    }
 
-      assert(false)
-    }),
-  )
+    assert(false)
+  })
 
   resolvePrecedence(routeMatches)
   const winner = routeMatches[0] ?? null

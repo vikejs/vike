@@ -11,7 +11,7 @@ function assertPageContextProvidedByUser(
     hookFilePath,
   }: {
     hookFilePath: string
-    hookName: 'onBeforeRender' | 'onRenderHtml' | 'render' | 'onBeforeRoute'
+    hookName: 'onBeforeRender' | 'onRenderHtml' | 'onBeforeRoute'
   },
 ): asserts pageContextProvidedByUser is Record<string, unknown> {
   if (pageContextProvidedByUser === undefined || pageContextProvidedByUser === null) return

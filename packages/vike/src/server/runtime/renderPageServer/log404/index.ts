@@ -24,13 +24,7 @@ function log404(
   const { urlPathname } = pageContext
 
   const pageRoutes = pageContext._globalContext._pageRoutes
-  assertUsage(
-    pageRoutes.length > 0,
-    'No page found.',
-    /* TO-DO/next-major-release: use this
-    'No page found. Create at least one /pages/some-page/+Page.js file.'
-    */
-  )
+  assertUsage(pageRoutes.length > 0, 'No page found. Create at least one /pages/some-page/+Page.js file.')
   const globalContext = pageContext._globalContext
   if (!globalContext._isProduction && !isFileRequest(urlPathname) && !pageContext._isPageContextJsonRequest) {
     const routesInfo = getRoutesInfo(pageRoutes)

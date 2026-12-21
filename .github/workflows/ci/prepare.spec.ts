@@ -253,110 +253,6 @@ describe('prepare()', () => {
               },
               "testFilePath": "examples/render-modes/.test-prod.test.ts",
             },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Examples React",
-                },
-              },
-              "testFilePath": "test-deprecated-design/file-structure-domain-driven/.test-dev.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Examples React",
-                },
-              },
-              "testFilePath": "test-deprecated-design/file-structure-domain-driven/.test-preview.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Examples React",
-                },
-              },
-              "testFilePath": "test-deprecated-design/i18n/.test-dev.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Examples React",
-                },
-              },
-              "testFilePath": "test-deprecated-design/i18n/.test-preview.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Examples React",
-                },
-              },
-              "testFilePath": "test-deprecated-design/path-aliases/.test-dev.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Examples React",
-                },
-              },
-              "testFilePath": "test-deprecated-design/path-aliases/.test-prod-static.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Examples React",
-                },
-              },
-              "testFilePath": "test-deprecated-design/path-aliases/.test-prod.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Examples React",
-                },
-              },
-              "testFilePath": "test-deprecated-design/react-streaming/.test-dev.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Examples React",
-                },
-              },
-              "testFilePath": "test-deprecated-design/react-streaming/.test-prod.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Examples React",
-                },
-              },
-              "testFilePath": "test-deprecated-design/react/.test-dev.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Examples React",
-                },
-              },
-              "testFilePath": "test-deprecated-design/react/.test-preview.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Examples React",
-                },
-              },
-              "testFilePath": "test-deprecated-design/render-modes/.test-dev.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Examples React",
-                },
-              },
-              "testFilePath": "test-deprecated-design/render-modes/.test-preview.test.ts",
-            },
           ],
         },
         {
@@ -437,62 +333,6 @@ describe('prepare()', () => {
               },
               "testFilePath": "examples/vue-minimal/.test-preview.test.ts",
             },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Examples Vue/Others",
-                },
-              },
-              "testFilePath": "test-deprecated-design/html-fragments/.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Examples Vue/Others",
-                },
-              },
-              "testFilePath": "test-deprecated-design/telefunc/.dev.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Examples Vue/Others",
-                },
-              },
-              "testFilePath": "test-deprecated-design/telefunc/.prod.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Examples Vue/Others",
-                },
-              },
-              "testFilePath": "test-deprecated-design/vue-full/.test-dev.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Examples Vue/Others",
-                },
-              },
-              "testFilePath": "test-deprecated-design/vue-full/.test-preview.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Examples Vue/Others",
-                },
-              },
-              "testFilePath": "test-deprecated-design/vue/.test-dev.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Examples Vue/Others",
-                },
-              },
-              "testFilePath": "test-deprecated-design/vue/.test-preview.test.ts",
-            },
           ],
         },
         {
@@ -564,38 +404,6 @@ describe('prepare()', () => {
                 },
               },
               "testFilePath": "examples/custom-preload/.test-preview.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Examples Misc",
-                },
-              },
-              "testFilePath": "test-deprecated-design/base-url-cdn/.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Examples Misc",
-                },
-              },
-              "testFilePath": "test-deprecated-design/base-url-server/.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Examples Misc",
-                },
-              },
-              "testFilePath": "test-deprecated-design/base-url/.test-dev.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Examples Misc",
-                },
-              },
-              "testFilePath": "test-deprecated-design/base-url/.test-preview.test.ts",
             },
           ],
         },
@@ -968,54 +776,6 @@ describe('prepare()', () => {
                 },
               },
               "testFilePath": "examples/cloudflare-workers-vue/.test-wrangler.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Cloudflare",
-                },
-              },
-              "testFilePath": "test-deprecated-design/cloudflare-workers-react-full/.test-dev.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Cloudflare",
-                },
-              },
-              "testFilePath": "test-deprecated-design/cloudflare-workers-react-full/.test-wrangler.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Cloudflare",
-                },
-              },
-              "testFilePath": "test-deprecated-design/cloudflare-workers-react/.test-dev.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Cloudflare",
-                },
-              },
-              "testFilePath": "test-deprecated-design/cloudflare-workers-react/.test-wrangler.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Cloudflare",
-                },
-              },
-              "testFilePath": "test-deprecated-design/cloudflare-workers-vue/.test-dev.test.ts",
-            },
-            {
-              "localConfig": {
-                "ci": {
-                  "job": "Cloudflare",
-                },
-              },
-              "testFilePath": "test-deprecated-design/cloudflare-workers-vue/.test-wrangler.test.ts",
             },
             {
               "localConfig": {

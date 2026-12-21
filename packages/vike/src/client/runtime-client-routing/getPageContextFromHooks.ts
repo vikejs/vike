@@ -12,11 +12,14 @@ import { getGlobalObject } from '../../utils/getGlobalObject.js'
 import { hasProp } from '../../utils/hasProp.js'
 import { isObject } from '../../utils/isObject.js'
 import { objectAssign } from '../../utils/objectAssign.js'
-import { redirectHard } from '../../utils/redirectHard.js'
+import {
+  isInfiniteReloadLoopSafe,
+  fullPageLoad,
+  type PageContextFullPageLoadOrRenderErrorPage,
+} from '../../utils/fullPageLoad.js'
 import { getPageContextSerializedInHtml } from '../shared/getJsonSerializedInHtml.js'
 import { readPageContextJson } from './streamedValues.js'
-import type { PageContextConfig, PageFile } from '../../shared-server-client/getPageFiles.js'
-import { analyzePageServerSide } from '../../shared-server-client/getPageFiles/analyzePageServerSide.js'
+import type { PageContextConfig } from '../../shared-server-client/getPageFiles.js'
 import { removeBuiltInOverrides } from './getPageContext/removeBuiltInOverrides.js'
 import { type ErrorPageInfo, getPageContextRequestUrl } from '../../shared-server-client/getPageContextRequestUrl.js'
 import { getPageConfig } from '../../shared-server-client/page-configs/helpers.js'
@@ -47,13 +50,11 @@ type PageContextSerialized = {
   _hasPageContextFromServer: true
 }
 // Get `pageContext` values from `<script id="vike_pageContext" type="application/json">`
-async function getPageContextFromHooksServer_firstRender(abortSignal: AbortSignal): Promise<
-  PageContextSerialized & {
-    routeParams: Record<string, string>
-    _hasPageContextFromServer: true
-  }
-> {
-  const pageContextSerialized = await getPageContextSerializedInHtml(abortSignal)
+function getPageContextFromHooksServer_firstRender(abortSignal: AbortSignal): PageContextSerialized & {
+  routeParams: Record<string, string>
+  _hasPageContextFromServer: true
+} {
+  const pageContextSerialized = getPageContextSerializedInHtml(abortSignal)
   processPageContextFromServer(pageContextSerialized)
   objectAssign(pageContextSerialized, {
     _hasPageContextFromServer: true as const,
@@ -80,9 +81,9 @@ type PageContextFromHooksServer = { _hasPageContextFromServer: boolean }
 async function getPageContextFromHooksServer(
   pageContext: { pageId: string; abortSignal: AbortSignal } & PageContextCreatedClient,
 ): Promise<
-  | { is404ServerSideRouted: true }
+  | { isPageContextJson404: true }
   | {
-      is404ServerSideRouted?: undefined
+      isPageContextJson404?: undefined
       pageContextFromHooksServer: PageContextFromHooksServer
     }
 > {
@@ -95,10 +96,10 @@ async function getPageContextFromHooksServer(
   // We do it before executing any client-side hook, because it contains pageContextInit which may be needed for guard() / data() / onBeforeRender(), for example pageContextInit.user is crucial for guard()
   if (
     // true if pageContextInit has some client data or at least one of the data() and onBeforeRender() hooks is server-side only:
-    await hasPageContextServer(pageContext)
+    hasPageContextServer(pageContext)
   ) {
     const res = await fetchPageContextFromServer(pageContext)
-    if (res.is404ServerSideRouted) return res
+    if (res.isPageContextJson404) return res
     objectAssign(pageContextFromHooksServer, res.pageContextFromServer)
   }
 
@@ -197,20 +198,10 @@ function setPageContextInitIsPassedToClient(pageContext: Record<string, unknown>
   }
 }
 
-// TO-DO/next-major-release: make it sync
-async function hasPageContextServer(pageContext: {
+function hasPageContextServer(pageContext: {
   pageId: string
   _globalContext: GlobalContextClientInternal
-  _pageFilesAll: PageFile[]
-}): Promise<boolean> {
-  if (isOldDesign(pageContext)) {
-    const { hasOnBeforeRenderServerSideOnlyHook } = await analyzePageServerSide(
-      pageContext._pageFilesAll,
-      pageContext.pageId,
-    )
-    // data() hooks didn't exist in the V0.4 design
-    return hasOnBeforeRenderServerSideOnlyHook
-  }
+}): boolean {
   return !!globalObject.pageContextInitIsPassedToClient || hasServerOnlyHook(pageContext)
 }
 
@@ -218,7 +209,6 @@ function hasServerOnlyHook(pageContext: {
   pageId: string
   _globalContext: GlobalContextClientInternal
 }) {
-  if (isOldDesign(pageContext)) return false
   const pageConfig = getPageConfig(pageContext.pageId, pageContext._globalContext._pageConfigs)
   const val = getConfigValueRuntime(pageConfig, `hasServerOnlyHook`)?.value
   assert(val === true || val === false)
@@ -242,10 +232,6 @@ function getHookEnv(
     _globalContext: GlobalContextClientInternal
   },
 ) {
-  if (isOldDesign(pageContext)) {
-    // Client-only onBeforeRender(), data(), or guard() hooks were never supported for the V0.4 design
-    return { client: false, server: true }
-  }
   const pageConfig = getPageConfig(pageContext.pageId, pageContext._globalContext._pageConfigs)
   // No runtime validation to save client-side KBs
   const hookEnv = (getConfigValueRuntime(pageConfig, `${hookName}Env`)?.value ?? {}) as ConfigEnv
@@ -257,12 +243,11 @@ async function getPageContextFromHooksServer_errorPage(
   pageContext: {
     pageId: string
     abortSignal: AbortSignal
-    isClientSideNavigation: boolean
     abortStatusCode?: number
     abortReason?: unknown
   } & PageContextCreatedClient,
   err: unknown,
-): Promise<(PageContextFromHooksServer & { is404ServerSideRouted?: undefined }) | { is404ServerSideRouted: true }> {
+): Promise<(PageContextFromHooksServer & { isPageContextJson404?: undefined }) | { isPageContextJson404: true }> {
   if (
     !globalThis.__VIKE__FETCH_PAGE_CONTEXT_OF_ERROR_PAGE_FROM_SERVER // Save client-side KBs
   ) {
@@ -278,7 +263,7 @@ async function getPageContextFromHooksServer_errorPage(
   const { abortStatusCode, abortReason } = pageContext
   const res = await fetchPageContextFromServer(pageContext, { abortStatusCode, abortReason })
 
-  if (res.is404ServerSideRouted) return res
+  if (res.isPageContextJson404) return res
   const { pageContextFromServer } = res
 
   // This assert() might fail: https://github.com/vikejs/vike/pull/3636#issuecomment-6563275899
@@ -292,16 +277,16 @@ async function getPageContextFromHooksServer_errorPage(
 }
 
 async function fetchPageContextFromServer(
-  pageContext: {
+  pageContext: PageContextFullPageLoadOrRenderErrorPage & {
     urlOriginal: string
     _urlRewrite?: string
     abortSignal: AbortSignal
-    isClientSideNavigation?: boolean
+    isPrefetch?: true
   },
   errorPageInfo?: ErrorPageInfo,
 ) {
   const pageContextUrl = getPageContextRequestUrl(pageContext._urlRewrite ?? pageContext.urlOriginal, errorPageInfo)
-  const errMsg = `${pageContextUrl} couldn't be fetched`
+  const errMsg = `${pageContextUrl} couldn't be fetched` as const
 
   // Navigating away aborts the request, including the streamed values that are still pending
   // - https://vike.dev/passToClient#streaming
@@ -314,15 +299,11 @@ async function fetchPageContextFromServer(
     // Static host + new deployment: when .pageContext.json doesn't exist because a newer deployment removed the page => static hosts answers 404
     // - The error page's .pageContext.json is also missing when, e.g., a tab runs the bundle of an older deployment that had a server, or the server's build has no error page
     if (response.status === 404) {
-      if (
-        errorPageInfo &&
-        // Reloading upon the first render would lead to an infinite reload loop: the reloaded page fails again and requests the error page's .pageContext.json again
-        !pageContext.isClientSideNavigation
-      ) {
-        throw getProjectError(errMsg)
-      }
-      redirectHard(pageContext.urlOriginal)
-      return { is404ServerSideRouted: true as const }
+      // Prefetch => don't call fullPageLoad() since hovering a link shouldn't navigate the user to it
+      if (pageContext.isPrefetch) return { isPageContextJson404: true as const }
+      if (!isInfiniteReloadLoopSafe(pageContext)) throw getProjectError(errMsg)
+      fullPageLoad(pageContext.urlOriginal) // No risk of infinite reload, thanks to isInfiniteReloadLoopSafe()
+      return { isPageContextJson404: true as const }
     }
     assertUsage(
       false,
@@ -375,14 +356,7 @@ function processPageContextFromServer(pageContext: Record<string, unknown>) {
   assertUsage(!('urlOriginal' in pageContext), "Adding 'urlOriginal' to passToClient is forbidden")
   assert(hasProp(pageContext, 'pageId', 'string'))
   removeBuiltInOverrides(pageContext)
-}
-
-// TO-DO/next-major-release: remove
-function isOldDesign(pageContext: {
-  pageId: string
-  _globalContext: GlobalContextClientInternal
-}) {
-  return pageContext._globalContext._pageConfigs.length === 0
+  pageContext._pageContextFromServerKeys = Object.keys(pageContext) // Used by createPageContextFromServer_experimentalRSC()
 }
 
 async function execHookGuardClient(

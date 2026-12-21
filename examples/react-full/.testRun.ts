@@ -14,7 +14,7 @@ import {
 } from '@brillout/test-e2e'
 import { ensureWasClientSideRouted, testCounter } from '../../test/utils'
 
-function testRun(uiFramework: 'vue' | 'react', cmd: 'pnpm run dev' | 'pnpm run preview', isV1Design?: true) {
+function testRun(uiFramework: 'vue' | 'react', cmd: 'pnpm run dev' | 'pnpm run preview') {
   run(cmd)
 
   const isDev = cmd === 'pnpm run dev'
@@ -113,9 +113,7 @@ function testRun(uiFramework: 'vue' | 'react', cmd: 'pnpm run dev' | 'pnpm run p
     }
 
     // See also expectLog() test below
-    if (isV1Design) {
-      if (isDev) expect(html).toContain('/pages/markdown/+client.ts')
-    }
+    if (isDev) expect(html).toContain('/pages/markdown/+client.ts')
   })
 
   test('markdown page DOM', async () => {
@@ -125,23 +123,16 @@ function testRun(uiFramework: 'vue' | 'react', cmd: 'pnpm run dev' | 'pnpm run p
     await testCounter()
 
     // See also expect(html) test above
-    if (isV1Design) {
-      await autoRetry(() => {
-        expectLog('Hello from +client.ts with viewport height', {
-          filter: (logEntry) => logEntry.logSource === 'Browser Log',
-        })
+    await autoRetry(() => {
+      expectLog('Hello from +client.ts with viewport height', {
+        filter: (logEntry) => logEntry.logSource === 'Browser Log',
       })
-    }
+    })
   })
 
   test('test 404 page', async () => {
     const html = await fetchHtml('/doesNotExist')
-    if (isV1Design) {
-      expect(html).toContain('Page not found.')
-    } else {
-      expect(html).toContain('<h1>404 Page Not Found</h1>')
-      expect(html).toContain('This page could not be found.')
-    }
+    expect(html).toContain('Page not found.')
   })
 
   if (uiFramework === 'react') {
@@ -155,18 +146,9 @@ function testRun(uiFramework: 'vue' | 'react', cmd: 'pnpm run dev' | 'pnpm run p
   if (isDev) {
     test('throw render()', async () => {
       await page.goto(getServerUrl() + '/hello/bob')
-      if (!isV1Design) {
-        expect(await page.textContent('h1')).toBe('404 Page Not Found')
-      }
       expectLog('Failed to load resource: the server responded with a status of 404 (Not Found)', {
         filter: (log) => log.logSource === 'Browser Error' && log.logInfo.includes('http://localhost:3000/hello/bob'),
       })
-      if (!isV1Design) {
-        expectLog(
-          '[Warning] throw RenderErrorPage() is deprecated and will be removed in the next major release. Use throw render() or throw redirect() instead, see https://vike.dev/render',
-          { filter: (log) => log.logSource === 'stderr' },
-        )
-      }
       const txt = 'Unknown name: bob.'
       expect(await page.textContent('body')).toContain(txt)
       const html = await fetchHtml('/hello/bob')
@@ -175,30 +157,20 @@ function testRun(uiFramework: 'vue' | 'react', cmd: 'pnpm run dev' | 'pnpm run p
     if (uiFramework === 'react') {
       test('guard()', async () => {
         await page.goto(getServerUrl() + '/hello/forbidden')
-        if (!isV1Design) {
-          expect(await page.textContent('h1')).toBe('Forbidden')
-          expectLog('Failed to load resource: the server responded with a status of 404 (Not Found)', {
-            filter: (log) =>
-              log.logSource === 'Browser Error' && log.logInfo.includes('http://localhost:3000/hello/forbidden'),
-          })
-        } else {
-          expectLog(partRegex`HTTP response ${/.*/} /hello/forbidden 401`, {
-            filter: (log) => log.logSource === 'stderr',
-          })
-          expectLog('Failed to load resource: the server responded with a status of 401 (Unauthorized)', {
-            filter: (log) =>
-              log.logSource === 'Browser Error' && log.logInfo.includes('http://localhost:3000/hello/forbidden'),
-          })
-        }
+        expectLog(partRegex`HTTP response ${/.*/} /hello/forbidden 401`, {
+          filter: (log) => log.logSource === 'stderr',
+        })
+        expectLog('Failed to load resource: the server responded with a status of 401 (Unauthorized)', {
+          filter: (log) =>
+            log.logSource === 'Browser Error' && log.logInfo.includes('http://localhost:3000/hello/forbidden'),
+        })
         const txt = 'This page is forbidden.'
         expect(await page.textContent('body')).toContain(txt)
         const html = await fetchHtml('/hello/forbidden')
         expect(html).toContain(txt)
-        if (isV1Design) {
-          expectLog(partRegex`HTTP response ${/.*/} /hello/forbidden 401`, {
-            filter: (log) => log.logSource === 'stderr',
-          })
-        }
+        expectLog(partRegex`HTTP response ${/.*/} /hello/forbidden 401`, {
+          filter: (log) => log.logSource === 'stderr',
+        })
       })
     }
   }

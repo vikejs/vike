@@ -1,2 +1,2 @@
-import { testRun } from '../react-full/.testRun'
-testRun('react', 'pnpm run dev', true)
+import { testRun } from './.testRun'
+testRun('react', 'pnpm run dev')

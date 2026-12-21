@@ -34,9 +34,15 @@ function testRun(cmd: `pnpm run ${'dev' | 'preview'}`) {
 
   testUseConfig()
 
+  testPageNavigation_descriptionUpdate()
+
   testConfigComponent()
 
   testHeadComponent()
+
+  testClientOnly()
+
+  testKeepAlive()
 
   const textNoSSR = 'This page is rendered only in the browser'
   {
@@ -176,6 +182,81 @@ function testUseConfig() {
     await page.goto(getServerUrl() + '/')
     expect(await page.title()).toBe('My Vike + Vue App')
   })
+  // The <title> set via useConfig() inside a server-side +data() hook should be applied upon
+  // client-side navigation (and persist in prerendered `*.pageContext.json` files).
+  // https://github.com/vikejs/vike-vue/issues/233
+  test('useConfig() in +data() upon client-side navigation', async () => {
+    await page.goto(getServerUrl() + '/')
+    expect(await page.title()).toBe('My Vike + Vue App')
+    await testCounter()
+    await page.click('a:has-text("Data Fetching")')
+    await ensureWasClientSideRouted('/pages/index')
+    // The movie page sets its <title> via useConfig({ title }) inside its server-side +data() hook.
+    await page.click('a:has-text("Return of the Jedi")')
+    await expectTitle('Return of the Jedi')
+    await ensureWasClientSideRouted('/pages/index')
+  })
+  // useConfig() inside UI components has precedence over useConfig() inside Vike hooks and over +title, also upon
+  // client-side navigation. https://github.com/vikejs/vike/issues/3525
+  test('useConfig() in UI components upon client-side navigation', async () => {
+    await page.goto(getServerUrl() + '/')
+    expect(await page.title()).toBe('My Vike + Vue App')
+    await testCounter()
+    // The <title> is set by <Config> inside <Image>, overriding the title set by useConfig() inside +data()
+    await page.click('a:has-text("useConfig()")')
+    await testCounter()
+    await expectTitle('Image created by Romuald Brillout')
+    await page.click('a:has-text("Welcome")')
+    await testCounter()
+    await expectTitle('My Vike + Vue App')
+    await ensureWasClientSideRouted('/pages/index')
+  })
+}
+// The og:title tag is updated as well
+async function expectTitle(title: string) {
+  await autoRetry(async () => {
+    expect(await page.title()).toBe(title)
+    expect(await getMetaContent('meta[property="og:title"]')).toBe(title)
+  })
+}
+
+// The description tags are updated upon client-side navigation. https://github.com/vikejs/vike/issues/3524
+function testPageNavigation_descriptionUpdate() {
+  test('description update client-side page navigation', async () => {
+    await page.goto(getServerUrl() + '/')
+    await testCounter()
+    // Set by /pages/+config.ts
+    await expectDescription('Demo showcasing Vike + Vue')
+    // Set by +description.ts
+    await page.click('a:has-text("Data Fetching")')
+    await expectDescription('All the 6 movies from the Star Wars franchise')
+    // Set by useConfig() inside +data()
+    await page.click('a:has-text("Return of the Jedi")')
+    await expectDescription('Star Wars Movie Return of the Jedi from Richard Marquand')
+    // Set by <Config> inside UI components
+    await page.click('a:has-text("useConfig()")')
+    await testCounter()
+    await expectDescription(partRegex`Image at address ${getAssetUrl('logo.svg')} was created by Romuald Brillout`)
+    await page.click('a:has-text("Welcome")')
+    await testCounter()
+    await expectDescription('Demo showcasing Vike + Vue')
+    await ensureWasClientSideRouted('/pages/index')
+  })
+}
+async function expectDescription(description: string | RegExp) {
+  await autoRetry(async () => {
+    for (const selector of ['meta[name="description"]', 'meta[property="og:description"]']) {
+      const content = await getMetaContent(selector)
+      if (typeof description === 'string') {
+        expect(content).toBe(description)
+      } else {
+        expect(content).toMatch(description)
+      }
+    }
+  })
+}
+async function getMetaContent(selector: string) {
+  return await page.evaluate((selector) => document.querySelector(selector)?.getAttribute('content'), selector)
 }
 
 function testConfigComponent() {
@@ -275,4 +356,47 @@ function getAssetUrl(fileName: string) {
 
 function countMatches(haystack: string, needleRe: RegExp) {
   return (haystack.match(new RegExp(needleRe, 'g')) || []).length
+}
+
+// https://vike.dev/vue-setting
+function testKeepAlive() {
+  test('keepAlive - page state is preserved across client-side navigation', async () => {
+    await page.goto(getServerUrl() + '/keep-alive/first')
+    expect(await page.textContent('h1')).toBe('KeepAlive - First Page')
+    await testCounter()
+
+    await page.click('a:has-text("KeepAlive - Second Page")')
+    await autoRetry(async () => {
+      expect(await page.textContent('h1')).toBe('KeepAlive - Second Page')
+    })
+    await ensureWasClientSideRouted('/pages/keep-alive/first')
+
+    await page.click('a:has-text("KeepAlive - First Page")')
+    await autoRetry(async () => {
+      expect(await page.textContent('h1')).toBe('KeepAlive - First Page')
+    })
+    await ensureWasClientSideRouted('/pages/keep-alive/first')
+    // The counter didn't reset to 0: the page's component instance was preserved by <KeepAlive>
+    expect(await page.textContent('button')).toContain('Counter 1')
+  })
+}
+
+function testClientOnly() {
+  const url = '/client-only'
+  const textLoading = 'Loading client-only component...'
+  const textLoaded = 'Client-side only text.'
+
+  test(url + ' - <ClientOnly> component (HTML)', async () => {
+    const html = await fetchHtml(url)
+    expect(html).toContain(textLoading)
+    expect(html).not.toContain(textLoaded)
+  })
+
+  test(url + ' - <ClientOnly> component (Hydration)', async () => {
+    await page.goto(getServerUrl() + url)
+    await testCounter()
+    const body = await page.textContent('body')
+    expect(body).toContain(textLoaded)
+    expect(body).not.toContain(textLoading)
+  })
 }

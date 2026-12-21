@@ -2,28 +2,19 @@ export { generateVirtualFilePageEntry }
 
 import { assert, getDebugInfoStr, getProjectError } from '../../../../utils/assert.js'
 import type { PageConfigBuildTime } from '../../../../types/PageConfig.js'
-import { parseVirtualFileId, generateVirtualFileId } from '../../../../shared-server-node/virtualFileId.js'
+import { parseVirtualFileId } from '../../../../shared-server-node/virtualFileId.js'
 import { getVikeConfigInternal } from '../../shared/resolveVikeConfigInternal.js'
-import { extractAssetsAddQuery } from '../../../../shared-server-node/extractAssetsQuery.js'
 import { debug } from './debug.js'
 import {
   FilesEnv,
   serializeConfigValues,
 } from '../../../../shared-server-client/page-configs/serialize/serializeConfigValues.js'
-import { handleAssetsManifest_isFixEnabled } from '../build/handleAssetsManifest.js'
 import { getConfigValueBuildTime } from '../../../../shared-server-client/page-configs/getConfigValueBuildTime.js'
-import { resolveIncludeAssetsImportedByServer } from '../../../../server/runtime/renderPageServer/getPageAssets/retrievePageAssetsProd.js'
 import '../../assertEnvVite.js'
 
 async function generateVirtualFilePageEntry(id: string, isDev: boolean): Promise<string> {
   const result = parseVirtualFileId(id)
   assert(result && result.type === 'page-entry')
-  /* This assertion fails when using includeAssetsImportedByServer
-  {
-    const isForClientSide = !config.build.ssr
-    assert(result.isForClientSide === isForClientSide)
-  }
-  */
   const { pageId, environmentName } = result
   const vikeConfig = await getVikeConfigInternal(true)
   const { _pageConfigs: pageConfigs } = vikeConfig
@@ -38,24 +29,12 @@ async function generateVirtualFilePageEntry(id: string, isDev: boolean): Promise
     }
   }
 
-  const code = getCode(
-    pageConfig,
-    environmentName,
-    pageId,
-    resolveIncludeAssetsImportedByServer(vikeConfig.config),
-    isDev,
-  )
+  const code = getCode(pageConfig, environmentName, isDev)
   debug(id, `${environmentName.toUpperCase()}-SIDE`, code)
   return code
 }
 
-function getCode(
-  pageConfig: PageConfigBuildTime,
-  environmentName: string,
-  pageId: string,
-  includeAssetsImportedByServer: boolean,
-  isDev: boolean,
-): string {
+function getCode(pageConfig: PageConfigBuildTime, environmentName: string, isDev: boolean): string {
   const lines: string[] = []
   const importStatements: string[] = []
   const filesEnv: FilesEnv = new Map()
@@ -73,14 +52,6 @@ function getCode(
     ),
   )
   lines.push('};')
-
-  if (!handleAssetsManifest_isFixEnabled() && includeAssetsImportedByServer && environmentName === 'client' && !isDev) {
-    importStatements.push(
-      `import '${extractAssetsAddQuery(
-        generateVirtualFileId({ type: 'page-entry', pageId, environmentName: 'server' }),
-      )}'`,
-    )
-  }
 
   const code = [...importStatements, ...lines].join('\n')
   return code

@@ -43,15 +43,8 @@ async function getAssetUrls(clientDependencies: ClientDependency[], viteDevServe
       const [_, graphId] = await moduleGraph.resolveUrl(id)
       assert(graphId, { id })
       const mod = moduleGraph.getModuleById(graphId)
-      if (!mod) {
-        /* Not sure when the assertion fails. So let's just remove it for now.
-         *  - https://github.com/vikejs/vike/issues/391
-        // `moduleGraph` is missing `.page.client.js` files on the very first render
-        assert(id.includes('.page.client.'), { id })
-        */
-        return
-      }
-      assert(mod, { id })
+      // The module graph doesn't contain client-side modules (e.g. `virtual:vike:page-entry:client:/pages/index`) until the browser requests them, e.g. upon the very first render: https://github.com/vikejs/vike/issues/391
+      if (!mod) return
       collectCss(mod, assetUrls, new Set())
     }),
   )

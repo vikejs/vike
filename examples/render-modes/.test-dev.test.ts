@@ -1,2 +1,2 @@
 import { testRun } from './.testRun'
-testRun('pnpm run dev', true)
+testRun('pnpm run dev')

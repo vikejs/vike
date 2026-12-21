@@ -88,8 +88,6 @@ function assertPropertyGetters(pageContext: Record<string, unknown>) {
     'urlParsed',
     // TO-DO/next-major-release: remove
     'url',
-    // TO-DO/next-major-release: remove
-    'pageExports',
   ].forEach((prop) => {
     if (pageContext.prop) assert(isPropertyGetter(pageContext, prop))
   })
