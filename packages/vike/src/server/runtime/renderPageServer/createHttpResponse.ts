@@ -187,7 +187,10 @@ function createHttpResponseRedirect({ url, statusCode }: UrlRedirect, pageContex
   assert(url)
   assert(statusCode)
   assert(300 <= statusCode && statusCode <= 399)
-  const headers: ResponseHeaders = [['Location', url], ...resolveHeadersResponseSetCookie(pageContextInit)]
+  const headers: ResponseHeaders = [
+    ['Location', encodeLocation(url)],
+    ...resolveHeadersResponseSetCookie(pageContextInit),
+  ]
   return createHttpResponse(
     statusCode,
     contentTypeHtml,
@@ -196,6 +199,12 @@ function createHttpResponseRedirect({ url, statusCode }: UrlRedirect, pageContex
     // For users: showing a blank page is probably better than a flickering text.
     getHtmlFallback(`<p style="display: none">Redirecting to ${escapeHtml(url)}</p>`),
   )
+}
+
+// HTTP headers can't contain characters such as `日`: `new Response()` and Node.js's `res.setHeader()` throw an error.
+// We only encode what isn't printable ASCII, so that already encoded URLs are left as-is.
+function encodeLocation(url: string): string {
+  return url.replace(/[^\x21-\x7e]+/g, encodeURI)
 }
 
 function getHtmlFallback(bodyHtml: string, logText: string = htmlFallbackLog): string {
