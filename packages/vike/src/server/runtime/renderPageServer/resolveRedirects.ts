@@ -51,10 +51,19 @@ function resolveRouteStringRedirect(urlSource: string, urlTarget: string, urlPat
   assertRedirect(urlSource, urlTarget)
   const match = resolveRouteString(urlSource, urlPathname)
   if (!match) return null
-  const urlResolved = resolveUrlPathname(urlTarget, match.routeParams)
-  if (urlResolved === urlPathname) return null
+  if (resolveUrlPathname(urlTarget, match.routeParams) === urlPathname) return null
+  const routeParamsEncoded = Object.fromEntries(
+    Object.entries(match.routeParams).map(([key, val]) => [key, encodeReservedCharacters(val)]),
+  )
+  const urlResolved = resolveUrlPathname(urlTarget, routeParamsEncoded)
   assert(isUrlRedirectTarget(urlResolved))
   return urlResolved
+}
+
+// Otherwise `/tag/c%23` is redirected to `/tags/c#` instead of `/tags/c%23`
+function encodeReservedCharacters(routeParam: string): string {
+  // `%2F` is the only sequence that is left encoded by parseUrl()
+  return routeParam.replace(/%(?!2F)|[?#]/g, encodeURIComponent)
 }
 
 function assertRedirect(urlSource: string, urlTarget: string) {

@@ -582,7 +582,8 @@ async function getPermanentRedirect(pageContextBegin: PageContextBegin, globalCo
   const urlWithoutBase = removeBaseServer(pageContext.urlOriginal, globalContext.baseServer)
   let origin: null | string = null
   let urlTargetExternal: null | string = null
-  let urlTarget = modifyUrlPath(urlWithoutBase, (urlPathname) => {
+  let urlTarget = modifyUrlPath(urlWithoutBase, (urlPathnameEncoded) => {
+    const urlPathname = parseUrl(urlPathnameEncoded, '/').pathname
     const urlTarget = resolveRedirects(globalContext.config.redirects ?? [], urlPathname)
     if (urlTarget === null) return null
     if (!isUrl(urlTarget)) {
