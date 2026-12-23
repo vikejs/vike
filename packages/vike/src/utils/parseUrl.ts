@@ -306,7 +306,9 @@ function removeBaseServer(
     assert(urlPathname === baseServerNormalized)
   }
 
-  if (!urlPathname.startsWith(baseServerNormalized)) {
+  // `/base-other` doesn't start with the Base URL `/base`
+  const baseServerDir = baseServerNormalized.endsWith('/') ? baseServerNormalized : `${baseServerNormalized}/`
+  if (urlPathname !== baseServerNormalized && !urlPathname.startsWith(baseServerDir)) {
     const pathname = pathnameAbsoluteWithBase
     return { pathname, isBaseMissing: true }
   }
