@@ -46,6 +46,7 @@ import {
   StreamFromReactStreamingPackagePublic,
   streamFromReactStreamingPackageToString,
 } from './stream/react-streaming.js'
+import type { HtmlInjector } from './htmlInjector.js'
 import { import_ } from '@brillout/import'
 import type {
   Readable as Readable_,
@@ -348,7 +349,16 @@ function pipeToStreamWritableNode(htmlRender: HtmlRender | Uint8Array, writable:
       pipeline(readable, writable, () => {})
       // E.g. compression() holds the writes until flush()
       const w: StreamWritableNode & { flush?: () => void } = writable
-      readable.on('data', () => w.flush?.())
+      readable.on('data', () => {
+        // Vike's Node.js Readable reports the error (see processStream()), while a Web stream's reader would reject unhandled
+        if (!isStreamReadableWeb(htmlRender)) return w.flush?.()
+        try {
+          w.flush?.()
+        } catch (err) {
+          // pipeline() ends the response, which stops the source
+          readable.destroy(err as Error)
+        }
+      })
     })
     return true
   }
@@ -363,20 +373,18 @@ async function processStream(
   streamOriginal: StreamProviderAny,
   {
     injectStringAtBegin,
-    injectStringAfterFirstChunk,
-    injectStringAtEnd,
+    injector,
+    getHtmlEnd,
     onErrorWhileStreaming,
     enableEagerStreaming,
-    onCancel: onCancelOption,
   }: {
     injectStringAtBegin?: () => Promise<string>
-    injectStringAfterFirstChunk?: () => string | null
-    /** `writeHtml()` writes HTML before the returned string (e.g. streamed pageContext values) */
-    injectStringAtEnd?: (writeHtml: (html: string) => void) => Promise<string>
+    /** Also told when the stream is cancelled (e.g. the user closed the tab) or failed */
+    injector: HtmlInjector
+    /** The end of the HTML: the injector writes its HTML between the two parts (e.g. before `</body>`) */
+    getHtmlEnd?: () => Promise<[string, string]>
     onErrorWhileStreaming: (err: unknown) => void
     enableEagerStreaming?: boolean
-    /** The stream was cancelled (e.g. the user closed the tab) or failed */
-    onCancel: () => void
   },
 ): Promise<StreamProviderNormalized> {
   const buffer: unknown[] = []
@@ -390,13 +398,14 @@ async function processStream(
   let resolve: (result: StreamProviderNormalized) => void
   let reject: (err: unknown) => void
   let promiseHasResolved = false
-  let injectStringAfterFirstChunk_done = false
-  let isCancelled = false
-  const onCancel = () => {
-    isCancelled = true
-    onCancelOption()
-  }
+  let hasErrored = false
+  // Not the same as `hasErrored`: after a source failure, the HTML it wrote is still written to the response
+  let isResponseBroken = false
+  const onCancel = () => injector._onCancel()
   const onError = (err: unknown) => {
+    // E.g. not the source's cleanup error, once it's stopped because of the first one
+    if (hasErrored) return
+    hasErrored = true
     // The HTML won't end: its streamed pageContext values won't be sent
     onCancel()
     if (!promiseHasResolved) {
@@ -405,6 +414,17 @@ async function processStream(
       onErrorWhileStreaming(err)
     }
   }
+  // E.g. a `passToClient` getter throws while the `pageContext` JSON is written. Possibly upon the first chunk, which can
+  // arrive while the stream wrapper is created.
+  let errorBeforeWrapper = null as null | { err: unknown }
+  injector._attach({
+    write: writeStream,
+    flush: flushStream,
+    onError: (err) => {
+      if (wrapperCreated) streamWrapperOperations.abort(err)
+      else errorBeforeWrapper ??= { err }
+    },
+  })
   const streamWrapperPromise = new Promise<StreamProviderNormalized>((resolve_, reject_) => {
     resolve = (streamWrapper) => {
       promiseHasResolved = true
@@ -444,17 +464,13 @@ async function processStream(
     onData(chunk: unknown) {
       onStreamDataOrEnd(() => {
         writeStream(chunk)
-        if (injectStringAfterFirstChunk && !injectStringAfterFirstChunk_done) {
-          const injectedChunk = injectStringAfterFirstChunk()
-          if (injectedChunk !== null) writeStream(injectedChunk)
-          injectStringAfterFirstChunk_done = true
-        }
+        injector._onChunk()
       })
     },
     async onEnd(isCancel_) {
       // A pipe's source ends after the response was closed, without telling it was cancelled. The response can also be
       // cancelled while the end is written.
-      const isCancel = () => isCancel_ || isCancelled
+      const isCancel = () => isCancel_ || injector.isCancelled()
       try {
         assert(!onEndWasCalled)
         onEndWasCalled = true
@@ -463,13 +479,12 @@ async function processStream(
         onStreamDataOrEnd(() => {
           streamOriginalEnded = true
         })
-        if (injectStringAtEnd && !isCancel()) {
+        if (!isCancel()) {
           try {
-            const injectedChunk = await injectStringAtEnd((html) => {
-              writeStream(html)
-              flushStream()
-            })
-            if (!isCancel()) writeStream(injectedChunk)
+            injector._onStreamEnd()
+            const htmlEnd = getHtmlEnd ? await getHtmlEnd() : null
+            await injector._end(htmlEnd?.[0])
+            if (htmlEnd && !isCancel()) writeStream(htmlEnd[1])
           } catch (err) {
             if (isVikeBug(err)) throw err
             // E.g. the `pageContext` JSON can't be serialized: the HTML won't end
@@ -499,6 +514,10 @@ async function processStream(
     onCancel,
   })
   wrapperCreated = true
+  if (errorBeforeWrapper) {
+    streamWrapperOperations.abort(errorBeforeWrapper.err)
+    return streamWrapperPromise
+  }
 
   flushBuffer() // In case onReadyToWrite() was already called (the flushBuffer() of onReadyToWrite() wasn't called because `wrapperCreated === false`)
 
@@ -512,12 +531,21 @@ async function processStream(
   }
 
   function flushBuffer() {
-    if (!isReady()) return
+    if (!isReady() || isResponseBroken) return
     assert(!streamClosed)
-    buffer.forEach((chunk) => {
-      streamWrapperOperations.writeChunk(chunk)
-    })
-    buffer.length = 0
+    // Taken out first: not written again if a write throws
+    const chunks = buffer.splice(0)
+    try {
+      chunks.forEach((chunk) => {
+        streamWrapperOperations.writeChunk(chunk)
+      })
+    } catch (err) {
+      if (isVikeBug(err)) throw err
+      // The response's `write()`: same as its `flush()` below
+      isResponseBroken = true
+      streamWrapperOperations.abort(err)
+      return
+    }
     if (shouldFlushStream) flushStream()
   }
 
@@ -533,9 +561,17 @@ async function processStream(
       shouldFlushStream = true
       return
     }
-    if (streamWrapperOperations.flushStream === null) return
-    streamWrapperOperations.flushStream()
+    if (streamWrapperOperations.flushStream === null || isResponseBroken) return
     shouldFlushStream = false
+    try {
+      streamWrapperOperations.flushStream()
+    } catch (err) {
+      // E.g. compression middleware's `flush()`. Not thrown to whoever wrote: the source, a timer, a streamed value's
+      // reader (which would then send an error for a value already sent), or the server giving the response.
+      isResponseBroken = true
+      streamWrapperOperations.abort(err)
+      return
+    }
     debug('stream flushed')
   }
 
@@ -585,7 +621,12 @@ async function createStreamWrapper({
   onCancel: () => void
 }): Promise<{
   streamWrapper: StreamProviderNormalized
-  streamWrapperOperations: { writeChunk: (chunk: unknown) => void; flushStream: null | (() => void) }
+  streamWrapperOperations: {
+    writeChunk: (chunk: unknown) => void
+    flushStream: null | (() => void)
+    /** Reports the error, stops the source and ends the response */
+    abort: (err: unknown) => void
+  }
 }> {
   if (isStreamFromReactStreamingPackage(streamOriginal)) {
     debug(`onRenderHtml() hook returned ${pc.cyan('react-streaming')} result`)
@@ -607,10 +648,14 @@ async function createStreamWrapper({
       }
       if (writableOriginal.destroyed) onClose()
       else writableOriginal.on('close', onClose)
+      // E.g. its write() fails asynchronously: same as if it throws (see processStream())
+      writableOriginal.on('error', (err) => {
+        if (!writableOriginal!.writableFinished) abort(err)
+      })
       onReadyToWrite()
       if (hasEnded) {
         // onReadyToWrite() already wrote everything; we can close the stream right away
-        writableOriginal.end()
+        endResponse()
       }
     }
     stampPipe(pipeProxy, 'node-stream')
@@ -631,11 +676,25 @@ async function createStreamWrapper({
     }
 
     let hasEnded = false
+    // Not the same as `hasEnded`: the source can end before the response is given, and writing the buffered HTML to the
+    // response can end it
+    let isResponseEnded = false
+    const endResponse = () => {
+      if (!writableOriginal || isResponseEnded) return
+      isResponseEnded = true
+      writableOriginal.end()
+    }
     const endStream = () => {
       hasEnded = true
-      if (writableOriginal) {
-        writableOriginal.end()
-      }
+      endResponse()
+    }
+    let isAborted = false
+    const abort = (err: unknown) => {
+      onError(err)
+      isAborted = true
+      // The source's next writes fail
+      writableProxy.destroy()
+      endStream()
     }
 
     const { Writable } = await loadStreamNodeModule()
@@ -647,7 +706,8 @@ async function createStreamWrapper({
       async destroy(err, callback) {
         if (err) {
           onError(err)
-        } else {
+        } else if (!isAborted) {
+          // Not if aborted: the response may never be given
           await onEnd()
         }
         callback(err)
@@ -669,7 +729,7 @@ async function createStreamWrapper({
     const pipeOriginal = getStreamPipeNode(streamOriginal)
     pipeOriginal(writableProxy)
 
-    return { streamWrapper: pipeProxy, streamWrapperOperations: { writeChunk, flushStream } }
+    return { streamWrapper: pipeProxy, streamWrapperOperations: { writeChunk, flushStream, abort } }
   }
 
   if (isStreamPipeWeb(streamOriginal)) {
@@ -710,10 +770,17 @@ async function createStreamWrapper({
 
     let hasEnded = false
     const endStream = () => {
+      if (hasEnded) return
       hasEnded = true
       if (writerOriginal) {
         writerOriginal.close().catch(() => {})
       }
+    }
+    const abort = (err: unknown) => {
+      onError(err)
+      // The source's next writes fail, and the response ends once handleReadableWeb() sees the end
+      if (readerProxy) readerProxy.cancel(err)
+      else endStream()
     }
 
     let writableProxy: WritableStream<unknown>
@@ -752,7 +819,7 @@ async function createStreamWrapper({
     const pipeOriginal = getStreamPipeWeb(streamOriginal)
     pipeOriginal(writableProxy)
 
-    return { streamWrapper: pipeProxy, streamWrapperOperations: { writeChunk, flushStream } }
+    return { streamWrapper: pipeProxy, streamWrapperOperations: { writeChunk, flushStream, abort } }
   }
 
   if (isStreamReadableWeb(streamOriginal)) {
@@ -804,10 +871,16 @@ async function createStreamWrapper({
     }
     // Readables don't have the notion of flushing
     const flushStream = null
+    const abort = (err: unknown) => {
+      onError(err)
+      // The response ends once handleReadableWeb() sees the end. The error is reported: an error thrown by the source's
+      // cleanup is ignored.
+      readerOriginal.cancel(err).catch(() => {})
+    }
 
     return {
       streamWrapper: readableProxy as typeof streamOriginal,
-      streamWrapperOperations: { writeChunk, flushStream },
+      streamWrapperOperations: { writeChunk, flushStream, abort },
     }
   }
 
@@ -851,10 +924,15 @@ async function createStreamWrapper({
       await onEnd()
       closeProxy()
     })
+    const abort = (err: unknown) => {
+      onError(err)
+      readableOriginal.destroy()
+      closeProxy()
+    }
 
     return {
       streamWrapper: readableProxy as typeof streamOriginal,
-      streamWrapperOperations: { writeChunk, flushStream },
+      streamWrapperOperations: { writeChunk, flushStream, abort },
     }
   }
 
