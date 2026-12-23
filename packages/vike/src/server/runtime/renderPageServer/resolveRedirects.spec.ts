@@ -51,6 +51,13 @@ describe('resolveRouteStringRedirect', () => {
     expect(resolveRouteStringRedirect('/a/*', '/b/c/*', '/a/1/2/3')).toEqual('/b/c/1/2/3')
     expect(resolveRouteStringRedirect('/a/*', '/*', '/a/b')).toEqual('/b')
   })
+  it('reserved characters in URL parameters', () => {
+    expect(resolveRouteStringRedirect('/tag/@id', '/tags/@id', '/tag/c#')).toEqual('/tags/c%23')
+    expect(resolveRouteStringRedirect('/a/*', '/b/*', '/a/why?/100%')).toEqual('/b/why%3F/100%25')
+    expect(resolveRouteStringRedirect('/a/*', '/b/*', '/a/1%2F2')).toEqual('/b/1%2F2')
+    // No infinite redirect
+    expect(resolveRouteStringRedirect('/@a/@b', '/tags/@b', '/tags/c#')).toEqual(null)
+  })
   it('external redirects', () => {
     expect(resolveRouteStringRedirect('/a/*', 'https://a.org/*', '/a/1')).toEqual('https://a.org/1')
     expect(resolveRouteStringRedirect('/a/*', 'http://a.org/b/c/d/*', '/a/1/2/3')).toEqual('http://a.org/b/c/d/1/2/3')
