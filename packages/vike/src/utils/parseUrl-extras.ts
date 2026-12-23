@@ -36,7 +36,7 @@ function prependBase(url: string, baseServer: string): string {
 function removeBaseServer(url: string, baseServer: string): string {
   const { isBaseMissing, href } = parseUrl(url, baseServer)
   assert(!isBaseMissing)
-  // - `href` doesn't include the Base URL.
+  // - `href` doesn't include the Base URL
   // - Its pathname isn't decoded: a decoded `%3F` or `%23` would be parsed as the start of the search or hash.
   return href
 }
