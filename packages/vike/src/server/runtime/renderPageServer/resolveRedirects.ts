@@ -47,7 +47,6 @@ function getStaticRedirectsForPrerender(
   return redirectsStatic
 }
 
-// `urlPathname` is decoded
 function resolveRouteStringRedirect(urlSource: string, urlTarget: string, urlPathname: string): null | string {
   assertRedirect(urlSource, urlTarget)
   const match = resolveRouteString(urlSource, urlPathname)
