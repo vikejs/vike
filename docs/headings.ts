@@ -834,6 +834,10 @@ function tools() {
         url: '/panda-css',
       },
       {
+        title: 'Primitive (background jobs)',
+        url: '/primitive',
+      },
+      {
         title: 'PM2',
         url: '/PM2',
       },

@@ -1,0 +1,13 @@
+import { Link } from '@brillout/docpress'
+import { CommunityNote } from '../../components'
+
+<CommunityNote url="https://www.npmjs.com/package/@primitivesystemsdev/first-worker" />
+
+To run a background job such as generating an invoice, save the request in a POST <Link href="/api-routes">API route</Link>. A <Link href="/data">`+data` hook</Link> can read the job's status. Starting the job there could submit it again every time the user reloads the page.
+
+With <Link href="/hono">Hono</Link>, register the route after `vike(app)` in <Link href="/server">`+server.ts`</Link>. Pass `c.req.raw` to the handler before reading the request body. Run the worker in a separate process so it can finish even if the Vike server stops.
+
+
+## Guide
+
+[Finish an invoice after stopping Vike](https://github.com/primitivesystemsdev/examples/tree/main/examples/invoice-vike) shows how to return HTTP 202, stop the dev server, finish the job and retrieve the result after restarting. It uses Node.js and a local SQLite file shared by both processes on one machine.
