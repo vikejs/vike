@@ -34,11 +34,11 @@ function prependBase(url: string, baseServer: string): string {
 }
 
 function removeBaseServer(url: string, baseServer: string): string {
-  const { isBaseMissing, origin, pathname, pathnameOriginal, searchOriginal, hashOriginal } = parseUrl(url, baseServer)
+  const { isBaseMissing, href } = parseUrl(url, baseServer)
   assert(!isBaseMissing)
-  assertUrlComponents(url, origin, pathnameOriginal, searchOriginal, hashOriginal)
-  const urlWithoutBase = createUrlFromComponents(origin, pathname, searchOriginal, hashOriginal)
-  return urlWithoutBase
+  // - `href` doesn't include the Base URL
+  // - Its pathname isn't decoded: `%3F` and `%23` would become `?` and `#`, which would then be parsed as the start of the search or hash
+  return href
 }
 
 function normalizeBaseAssets(baseAssets: string) {

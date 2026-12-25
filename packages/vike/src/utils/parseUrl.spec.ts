@@ -195,6 +195,18 @@ describe('parseUrl', () => {
     `)
   })
 
+  it('Base URL - only matches whole path segments', () => {
+    const parse = (url: string, baseServer: string) => {
+      const { pathname, isBaseMissing } = parseUrl(url, baseServer)
+      return { pathname, isBaseMissing }
+    }
+    for (const baseServer of ['/app', '/app/']) {
+      expect(parse('/apple/page', baseServer)).toEqual({ pathname: '/apple/page', isBaseMissing: true })
+      expect(parse('https://example.org/app-2', baseServer)).toEqual({ pathname: '/app-2', isBaseMissing: true })
+      expect(parse('/app/page', baseServer)).toEqual({ pathname: '/page', isBaseMissing: false })
+      expect(parse('/app?foo=bar', baseServer)).toEqual({ pathname: '/', isBaseMissing: false })
+    }
+  })
   it('origin', () => {
     expect(parseUrl('https://example.org/', '/')).toMatchInlineSnapshot(`
       {
