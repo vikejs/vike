@@ -11,12 +11,14 @@ import '../assertEnvVite.js'
 type ViteConfigRuntime = ReturnType<typeof getViteConfigRuntime>
 function getViteConfigRuntime(config: ResolvedConfig) {
   assert(hasProp(config, '_baseViteOriginal', 'string'))
-  const { outDirRoot } = getOutDirs(config, undefined)
+  const { outDirRoot, outDirClient, outDirServer } = getOutDirs(config, undefined)
   assertFilePathAbsoluteFilesystem(outDirRoot)
   const viteConfigRuntime = {
     root: config.root,
     build: {
       outDir: outDirRoot,
+      outDirClient,
+      outDirServer,
     },
     _baseViteOriginal: config._baseViteOriginal,
     vitePluginServerEntry: {

@@ -39,6 +39,9 @@ function pluginPreview(): Plugin[] {
       },
       configurePreviewServer: {
         handler(server) {
+          // `@cloudflare/vite-plugin` serves the build itself
+          if (config.plugins.some((p) => p.name.startsWith('vite-plugin-cloudflare'))) return
+
           /* - Couldn't make `appType: 'mpa'` work as of npm:@brillout/vite@5.0.0-beta.14.0426910c
          - This ugly hack to set appType for preview won't be need once https://github.com/vitejs/vite/pull/14855 is merged.
       config.appType = 'mpa'
