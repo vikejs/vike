@@ -106,7 +106,6 @@ function getOutDirsAllFromRootNormalized(outDirRoot: string, root: string): OutD
     assertPosixPath(root)
     outDirRoot = pathJoin(root, outDirRoot)
   }
-
   return addTrailingSlashes({ outDirRoot, ...determineOutDirs(outDirRoot) })
 }
 function addTrailingSlashes({ outDirRoot, outDirClient, outDirServer }: OutDirs): OutDirs {
