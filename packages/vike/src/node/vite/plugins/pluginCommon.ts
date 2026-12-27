@@ -17,6 +17,7 @@ import {
 } from '../shared/resolveVikeConfigInternal.js'
 import { assertViteRoot, getViteRoot, normalizeViteRoot } from '../../api/resolveViteConfigUser.js'
 import { temp_disablePrerenderAutoRun } from '../../prerender/context.js'
+import { getOutDirs } from '../shared/getOutDirs.js'
 import { resolvePrerenderConfigGlobal, isDistServerRemoved } from '../../prerender/resolvePrerenderConfig.js'
 import type { VitePluginServerEntryOptions } from '@brillout/vite-plugin-server-entry/plugin'
 import { assertViteVersion } from '../../../utils/assertViteVersion.js'
@@ -81,6 +82,7 @@ function pluginCommon(vikeVitePluginOptions: unknown): Plugin[] {
         async handler(config) {
           assertViteRoot(config._rootResolvedEarly!, config)
           assertSingleInstance(config)
+          enableAutoImportIfCloudflare(config)
           await setViteEnvironmentNames(Object.keys(config.environments))
         },
       },
@@ -231,4 +233,10 @@ async function disableAutoImportIfPrerendering(isBuild: boolean): Promise<UserCo
   if (isDistServerRemoved(prerenderConfigGlobal, vikeConfig)) {
     return { vitePluginServerEntry: { disableAutoImport: true } }
   }
+}
+// `@cloudflare/vite-plugin` 2.x => pre-rendering doesn't remove the server build, which is needed for deploying
+function enableAutoImportIfCloudflare(config: ResolvedConfig) {
+  if (config.command !== 'build' || !config.vitePluginServerEntry) return
+  if (getOutDirs(config, undefined).outDirServer.endsWith('/server/')) return
+  config.vitePluginServerEntry.disableAutoImport = false
 }

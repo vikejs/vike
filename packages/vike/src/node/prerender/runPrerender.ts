@@ -294,7 +294,8 @@ async function runPrerender_(options: PrerenderOptions, trigger: PrerenderTrigge
   objectAssign(vikeConfig.prerenderContext, prerenderContextPublic, true)
   setGlobalContext_prerenderContext(prerenderContextPublic)
 
-  if (isDistServerRemoved(prerenderConfigGlobal, vikeConfig)) {
+  // `@cloudflare/vite-plugin` 2.x => deploying needs `bundle/`
+  if (isDistServerRemoved(prerenderConfigGlobal, vikeConfig) && outDirServer.endsWith('/server/')) {
     fs.rmSync(outDirServer, { recursive: true })
   }
 }
