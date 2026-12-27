@@ -2,7 +2,9 @@ export { resolvePrerenderConfigGlobal }
 export { resolvePrerenderConfigLocal }
 export { isDistServerRemoved }
 
+import type { ResolvedConfig } from 'vite'
 import { VikeConfigInternal } from '../vite/shared/resolveVikeConfigInternal.js'
+import { hasCloudflarePlugin } from '../vite/shared/hasCloudflarePlugin.js'
 import { assert, assertUsage } from '../../utils/assert.js'
 import { isArray } from '../../utils/isArray.js'
 import { isObject } from '../../utils/isObject.js'
@@ -89,10 +91,13 @@ function isDistServerRemoved(
     keepDistServer: boolean
   },
   vikeConfig: Pick<VikeConfigInternal, '_pageConfigGlobal'>,
+  viteConfig: ResolvedConfig,
 ): boolean {
   if (!prerenderConfigGlobal.isPrerenderingEnabledForAllPages) return false
   // +serverEntry.js => dist/server/index.mjs is the user's server entry
   if (vikeConfig._pageConfigGlobal.configValueSources.serverEntry) return false
+  // `@cloudflare/vite-plugin` deploys dist/server/
+  if (hasCloudflarePlugin(viteConfig)) return false
   return !prerenderConfigGlobal.keepDistServer
 }
 

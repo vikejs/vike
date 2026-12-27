@@ -14,6 +14,7 @@ import {
   getVikeConfigInternal,
   setVikeConfigContext,
   setViteEnvironmentNames,
+  type VikeConfigInternal,
 } from '../shared/resolveVikeConfigInternal.js'
 import { assertViteRoot, getViteRoot, normalizeViteRoot } from '../../api/resolveViteConfigUser.js'
 import { temp_disablePrerenderAutoRun } from '../../prerender/context.js'
@@ -41,6 +42,8 @@ declare global {
 globalThis.__VIKE__IS_PROCESS_SHARED_WITH_VITE = true
 
 function pluginCommon(vikeVitePluginOptions: unknown): Plugin[] {
+  let vikeConfig: VikeConfigInternal
+  let prerenderConfigGlobal: Awaited<ReturnType<typeof resolvePrerenderConfigGlobal>>
   return [
     {
       name: `${pluginName}:pre`,
@@ -61,7 +64,8 @@ function pluginCommon(vikeVitePluginOptions: unknown): Plugin[] {
             : await getViteRoot(viteContext)
           assert(rootResolvedEarly)
           setVikeConfigContext({ userRootDir: rootResolvedEarly, isDev, vikeVitePluginOptions })
-          const vikeConfig = await getVikeConfigInternal()
+          vikeConfig = await getVikeConfigInternal()
+          prerenderConfigGlobal = await resolvePrerenderConfigGlobal(vikeConfig)
           return {
             _isDev: isDev,
             _viteVersionResolved: viteVersion,
@@ -70,7 +74,6 @@ function pluginCommon(vikeVitePluginOptions: unknown): Plugin[] {
             configVikePromise: Promise.resolve({
               prerender: vikeConfig.prerenderContext.isPrerenderingEnabled,
             }),
-            ...(await disableAutoImportIfPrerendering(isBuild)),
           }
         },
       },
@@ -81,6 +84,7 @@ function pluginCommon(vikeVitePluginOptions: unknown): Plugin[] {
         async handler(config) {
           assertViteRoot(config._rootResolvedEarly!, config)
           assertSingleInstance(config)
+          if (isDistServerRemoved(prerenderConfigGlobal, vikeConfig, config)) disableAutoImport(config)
           await setViteEnvironmentNames(Object.keys(config.environments))
         },
       },
@@ -224,11 +228,6 @@ async function emitServerEntryOnlyIfNeeded(config: ResolvedConfig) {
 }
 
 // Don't let @brillout/vite-plugin-server-entry's autoImporter.js import dist/server/entry.js when pre-rendering is going to remove dist/server/ — a dangling import crashes runtimes consulting it
-async function disableAutoImportIfPrerendering(isBuild: boolean): Promise<UserConfig | undefined> {
-  if (!isBuild) return
-  const vikeConfig = await getVikeConfigInternal()
-  const prerenderConfigGlobal = await resolvePrerenderConfigGlobal(vikeConfig)
-  if (isDistServerRemoved(prerenderConfigGlobal, vikeConfig)) {
-    return { vitePluginServerEntry: { disableAutoImport: true } }
-  }
+function disableAutoImport(config: ResolvedConfig) {
+  Object.assign(config, { vitePluginServerEntry: { ...config.vitePluginServerEntry, disableAutoImport: true } })
 }
