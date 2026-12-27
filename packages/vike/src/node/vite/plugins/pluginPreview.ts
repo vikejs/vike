@@ -44,9 +44,9 @@ function pluginPreview(): Plugin[] {
           if (hasCloudflarePlugin(config)) return
 
           /* - Couldn't make `appType: 'mpa'` work as of npm:@brillout/vite@5.0.0-beta.14.0426910c
-         - This ugly hack to set appType for preview won't be need once https://github.com/vitejs/vite/pull/14855 is merged.
-      config.appType = 'mpa'
-      */
+             - This ugly hack to set appType for preview won't be need once https://github.com/vitejs/vite/pull/14855 is merged.
+          config.appType = 'mpa'
+          */
           return () => {
             const { isPrerenderingEnabledForAllPages, isPrerenderingEnabled } = vikeConfig.prerenderContext
             assertDist(isPrerenderingEnabledForAllPages)
