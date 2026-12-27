@@ -54,8 +54,7 @@ function resolveRouteStringRedirect(urlSource: string, urlTarget: string, urlPat
   if (resolveUrlPathname(urlTarget, match.routeParams) === urlPathname) return null
   const routeParamsEncoded = Object.fromEntries(
     Object.entries(match.routeParams).map(([key, val]) => {
-      // Otherwise `/tag/c%23` is redirected to `/tags/c#` instead of `/tags/c%23`
-      const valEncoded = encodeReservedCharacters(val)
+      const valEncoded = encodeReservedCharacters(val) // Otherwise `/tag/c%23` is redirected to `/tags/c#` instead of `/tags/c%23`
       return [key, valEncoded]
     }),
   )
