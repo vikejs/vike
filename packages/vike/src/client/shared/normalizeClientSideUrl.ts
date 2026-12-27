@@ -1,7 +1,7 @@
 export { normalizeClientSideUrl }
 
 import { assert } from '../../utils/assert.js'
-import { parseUrl } from '../../utils/parseUrl.js'
+import { encodeReservedCharacters, parseUrl } from '../../utils/parseUrl.js'
 import '../assertEnvClient.js'
 
 /** Resolves relative URLs */
@@ -11,7 +11,8 @@ function normalizeClientSideUrl(url: string, options?: { withoutHash: true }): `
   assert(!url.startsWith('#'))
 
   const { searchOriginal, hashOriginal, pathname } = parseUrl(url, '/')
-  let urlCurrent = `${pathname}${searchOriginal || ''}`
+  const pathnameEncoded = encodeReservedCharacters(pathname) // Otherwise `/tag/c%23` becomes `/tag/c#`, i.e. the page `/tag/c`
+  let urlCurrent = `${pathnameEncoded}${searchOriginal || ''}`
   if (!options?.withoutHash) urlCurrent += hashOriginal || ''
 
   assert(urlCurrent.startsWith('/'))

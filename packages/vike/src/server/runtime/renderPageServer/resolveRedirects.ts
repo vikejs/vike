@@ -5,7 +5,7 @@ export { getStaticRedirectsForPrerender }
 export { resolveRouteStringRedirect }
 
 import { assert, assertUsage, assertWarning } from '../../../utils/assert.js'
-import { isUrlRedirectTarget, assertUsageUrlRedirectTarget } from '../../../utils/parseUrl.js'
+import { isUrlRedirectTarget, assertUsageUrlRedirectTarget, encodeReservedCharacters } from '../../../utils/parseUrl.js'
 import { resolveUrlPathname } from '../../../shared-server-client/route/resolveUrlPathname.js'
 import {
   assertRouteString,
@@ -53,17 +53,14 @@ function resolveRouteStringRedirect(urlSource: string, urlTarget: string, urlPat
   if (!match) return null
   if (resolveUrlPathname(urlTarget, match.routeParams) === urlPathname) return null
   const routeParamsEncoded = Object.fromEntries(
-    Object.entries(match.routeParams).map(([key, val]) => [key, encodeReservedCharacters(val)]),
+    Object.entries(match.routeParams).map(([key, val]) => {
+      const valEncoded = encodeReservedCharacters(val) // Otherwise `/tag/c%23` is redirected to `/tags/c#` instead of `/tags/c%23`
+      return [key, valEncoded]
+    }),
   )
   const urlResolved = resolveUrlPathname(urlTarget, routeParamsEncoded)
   assert(isUrlRedirectTarget(urlResolved))
   return urlResolved
-}
-
-// Otherwise `/tag/c%23` is redirected to `/tags/c#` instead of `/tags/c%23`
-function encodeReservedCharacters(routeParam: string): string {
-  // `%2F` is the only sequence that is left encoded by parseUrl()
-  return routeParam.replace(/%(?!2F)|[?#]/g, encodeURIComponent)
 }
 
 function assertRedirect(urlSource: string, urlTarget: string) {
