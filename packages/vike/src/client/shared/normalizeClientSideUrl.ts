@@ -12,7 +12,8 @@ function normalizeClientSideUrl(url: string, options?: { withoutHash: true }): `
 
   const { searchOriginal, hashOriginal, pathname } = parseUrl(url, '/')
   // Otherwise `/tag/c%23` becomes `/tag/c#`, i.e. the page `/tag/c`
-  let urlCurrent = `${encodeReservedCharacters(pathname)}${searchOriginal || ''}`
+  const pathnameEncoded = encodeReservedCharacters(pathname)
+  let urlCurrent = `${pathnameEncoded}${searchOriginal || ''}`
   if (!options?.withoutHash) urlCurrent += hashOriginal || ''
 
   assert(urlCurrent.startsWith('/'))
