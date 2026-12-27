@@ -828,8 +828,8 @@ importers:
         specifier: ^7.28.5
         version: 7.29.8
       '@brillout/import':
-        specifier: ^0.2.6
-        version: 0.2.6
+        specifier: ^0.2.7
+        version: 0.2.7
       '@brillout/json-serializer':
         specifier: ^0.5.27
         version: 0.5.27
@@ -2152,6 +2152,9 @@ packages:
 
   '@brillout/import@0.2.6':
     resolution: {integrity: sha512-1GUTmADc8trUC1YSW2lp9r6PmwluMoEyHajnE1kxVdbKGD0wJOlq/DvTWMUqLtBDCnQR+n//qgMtz6HwA/lotA==}
+
+  '@brillout/import@0.2.7':
+    resolution: {integrity: sha512-+7vSZCAKO1GJXPjK0P+QKICCF05Qgyu0fiHUGH1oL6pop8KexYw3EtAyJJojifpXIpNcOuxBcoYJwzPc5vOCwQ==}
 
   '@brillout/json-serializer@0.5.27':
     resolution: {integrity: sha512-D+Pc40tS6mme3dtlQzOD+nqP+yAWHQ+KX7gcJJ3DRs02pbqBh/6FBk/OWkLuNyaI0rgedh4KYla/xCSg0jArEw==}
@@ -8832,6 +8835,8 @@ snapshots:
 
   '@brillout/import@0.2.6': {}
 
+  '@brillout/import@0.2.7': {}
+
   '@brillout/json-serializer@0.5.27': {}
 
   '@brillout/part-regex@0.1.4': {}
@@ -8885,7 +8890,7 @@ snapshots:
 
   '@brillout/vite-plugin-server-entry@0.7.24':
     dependencies:
-      '@brillout/import': 0.2.6
+      '@brillout/import': 0.2.7
       '@brillout/picocolors': 1.0.31
 
   '@classmatejs/react@0.2.1(react@19.2.6)':
