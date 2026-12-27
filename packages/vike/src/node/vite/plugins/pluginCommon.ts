@@ -14,10 +14,10 @@ import {
   getVikeConfigInternal,
   setVikeConfigContext,
   setViteEnvironmentNames,
+  type VikeConfigInternal,
 } from '../shared/resolveVikeConfigInternal.js'
 import { assertViteRoot, getViteRoot, normalizeViteRoot } from '../../api/resolveViteConfigUser.js'
 import { temp_disablePrerenderAutoRun } from '../../prerender/context.js'
-import { hasCloudflarePlugin } from '../shared/hasCloudflarePlugin.js'
 import { resolvePrerenderConfigGlobal, isDistServerRemoved } from '../../prerender/resolvePrerenderConfig.js'
 import type { VitePluginServerEntryOptions } from '@brillout/vite-plugin-server-entry/plugin'
 import { assertViteVersion } from '../../../utils/assertViteVersion.js'
@@ -42,7 +42,8 @@ declare global {
 globalThis.__VIKE__IS_PROCESS_SHARED_WITH_VITE = true
 
 function pluginCommon(vikeVitePluginOptions: unknown): Plugin[] {
-  let prerenderRemovesServerBuild = false
+  let vikeConfig: VikeConfigInternal
+  let prerenderConfigGlobal: Awaited<ReturnType<typeof resolvePrerenderConfigGlobal>>
   return [
     {
       name: `${pluginName}:pre`,
@@ -63,9 +64,8 @@ function pluginCommon(vikeVitePluginOptions: unknown): Plugin[] {
             : await getViteRoot(viteContext)
           assert(rootResolvedEarly)
           setVikeConfigContext({ userRootDir: rootResolvedEarly, isDev, vikeVitePluginOptions })
-          const vikeConfig = await getVikeConfigInternal()
-          prerenderRemovesServerBuild =
-            isBuild && isDistServerRemoved(await resolvePrerenderConfigGlobal(vikeConfig), vikeConfig)
+          vikeConfig = await getVikeConfigInternal()
+          prerenderConfigGlobal = await resolvePrerenderConfigGlobal(vikeConfig)
           return {
             _isDev: isDev,
             _viteVersionResolved: viteVersion,
@@ -84,7 +84,7 @@ function pluginCommon(vikeVitePluginOptions: unknown): Plugin[] {
         async handler(config) {
           assertViteRoot(config._rootResolvedEarly!, config)
           assertSingleInstance(config)
-          if (prerenderRemovesServerBuild && !hasCloudflarePlugin(config)) disableAutoImport(config)
+          if (isDistServerRemoved(prerenderConfigGlobal, vikeConfig, config)) disableAutoImport(config)
           await setViteEnvironmentNames(Object.keys(config.environments))
         },
       },

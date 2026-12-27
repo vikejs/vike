@@ -60,7 +60,6 @@ import {
   resolvePrerenderConfigLocal,
   isDistServerRemoved,
 } from './resolvePrerenderConfig.js'
-import { hasCloudflarePlugin } from '../vite/shared/hasCloudflarePlugin.js'
 import fs from 'node:fs'
 import { getPublicProxy } from '../../shared-server-client/getPublicProxy.js'
 import { getPageContextPublicServer } from '../../server/runtime/renderPageServer/getPageContextPublicServer.js'
@@ -295,9 +294,8 @@ async function runPrerender_(options: PrerenderOptions, trigger: PrerenderTrigge
   objectAssign(vikeConfig.prerenderContext, prerenderContextPublic, true)
   setGlobalContext_prerenderContext(prerenderContextPublic)
 
-  // `@cloudflare/vite-plugin` deploys the server build
   assert(globalContext.viteConfig)
-  if (isDistServerRemoved(prerenderConfigGlobal, vikeConfig) && !hasCloudflarePlugin(globalContext.viteConfig)) {
+  if (isDistServerRemoved(prerenderConfigGlobal, vikeConfig, globalContext.viteConfig)) {
     fs.rmSync(outDirServer, { recursive: true })
   }
 }

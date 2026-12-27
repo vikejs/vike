@@ -45,11 +45,7 @@ function getOutDirsOverridden({ command, environments }: ResolvedConfig): OutDir
   const outDirClient = normalizeOutDir(environments.client!.build.outDir)
   const outDirServer = normalizeOutDir(environments.ssr!.build.outDir)
   if (outDirClient.endsWith('/client')) return
-  return {
-    outDirRoot: path.posix.dirname(outDirClient) + '/',
-    outDirClient: outDirClient + '/',
-    outDirServer: outDirServer + '/',
-  }
+  return addTrailingSlashes({ outDirRoot: path.posix.dirname(outDirClient), outDirClient, outDirServer })
 }
 
 /** Appends `client/` or `server/` to `config.build.outDir` */
@@ -111,7 +107,9 @@ function getOutDirsAllFromRootNormalized(outDirRoot: string, root: string): OutD
     outDirRoot = pathJoin(root, outDirRoot)
   }
 
-  let { outDirClient, outDirServer } = determineOutDirs(outDirRoot)
+  return addTrailingSlashes({ outDirRoot, ...determineOutDirs(outDirRoot) })
+}
+function addTrailingSlashes({ outDirRoot, outDirClient, outDirServer }: OutDirs): OutDirs {
   if (!outDirRoot.endsWith('/')) outDirRoot = outDirRoot + '/'
   if (!outDirClient.endsWith('/')) outDirClient = outDirClient + '/'
   if (!outDirServer.endsWith('/')) outDirServer = outDirServer + '/'
