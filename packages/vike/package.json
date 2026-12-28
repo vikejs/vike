@@ -144,7 +144,7 @@
     "cac": "^6.0.0",
     "convert-route": "^2.0.0",
     "es-module-lexer": "^1.0.0",
-    "json5": "^2.0.0",
+    "json5": "^2.2.3",
     "magic-string": "^1.4.5",
     "picomatch": "^4.0.7",
     "rolldown": ">=1.0.0",

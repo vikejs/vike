@@ -861,7 +861,7 @@ importers:
         specifier: ^1.0.0
         version: 1.7.0
       json5:
-        specifier: ^2.0.0
+        specifier: ^2.2.3
         version: 2.2.3
       magic-string:
         specifier: ^1.4.5
