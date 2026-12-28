@@ -43,7 +43,7 @@
     "@brillout/release-me": "^0.5.19",
     "@brillout/replace": "^0.1.6",
     "@brillout/test-e2e": "^0.6.26",
-    "@brillout/test-types": "^0.1.13",
+    "@brillout/test-types": "^0.1.15",
     "playwright-chromium": "1.65.1",
     "semver": "^7.8.6",
     "vitest": "^5.1.2"
