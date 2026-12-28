@@ -66,6 +66,12 @@
       groupName: 'react-streaming',
     },
     {
+      // Same for @universal-middleware/*
+      // - Because @universal-middleware/hono depends on @universal-middleware/core: bumping them in separate PRs leads to TypeScript errors, as their types are incompatible across versions
+      matchPackageNames: ['@universal-middleware/*'],
+      groupName: 'universal-middleware',
+    },
+    {
       // Leave wide peer ranges such as `>=0.3.42` as they are
       matchDepTypes: ['peerDependencies'],
       rangeStrategy: 'widen',
