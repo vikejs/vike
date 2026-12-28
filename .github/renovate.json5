@@ -2,9 +2,8 @@
 {
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
   enabledManagers: ['npm'],
-  // Once a day, at night
-  timezone: 'Europe/Berlin',
-  schedule: ['* 0-5 * * *'],
+  // Don't set `schedule`: Mend may run Renovate only once a day, at a time we don't control => if that's outside of the schedule then Renovate never creates any PR
+  // - https://docs.renovatebot.com/mend-hosted/job-scheduling/
   // Create all PRs at once (Renovate's default is 2 per hour), up to 5 open PRs (Dependabot's default)
   prHourlyLimit: 0,
   prConcurrentLimit: 5,
