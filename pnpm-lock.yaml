@@ -21,7 +21,7 @@ importers:
         specifier: ^0.6.26
         version: 0.6.26
       '@brillout/test-types':
-        specifier: ^0.1.13
+        specifier: ^0.1.15
         version: 0.1.15(typescript@7.0.2)
       playwright-chromium:
         specifier: 1.65.1
