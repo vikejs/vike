@@ -879,7 +879,7 @@ importers:
         specifier: ^3.0.2
         version: 3.0.2
       source-map-support:
-        specifier: ^0.5.0
+        specifier: ^0.5.21
         version: 0.5.21
       tinyglobby:
         specifier: ^0.2.17
