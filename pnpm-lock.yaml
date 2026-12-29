@@ -582,8 +582,8 @@ importers:
         specifier: ^19.2.6
         version: 19.2.6(react@19.2.6)
       telefunc:
-        specifier: ^0.4.1
-        version: 0.4.1(@babel/core@7.29.13)(@babel/parser@7.29.15)(@babel/types@7.29.15)(react-streaming@0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(srvx@1.0.8)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))
+        specifier: ^0.4.2
+        version: 0.4.2(@babel/core@7.29.13)(@babel/parser@7.29.15)(@babel/types@7.29.15)(react-streaming@0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(srvx@1.0.8)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -937,8 +937,8 @@ importers:
         specifier: ^19.2.6
         version: 19.2.6(react@19.2.6)
       telefunc:
-        specifier: ^0.4.1
-        version: 0.4.1(@babel/core@7.29.13)(@babel/parser@7.29.15)(@babel/types@7.29.15)(react-streaming@0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(srvx@1.0.8)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))
+        specifier: ^0.4.2
+        version: 0.4.2(@babel/core@7.29.13)(@babel/parser@7.29.15)(@babel/types@7.29.15)(react-streaming@0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(srvx@1.0.8)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))
       vike:
         specifier: 0.5.1
         version: link:../../packages/vike
@@ -983,8 +983,8 @@ importers:
         specifier: ^19.2.6
         version: 19.2.6(react@19.2.6)
       telefunc:
-        specifier: ^0.4.1
-        version: 0.4.1(@babel/core@7.29.13)(@babel/parser@7.29.15)(@babel/types@7.29.15)(react-streaming@0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(srvx@1.0.8)(vite@8.0.7(@types/node@24.10.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.38.1)(tsx@4.20.6))
+        specifier: ^0.4.2
+        version: 0.4.2(@babel/core@7.29.13)(@babel/parser@7.29.15)(@babel/types@7.29.15)(react-streaming@0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(srvx@1.0.8)(vite@8.0.7(@types/node@24.10.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.38.1)(tsx@4.20.6))
       vike:
         specifier: 0.5.1
         version: link:../../packages/vike
@@ -1440,8 +1440,8 @@ importers:
         specifier: ^19.2.6
         version: 19.2.6(react@19.2.6)
       telefunc:
-        specifier: ^0.4.1
-        version: 0.4.1(@babel/core@7.29.13)(@babel/parser@7.29.15)(@babel/types@7.29.15)(react-streaming@0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(srvx@1.0.8)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))
+        specifier: ^0.4.2
+        version: 0.4.2(@babel/core@7.29.13)(@babel/parser@7.29.15)(@babel/types@7.29.15)(react-streaming@0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(srvx@1.0.8)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))
       vike-react:
         specifier: ^0.6.35
         version: 0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
@@ -2189,9 +2189,6 @@ packages:
     hasBin: true
     peerDependencies:
       typescript: '>=4.0.0'
-
-  '@brillout/vite-plugin-server-entry@0.7.24':
-    resolution: {integrity: sha512-n2kylnpZ8xPUS4OwWes1B5lk6XxeUKYg/ZC2rGMkUT/1WHrRuVKSWzxhOT3+wYWPxofttt65yn/p8wmRLi8N+Q==}
 
   '@brillout/vite-plugin-server-entry@0.7.25':
     resolution: {integrity: sha512-2CpSxcrl4ovYqAGgNWWGOcGr18i0KVgZJGXrLy61jfNGLr0a8oQ2i6cudor/YpjuDFKrX8bZQBya/QPGLp+NpQ==}
@@ -5377,10 +5374,6 @@ packages:
     resolution: {integrity: sha512-VZznLgtwhn+Mact9tfiwx64fA9erHH/MCXEUfB/0bX/6Fz6ny5EGTXYltMocqg4xFAQZtnO3DHWWXi8RiuN7cQ==}
     engines: {node: 18 || 20 || >=22}
 
-  brace-expansion@5.1.0:
-    resolution: {integrity: sha512-aa11Dv491GKnYqxaul3aRJ0szew7yMJMfZPnqD44NjGrZXoj62l41OEDDpdpC4eE2P88vBFfLuSyRhpG91NUvg==}
-    engines: {node: 20 || >=22}
-
   brace-expansion@5.1.6:
     resolution: {integrity: sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw==}
     engines: {node: 20 || >=22}
@@ -7644,8 +7637,8 @@ packages:
     engines: {node: '>=18'}
     deprecated: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
-  telefunc@0.4.1:
-    resolution: {integrity: sha512-LGuN3IsHlE1MScyzoeiQBWAa4e+z3rq7Qz15cqZFg2xphSmVMJ3Nbux53IyQGr9YNY+wNt+NGkI4E9eYgbJ9mw==}
+  telefunc@0.4.2:
+    resolution: {integrity: sha512-cgmPCHYgI0osZokl+aPdhNGH7onoCwcw6LAXKLm1aXiSdvtezhLawkJvrWt/RfEt2ARoDNqEBQZAd4OKt3k4qg==}
     engines: {node: '>=22'}
     peerDependencies:
       '@babel/core': '>=7.0.0'
@@ -8884,11 +8877,6 @@ snapshots:
       fast-glob: 3.3.3
       source-map-support: 0.5.21
       typescript: 7.0.2
-
-  '@brillout/vite-plugin-server-entry@0.7.24':
-    dependencies:
-      '@brillout/import': 0.2.7
-      '@brillout/picocolors': 1.0.31
 
   '@brillout/vite-plugin-server-entry@0.7.25':
     dependencies:
@@ -11635,10 +11623,6 @@ snapshots:
     dependencies:
       balanced-match: 4.0.4
 
-  brace-expansion@5.1.0:
-    dependencies:
-      balanced-match: 4.0.4
-
   brace-expansion@5.1.6:
     dependencies:
       balanced-match: 4.0.4
@@ -13499,7 +13483,7 @@ snapshots:
 
   minimatch@10.2.6:
     dependencies:
-      brace-expansion: 5.1.0
+      brace-expansion: 5.1.6
 
   minimatch@11.0.28:
     dependencies:
@@ -14574,12 +14558,12 @@ snapshots:
       minizlib: 3.1.0
       yallist: 5.0.0
 
-  telefunc@0.4.1(@babel/core@7.29.13)(@babel/parser@7.29.15)(@babel/types@7.29.15)(react-streaming@0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(srvx@1.0.8)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)):
+  telefunc@0.4.2(@babel/core@7.29.13)(@babel/parser@7.29.15)(@babel/types@7.29.15)(react-streaming@0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(srvx@1.0.8)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)):
     dependencies:
-      '@brillout/import': 0.2.6
+      '@brillout/import': 0.2.7
       '@brillout/json-serializer': 0.5.27
       '@brillout/picocolors': 1.0.31
-      '@brillout/vite-plugin-server-entry': 0.7.24
+      '@brillout/vite-plugin-server-entry': 0.7.25
       crossws: 0.4.17(srvx@1.0.8)
       es-module-lexer: 1.7.0
       magic-string: 0.30.21
@@ -14594,12 +14578,12 @@ snapshots:
     transitivePeerDependencies:
       - srvx
 
-  telefunc@0.4.1(@babel/core@7.29.13)(@babel/parser@7.29.15)(@babel/types@7.29.15)(react-streaming@0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(srvx@1.0.8)(vite@8.0.7(@types/node@24.10.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.38.1)(tsx@4.20.6)):
+  telefunc@0.4.2(@babel/core@7.29.13)(@babel/parser@7.29.15)(@babel/types@7.29.15)(react-streaming@0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)(srvx@1.0.8)(vite@8.0.7(@types/node@24.10.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.38.1)(tsx@4.20.6)):
     dependencies:
-      '@brillout/import': 0.2.6
+      '@brillout/import': 0.2.7
       '@brillout/json-serializer': 0.5.27
       '@brillout/picocolors': 1.0.31
-      '@brillout/vite-plugin-server-entry': 0.7.24
+      '@brillout/vite-plugin-server-entry': 0.7.25
       crossws: 0.4.17(srvx@1.0.8)
       es-module-lexer: 1.7.0
       magic-string: 0.30.21
