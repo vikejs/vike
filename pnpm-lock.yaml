@@ -618,7 +618,7 @@ importers:
         specifier: ^3.3.2
         version: 3.3.2
       typescript:
-        specifier: ^6.0.2
+        specifier: ^6.0.3
         version: 6.0.3
       unplugin-vue-markdown:
         specifier: ^0.26.2
@@ -804,7 +804,7 @@ importers:
         specifier: ^3.3.2
         version: 3.3.2
       typescript:
-        specifier: ^6.0.2
+        specifier: ^6.0.3
         version: 6.0.3
       vike:
         specifier: ^0.5.1
@@ -1662,7 +1662,7 @@ importers:
         specifier: ^3.3.2
         version: 3.3.2
       typescript:
-        specifier: ^6.0.2
+        specifier: ^6.0.3
         version: 6.0.3
       unplugin-vue-markdown:
         specifier: ^28.3.1
@@ -1717,7 +1717,7 @@ importers:
         version: 3.5.18(typescript@6.0.3)
     devDependencies:
       typescript:
-        specifier: ^6.0.2
+        specifier: ^6.0.3
         version: 6.0.3
       vue-tsc:
         specifier: ^3.3.11
