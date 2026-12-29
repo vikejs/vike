@@ -1577,8 +1577,8 @@ importers:
         specifier: ^0.6.35
         version: 0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike)
       vike-react-redux:
-        specifier: 0.1.4
-        version: 0.1.4(react-redux@9.2.0(@types/react@19.2.15)(react@19.2.6)(redux@5.0.1))(react@19.2.6)(vike-react@0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike))(vike@packages+vike)
+        specifier: 0.1.5
+        version: 0.1.5(react-redux@9.2.0(@types/react@19.2.15)(react@19.2.6)(redux@5.0.1))(react@19.2.6)(vike-react@0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike))(vike@packages+vike)
       vite:
         specifier: ^7.3.1
         version: 7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)
@@ -7915,8 +7915,8 @@ packages:
   vfile@6.0.3:
     resolution: {integrity: sha512-KzIbH/9tXat2u30jf+smMwFCsno4wHVdNmzFyL+T/L3UGqqk6JKfVqOFOZEpZSHADH1k40ab6NUIXZq422ov3Q==}
 
-  vike-react-redux@0.1.4:
-    resolution: {integrity: sha512-mPVteYrAbiyTDtSMkZeD38EZuid4l8Lr7bxtdrtAxy63uSVqM11Q9bR87tq/MOfVHWmotyDxP/tPKV978y0xYQ==}
+  vike-react-redux@0.1.5:
+    resolution: {integrity: sha512-DbEceJzvG2KTYAsD+iaIUpfzJOTsA2Kum7fhtppGF0FMwR7A2LLf2wDyQE8nndblvUe8LSbcB1igFJ/KkKFVrg==}
     peerDependencies:
       react: '>=18'
       react-redux: '>=9'
@@ -14904,7 +14904,7 @@ snapshots:
       '@types/unist': 3.0.3
       vfile-message: 4.0.3
 
-  vike-react-redux@0.1.4(react-redux@9.2.0(@types/react@19.2.15)(react@19.2.6)(redux@5.0.1))(react@19.2.6)(vike-react@0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike))(vike@packages+vike):
+  vike-react-redux@0.1.5(react-redux@9.2.0(@types/react@19.2.15)(react@19.2.6)(redux@5.0.1))(react@19.2.6)(vike-react@0.6.35(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(vike@packages+vike))(vike@packages+vike):
     dependencies:
       react: 19.2.6
       react-redux: 9.2.0(@types/react@19.2.15)(react@19.2.6)(redux@5.0.1)
