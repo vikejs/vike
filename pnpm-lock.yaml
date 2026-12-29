@@ -672,8 +672,8 @@ importers:
   packages/create-vike-core/boilerplate-react:
     dependencies:
       '@vikejs/hono':
-        specifier: ^0.4.1
-        version: 0.4.1(@hattip/core@0.0.49)(@types/express@5.0.6)(hono@4.13.13)(srvx@1.0.8)(vike@packages+vike)
+        specifier: ^0.4.4
+        version: 0.4.4(hono@4.13.13)(vike@packages+vike)
       '@vitejs/plugin-react':
         specifier: ^4.7.0
         version: 4.7.0(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))
@@ -714,8 +714,8 @@ importers:
         specifier: ^19.2.3
         version: 19.2.3(@types/react@19.2.15)
       '@vikejs/hono':
-        specifier: ^0.4.1
-        version: 0.4.1(@hattip/core@0.0.49)(@types/express@5.0.6)(hono@4.13.13)(srvx@1.0.8)(vike@packages+vike)
+        specifier: ^0.4.4
+        version: 0.4.4(hono@4.13.13)(vike@packages+vike)
       '@vitejs/plugin-react':
         specifier: ^4.7.0
         version: 4.7.0(vite@7.3.1(@types/node@22.19.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))
@@ -747,8 +747,8 @@ importers:
   packages/create-vike-core/boilerplate-vue:
     dependencies:
       '@vikejs/hono':
-        specifier: ^0.4.1
-        version: 0.4.1(@hattip/core@0.0.49)(@types/express@5.0.6)(hono@4.13.13)(srvx@1.0.8)(vike@packages+vike)
+        specifier: ^0.4.4
+        version: 0.4.4(hono@4.13.13)(vike@packages+vike)
       '@vitejs/plugin-vue':
         specifier: ^6.0.1
         version: 6.0.1(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))(vue@3.5.18(typescript@7.0.2))
@@ -783,8 +783,8 @@ importers:
         specifier: ^22.10.2
         version: 22.19.2
       '@vikejs/hono':
-        specifier: ^0.4.1
-        version: 0.4.1(@hattip/core@0.0.49)(@types/express@5.0.6)(hono@4.13.13)(srvx@1.0.8)(vike@packages+vike)
+        specifier: ^0.4.4
+        version: 0.4.4(hono@4.13.13)(vike@packages+vike)
       '@vitejs/plugin-vue':
         specifier: ^6.0.1
         version: 6.0.1(vite@7.3.1(@types/node@22.19.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))(vue@3.5.18(typescript@6.0.3))
@@ -1739,8 +1739,8 @@ importers:
         specifier: ^19.2.3
         version: 19.2.3(@types/react@19.2.15)
       '@vikejs/hono':
-        specifier: ^0.4.1
-        version: 0.4.1(@hattip/core@0.0.49)(@types/express@5.0.6)(hono@4.13.13)(srvx@0.12.8)(vike@packages+vike)
+        specifier: ^0.4.4
+        version: 0.4.4(@hattip/core@0.0.49)(@types/express@5.0.6)(hono@4.13.13)(srvx@0.12.8)(vike@packages+vike)
       '@vitejs/plugin-react-swc':
         specifier: ^3.11.0
         version: 3.11.0(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))
@@ -4894,12 +4894,6 @@ packages:
     resolution: {integrity: sha512-kstmsf3GJtmgFHzzFR3wZasFPHRlKKn3krB6+vkV1uC/Mh9cQIiJgkufm+1Y7PNyGqN1uP8YHzv3TcEpEHWxMg==}
     engines: {node: '>=22'}
 
-  '@universal-middleware/hono@0.6.0':
-    resolution: {integrity: sha512-ZFcpELQdOeRXRWh/3pjBqZ3pHmFwS2c5xeCfX/bd8A2J0YLsuqtNkIey8xwAkliwbGGIkgcGzCRueOtMT4YIuQ==}
-    engines: {node: '>=22'}
-    peerDependencies:
-      hono: ^4
-
   '@universal-middleware/hono@0.6.3':
     resolution: {integrity: sha512-wWy4mvLzMdNX2KwWktFOftzR+QeM+KTOvIe9gEE7vnFV0I+Q71/bchj/2K/Ep6l6TLIblRpM6PmkkiCbSI3U8A==}
     engines: {node: '>=22'}
@@ -4965,11 +4959,11 @@ packages:
       express: '>=4.0.0'
       vike: '>=0.4.268'
 
-  '@vikejs/hono@0.4.1':
-    resolution: {integrity: sha512-ggWMEj6+OPivPveC6A1wkpT210VWP5W+paEBv1JXYGQPZoY/027vLWIT0IyXWhDzz8mKBl76xL/LTqcgkoXAsA==}
+  '@vikejs/hono@0.4.4':
+    resolution: {integrity: sha512-Q7TKG8BGqlVv/vzYsIbRvfHPRyO+QPyeSqSq3dYxnsuP3DzahkDiUUVnb/fRCW6l/GP2GYMz1GHZIbEJTcifdA==}
     peerDependencies:
-      hono: ^4.13.13
-      vike: ^0.4.268
+      hono: '>=4.13.13'
+      vike: '>=0.4.268'
 
   '@vikejs/license-components@0.0.23':
     resolution: {integrity: sha512-8y5iX2NKEMcujbsAJUrzbvyZ799PzTI2GzJAPUZFzxzDjzNwEzvPezA6tTkOt3D+PF+/H/+Ua0CyhaaFfV79EA==}
@@ -10836,6 +10830,13 @@ snapshots:
       hono: 4.13.13
       srvx: 1.0.8
 
+  '@universal-middleware/core@0.7.3(hono@4.13.13)':
+    dependencies:
+      regexparam: 3.0.0
+      tough-cookie: 6.1.1
+    optionalDependencies:
+      hono: 4.13.13
+
   '@universal-middleware/express@0.5.3(@hattip/core@0.0.49)(@types/express@5.0.6)(hono@4.13.13)(srvx@0.12.8)':
     dependencies:
       '@universal-middleware/core': 0.6.2(@hattip/core@0.0.49)(@types/express@5.0.6)(hono@4.13.13)(srvx@0.12.8)
@@ -10881,23 +10882,9 @@ snapshots:
       - hono
       - srvx
 
-  '@universal-middleware/hono@0.6.0(@hattip/core@0.0.49)(@types/express@5.0.6)(hono@4.13.13)(srvx@0.12.8)':
+  '@universal-middleware/hono@0.6.3(@hattip/core@0.0.49)(@types/express@5.0.6)(hono@4.13.13)(srvx@0.12.8)':
     dependencies:
       '@universal-middleware/core': 0.7.3(@hattip/core@0.0.49)(@types/express@5.0.6)(hono@4.13.13)(srvx@0.12.8)
-      hono: 4.13.13
-    transitivePeerDependencies:
-      - '@cloudflare/workers-types'
-      - '@hattip/core'
-      - '@types/express'
-      - '@webroute/route'
-      - elysia
-      - fastify
-      - h3
-      - srvx
-
-  '@universal-middleware/hono@0.6.0(@hattip/core@0.0.49)(@types/express@5.0.6)(hono@4.13.13)(srvx@1.0.8)':
-    dependencies:
-      '@universal-middleware/core': 0.7.3(@hattip/core@0.0.49)(@types/express@5.0.6)(hono@4.13.13)(srvx@1.0.8)
       hono: 4.13.13
     transitivePeerDependencies:
       - '@cloudflare/workers-types'
@@ -10912,6 +10899,20 @@ snapshots:
   '@universal-middleware/hono@0.6.3(@hattip/core@0.0.49)(@types/express@5.0.6)(hono@4.13.13)(srvx@1.0.8)':
     dependencies:
       '@universal-middleware/core': 0.7.3(@hattip/core@0.0.49)(@types/express@5.0.6)(hono@4.13.13)(srvx@1.0.8)
+      hono: 4.13.13
+    transitivePeerDependencies:
+      - '@cloudflare/workers-types'
+      - '@hattip/core'
+      - '@types/express'
+      - '@webroute/route'
+      - elysia
+      - fastify
+      - h3
+      - srvx
+
+  '@universal-middleware/hono@0.6.3(hono@4.13.13)':
+    dependencies:
+      '@universal-middleware/core': 0.7.3(hono@4.13.13)
       hono: 4.13.13
     transitivePeerDependencies:
       - '@cloudflare/workers-types'
@@ -11030,9 +11031,9 @@ snapshots:
       - hono
       - srvx
 
-  '@vikejs/hono@0.4.1(@hattip/core@0.0.49)(@types/express@5.0.6)(hono@4.13.13)(srvx@0.12.8)(vike@packages+vike)':
+  '@vikejs/hono@0.4.4(@hattip/core@0.0.49)(@types/express@5.0.6)(hono@4.13.13)(srvx@0.12.8)(vike@packages+vike)':
     dependencies:
-      '@universal-middleware/hono': 0.6.0(@hattip/core@0.0.49)(@types/express@5.0.6)(hono@4.13.13)(srvx@0.12.8)
+      '@universal-middleware/hono': 0.6.3(@hattip/core@0.0.49)(@types/express@5.0.6)(hono@4.13.13)(srvx@0.12.8)
       hono: 4.13.13
       vike: link:packages/vike
     transitivePeerDependencies:
@@ -11045,9 +11046,9 @@ snapshots:
       - h3
       - srvx
 
-  '@vikejs/hono@0.4.1(@hattip/core@0.0.49)(@types/express@5.0.6)(hono@4.13.13)(srvx@1.0.8)(vike@packages+vike)':
+  '@vikejs/hono@0.4.4(hono@4.13.13)(vike@packages+vike)':
     dependencies:
-      '@universal-middleware/hono': 0.6.0(@hattip/core@0.0.49)(@types/express@5.0.6)(hono@4.13.13)(srvx@1.0.8)
+      '@universal-middleware/hono': 0.6.3(hono@4.13.13)
       hono: 4.13.13
       vike: link:packages/vike
     transitivePeerDependencies:
