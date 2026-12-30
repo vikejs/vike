@@ -13,7 +13,7 @@
     "vike-solid": "^0.8.9"
   },
   "devDependencies": {
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite": "^7.0.6",
     "vite-plugin-solid": "^2.11.10"
   },

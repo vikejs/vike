@@ -284,7 +284,7 @@
     "@types/source-map-support": "^0.5.10",
     "react-streaming": "^0.4.29",
     "rimraf": "^6.1.6",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite": "^7.2.6"
   },
   "scripts": {
