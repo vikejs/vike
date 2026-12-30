@@ -1671,8 +1671,8 @@ importers:
         specifier: 0.5.1
         version: link:../../packages/vike
       vike-vue:
-        specifier: ^0.9.17
-        version: 0.9.17(@emnapi/core@1.10.0)(@emnapi/runtime@1.11.3)(vike@packages+vike)(vue@3.5.18(typescript@6.0.3))
+        specifier: ^0.9.18
+        version: 0.9.18(@emnapi/core@1.10.0)(@emnapi/runtime@1.11.3)(vike@packages+vike)(vue@3.5.18(typescript@6.0.3))
       vite:
         specifier: ^7.3.1
         version: 7.3.1(@types/node@22.19.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)
@@ -1704,11 +1704,11 @@ importers:
         specifier: 0.5.1
         version: link:../../packages/vike
       vike-vue:
-        specifier: ^0.9.17
-        version: 0.9.17(@emnapi/core@1.10.0)(@emnapi/runtime@1.11.3)(vike@packages+vike)(vue@3.5.18(typescript@6.0.3))
+        specifier: ^0.9.18
+        version: 0.9.18(@emnapi/core@1.10.0)(@emnapi/runtime@1.11.3)(vike@packages+vike)(vue@3.5.18(typescript@6.0.3))
       vike-vue-pinia:
         specifier: ^0.2.6
-        version: 0.2.6(pinia@3.0.3(typescript@6.0.3)(vue@3.5.18(typescript@6.0.3)))(vike-vue@0.9.17(@emnapi/core@1.10.0)(@emnapi/runtime@1.11.3)(vike@packages+vike)(vue@3.5.18(typescript@6.0.3)))(vike@packages+vike)(vue@3.5.18(typescript@6.0.3))
+        version: 0.2.6(pinia@3.0.3(typescript@6.0.3)(vue@3.5.18(typescript@6.0.3)))(vike-vue@0.9.18(@emnapi/core@1.10.0)(@emnapi/runtime@1.11.3)(vike@packages+vike)(vue@3.5.18(typescript@6.0.3)))(vike@packages+vike)(vue@3.5.18(typescript@6.0.3))
       vite:
         specifier: ^7.3.1
         version: 7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)
@@ -7948,10 +7948,10 @@ packages:
       vike-vue: '>=0.7.0'
       vue: '>=3.0.0'
 
-  vike-vue@0.9.17:
-    resolution: {integrity: sha512-A6eQaz4zxPSm9qIvnNTPExWGxpP2GxcV+f0Rtgr1sgY97o7dm07rM9gu7DhpHynzYuO7TaP/XBh5/MBU7eWHxg==}
+  vike-vue@0.9.18:
+    resolution: {integrity: sha512-pHhvIww2NziK8n9gooOVAw7tNTsaY0DyhQ2NoXi6WBHKr9C3gYdWB17pskMdhRiVki6XBox6tiEKy6OUcLYcow==}
     peerDependencies:
-      vike: '>=0.4.271'
+      vike: '>=0.5.0'
       vue: '>=3.0.0'
 
   vite-plugin-cjs-interop@2.3.0:
@@ -14923,14 +14923,14 @@ snapshots:
       vike: link:packages/vike
       vite-plugin-solid: 2.11.10(solid-js@1.9.10)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))
 
-  vike-vue-pinia@0.2.6(pinia@3.0.3(typescript@6.0.3)(vue@3.5.18(typescript@6.0.3)))(vike-vue@0.9.17(@emnapi/core@1.10.0)(@emnapi/runtime@1.11.3)(vike@packages+vike)(vue@3.5.18(typescript@6.0.3)))(vike@packages+vike)(vue@3.5.18(typescript@6.0.3)):
+  vike-vue-pinia@0.2.6(pinia@3.0.3(typescript@6.0.3)(vue@3.5.18(typescript@6.0.3)))(vike-vue@0.9.18(@emnapi/core@1.10.0)(@emnapi/runtime@1.11.3)(vike@packages+vike)(vue@3.5.18(typescript@6.0.3)))(vike@packages+vike)(vue@3.5.18(typescript@6.0.3)):
     dependencies:
       pinia: 3.0.3(typescript@6.0.3)(vue@3.5.18(typescript@6.0.3))
       vike: link:packages/vike
-      vike-vue: 0.9.17(@emnapi/core@1.10.0)(@emnapi/runtime@1.11.3)(vike@packages+vike)(vue@3.5.18(typescript@6.0.3))
+      vike-vue: 0.9.18(@emnapi/core@1.10.0)(@emnapi/runtime@1.11.3)(vike@packages+vike)(vue@3.5.18(typescript@6.0.3))
       vue: 3.5.18(typescript@6.0.3)
 
-  vike-vue@0.9.17(@emnapi/core@1.10.0)(@emnapi/runtime@1.11.3)(vike@packages+vike)(vue@3.5.18(typescript@6.0.3)):
+  vike-vue@0.9.18(@emnapi/core@1.10.0)(@emnapi/runtime@1.11.3)(vike@packages+vike)(vue@3.5.18(typescript@6.0.3)):
     dependencies:
       magic-string: 0.30.21
       oxc-parser: 0.104.0(@emnapi/core@1.10.0)(@emnapi/runtime@1.11.3)
