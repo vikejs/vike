@@ -837,8 +837,8 @@ importers:
         specifier: ^1.0.31
         version: 1.0.31
       '@brillout/vite-plugin-server-entry':
-        specifier: ^0.7.25
-        version: 0.7.25
+        specifier: ^0.7.26
+        version: 0.7.26
       '@universal-deploy/store':
         specifier: ^0.3.0
         version: 0.3.0(srvx@1.0.8)
@@ -2192,6 +2192,9 @@ packages:
 
   '@brillout/vite-plugin-server-entry@0.7.25':
     resolution: {integrity: sha512-2CpSxcrl4ovYqAGgNWWGOcGr18i0KVgZJGXrLy61jfNGLr0a8oQ2i6cudor/YpjuDFKrX8bZQBya/QPGLp+NpQ==}
+
+  '@brillout/vite-plugin-server-entry@0.7.26':
+    resolution: {integrity: sha512-2vKFi9AjfsX2S4pOZbpidDBrOTV4Ui9j5i4dgivytDuFrHwotGhJtd1rY9KjbhTI08dwfKjCd5Db7bgcL+6Lhw==}
 
   '@classmatejs/react@0.2.1':
     resolution: {integrity: sha512-B3KSRMulzDGxZY8IDZ2zuGvdJvThb9cf8sISX8WiII5KNiZOcrT0StGbaKitBV1NHJsyWI9+83eEkz0suOY4dg==}
@@ -8882,6 +8885,11 @@ snapshots:
       typescript: 7.0.2
 
   '@brillout/vite-plugin-server-entry@0.7.25':
+    dependencies:
+      '@brillout/import': 0.2.7
+      '@brillout/picocolors': 1.0.31
+
+  '@brillout/vite-plugin-server-entry@0.7.26':
     dependencies:
       '@brillout/import': 0.2.7
       '@brillout/picocolors': 1.0.31
