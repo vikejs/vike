@@ -2,9 +2,8 @@
 {
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
   enabledManagers: ['npm'],
-  // Once a day, at night
-  timezone: 'Europe/Berlin',
-  schedule: ['* 0-5 * * *'],
+  // Don't set `schedule`: Mend may run Renovate only once a day, at a time we don't control => if that's outside of the schedule then Renovate never creates any PR
+  // - https://docs.renovatebot.com/mend-hosted/job-scheduling/
   // Create all PRs at once (Renovate's default is 2 per hour), up to 5 open PRs (Dependabot's default)
   prHourlyLimit: 0,
   prConcurrentLimit: 5,
@@ -65,6 +64,12 @@
       // - Because vike-react depends on react-streaming: bumping them in separate PRs leads to the warning that two different react-streaming versions are loaded
       matchPackageNames: ['react-streaming', 'vike-react'],
       groupName: 'react-streaming',
+    },
+    {
+      // Same for @universal-middleware/*
+      // - Because @universal-middleware/hono depends on @universal-middleware/core: bumping them in separate PRs leads to TypeScript errors, as their types are incompatible across versions
+      matchPackageNames: ['@universal-middleware/*'],
+      groupName: 'universal-middleware',
     },
     {
       // Leave wide peer ranges such as `>=0.3.42` as they are

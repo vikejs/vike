@@ -38,6 +38,12 @@ describe('modifyUrl', () => {
     )
     expect(modifyUrl('/products?tag=a&tag=b', { search: { tag: 'c' } })).toMatchInlineSnapshot(`"/products?tag=c"`)
   })
+  it('encoded pathname', () => {
+    expect(modifyUrl('/tag/c%23', { search: { sort: 'asc' } })).toMatchInlineSnapshot(`"/tag/c%23?sort=asc"`)
+    expect(modifyUrl('https://example.org/en/a%3Fb', { pathname: '/a%3Fb' })).toMatchInlineSnapshot(
+      `"https://example.org/a%3Fb"`,
+    )
+  })
   it('error handling', () => {
     expect(() => modifyUrl('/products', { pathname: 'cars' })).toThrowError("it should start with '/'")
   })

@@ -17,6 +17,7 @@ export { isBaseServer }
 export { assertUrlComponents }
 export { createUrlFromComponents }
 export { decodeSafe }
+export { encodeReservedCharacters }
 export type { UrlPublic }
 
 import { slice } from './slice.js'
@@ -153,6 +154,11 @@ function decodePathname(urlPathname: string) {
     .map((dir) => decodeSafe(dir).split('/').join('%2F'))
     .join('/')
   return urlPathname
+}
+/** Makes a decoded pathname (or URL parameter) safe to be parsed again: otherwise `?` and `#` are parsed as the start of the search or hash. */
+function encodeReservedCharacters(pathnameDecoded: string): string {
+  // `%2F` is the only sequence that is left encoded by decodePathname()
+  return pathnameDecoded.replace(/%(?!2F)|[?#]/g, encodeURIComponent)
 }
 
 function getPathnameAbsoluteWithBase(

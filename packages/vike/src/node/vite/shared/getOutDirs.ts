@@ -1,9 +1,9 @@
 export { getOutDirs }
 export { resolveOutDir }
-export { getOutDirsAllFromRootNormalized }
 export type { OutDirs }
 
 import type { UserConfig, ResolvedConfig } from 'vite'
+import path from 'node:path'
 import pc from '@brillout/picocolors'
 import { createDebug } from '../../../utils/debug.js'
 import { pathJoin, toPosixPath } from '../../../utils/path.js'
@@ -25,6 +25,9 @@ type OutDirs = {
 function getOutDirs(configGlobal: ResolvedConfig, viteEnv: ViteEnv | undefined): OutDirs {
   debug('getOutDirs()', new Error().stack)
 
+  const outDirsOverridden = getOutDirsOverridden(configGlobal)
+  if (outDirsOverridden) return outDirsOverridden
+
   const outDir = getOutDirFromResolvedConfig(configGlobal, viteEnv)
   assertOutDirResolved(outDir, configGlobal, viteEnv)
 
@@ -34,6 +37,15 @@ function getOutDirs(configGlobal: ResolvedConfig, viteEnv: ViteEnv | undefined):
   assertNormalization(outDirs.outDirServer)
 
   return outDirs
+}
+
+/** `@cloudflare/vite-plugin` 2.x overrides our `dist/{client,server}/` with `.cloudflare/output/v1/workers/<name>/{assets,bundle}/` */
+function getOutDirsOverridden({ command, environments }: ResolvedConfig): OutDirs | undefined {
+  if (command !== 'build') return
+  const outDirClient = normalizeOutDir(environments.client!.build.outDir)
+  const outDirServer = normalizeOutDir(environments.ssr!.build.outDir)
+  if (outDirClient.endsWith('/client')) return
+  return addTrailingSlashes({ outDirRoot: path.posix.dirname(outDirClient), outDirClient, outDirServer })
 }
 
 /** Appends `client/` or `server/` to `config.build.outDir` */
@@ -94,8 +106,9 @@ function getOutDirsAllFromRootNormalized(outDirRoot: string, root: string): OutD
     assertPosixPath(root)
     outDirRoot = pathJoin(root, outDirRoot)
   }
-
-  let { outDirClient, outDirServer } = determineOutDirs(outDirRoot)
+  return addTrailingSlashes({ outDirRoot, ...determineOutDirs(outDirRoot) })
+}
+function addTrailingSlashes({ outDirRoot, outDirClient, outDirServer }: OutDirs): OutDirs {
   if (!outDirRoot.endsWith('/')) outDirRoot = outDirRoot + '/'
   if (!outDirClient.endsWith('/')) outDirClient = outDirClient + '/'
   if (!outDirServer.endsWith('/')) outDirServer = outDirServer + '/'

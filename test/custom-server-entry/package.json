@@ -5,8 +5,8 @@
     "preview": "vike build && vike preview"
   },
   "dependencies": {
-    "@universal-middleware/core": "^0.7.2",
-    "@universal-middleware/hono": "^0.6.2",
+    "@universal-middleware/core": "^0.7.3",
+    "@universal-middleware/hono": "^0.6.3",
     "hono": "^4.13.13",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
@@ -18,7 +18,7 @@
     "@types/react": "^19.2.15",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.2",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite": "^7.2.7"
   },
   "type": "module"

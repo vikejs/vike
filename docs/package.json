@@ -7,7 +7,7 @@
     "typecheck": "tsc --noEmit --watch"
   },
   "dependencies": {
-    "@batijs/elements": "^0.0.108",
+    "@batijs/elements": "^0.0.110",
     "@brillout/docpress": "0.17.9-commit-16e56f3",
     "@classmatejs/react": "^0.2.1",
     "@gsap/react": "^2.1.2",
@@ -23,7 +23,7 @@
     "react-dom": "^19.2.6",
     "react-tabs": "^6.1.0",
     "tailwindcss": "^4.3.1",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vike": "0.5.1",
     "vite": "^7.3.1",
     "vite-plugin-svgr": "^4.3.0"

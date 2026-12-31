@@ -60,7 +60,6 @@ import {
   resolvePrerenderConfigLocal,
   isDistServerRemoved,
 } from './resolvePrerenderConfig.js'
-import { getOutDirsAllFromRootNormalized } from '../vite/shared/getOutDirs.js'
 import fs from 'node:fs'
 import { getPublicProxy } from '../../shared-server-client/getPublicProxy.js'
 import { getPageContextPublicServer } from '../../server/runtime/renderPageServer/getPageContextPublicServer.js'
@@ -217,9 +216,8 @@ async function runPrerender_(options: PrerenderOptions, trigger: PrerenderTrigge
 
   const {
     root,
-    build: { outDir: outDirRoot },
+    build: { outDirClient, outDirServer },
   } = globalContext.viteConfigRuntime
-  const { outDirServer, outDirClient } = getOutDirsAllFromRootNormalized(outDirRoot, root)
   const prerenderContext: PrerenderContext = {
     pageContexts: [],
     output: [],
@@ -296,7 +294,8 @@ async function runPrerender_(options: PrerenderOptions, trigger: PrerenderTrigge
   objectAssign(vikeConfig.prerenderContext, prerenderContextPublic, true)
   setGlobalContext_prerenderContext(prerenderContextPublic)
 
-  if (isDistServerRemoved(prerenderConfigGlobal, vikeConfig)) {
+  assert(globalContext.viteConfig)
+  if (isDistServerRemoved(prerenderConfigGlobal, vikeConfig, globalContext.viteConfig)) {
     fs.rmSync(outDirServer, { recursive: true })
   }
 }

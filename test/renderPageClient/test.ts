@@ -1,6 +1,6 @@
 export { testRun as test }
 
-import { run, page, test, expect, getServerUrl, expectLog } from '@brillout/test-e2e'
+import { autoRetry, run, page, test, expect, getServerUrl, expectLog } from '@brillout/test-e2e'
 
 // Stress tests renderPageClient(): renders that supersede each other while they are routing, loading, or rendering.
 // - Each hook of the app calls window.testHook(), see /renderer/testHook.ts
@@ -152,6 +152,29 @@ function testRun(cmd: 'pnpm run dev' | 'pnpm run preview') {
     await page.evaluate(() => window.history.back())
     await rendered('/')
     await expectEvent('data /page/2 aborted')
+  })
+
+  test('URL with an encoded #', async () => {
+    // Otherwise the page of /server/c is shown
+    const expectPage = async () => {
+      await autoRetry(async () => {
+        expect(await page.evaluate(() => (window as any)._vike?.fullyRenderedUrl)).toBe('/server/c%23')
+      })
+      expect(await page.textContent('h1')).toBe('/server/c#')
+      expect(await page.textContent('#data')).toBe('{"server":"c#"}')
+    }
+    // Hydration
+    await page.goto(getServerUrl() + '/server/c%23')
+    await expectPage()
+    // Link click
+    await load('/')
+    await click('/server/c%23')
+    await expectPage()
+    // Back navigation
+    await click('/')
+    await rendered('/')
+    await page.evaluate(() => window.history.back())
+    await expectPage()
   })
 
   test('back from a history.pushState() entry of the shown page while a navigation is pending', async () => {

@@ -34,7 +34,7 @@ function modifyUrl(
 
   const urlModified = createUrlFromComponents(
     origin,
-    urlParsed.pathname,
+    urlParsed.pathnameOriginal,
     urlParsed.searchOriginal,
     urlParsed.hashOriginal,
   )

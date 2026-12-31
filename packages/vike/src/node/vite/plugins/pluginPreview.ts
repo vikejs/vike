@@ -10,6 +10,7 @@ import { addSsrMiddleware } from '../shared/addSsrMiddleware.js'
 import pc from '@brillout/picocolors'
 import { logDockerHint } from './pluginDev.js'
 import { getOutDirs } from '../shared/getOutDirs.js'
+import { hasCloudflarePlugin } from '../shared/hasCloudflarePlugin.js'
 import sirv from 'sirv'
 import { getVikeConfigInternal, type VikeConfigInternal } from '../shared/resolveVikeConfigInternal.js'
 import '../assertEnvVite.js'
@@ -39,10 +40,13 @@ function pluginPreview(): Plugin[] {
       },
       configurePreviewServer: {
         handler(server) {
+          // `@cloudflare/vite-plugin` serves the build itself
+          if (hasCloudflarePlugin(config)) return
+
           /* - Couldn't make `appType: 'mpa'` work as of npm:@brillout/vite@5.0.0-beta.14.0426910c
-         - This ugly hack to set appType for preview won't be need once https://github.com/vitejs/vite/pull/14855 is merged.
-      config.appType = 'mpa'
-      */
+             - This ugly hack to set appType for preview won't be need once https://github.com/vitejs/vite/pull/14855 is merged.
+          config.appType = 'mpa'
+          */
           return () => {
             const { isPrerenderingEnabledForAllPages, isPrerenderingEnabled } = vikeConfig.prerenderContext
             assertDist(isPrerenderingEnabledForAllPages)
