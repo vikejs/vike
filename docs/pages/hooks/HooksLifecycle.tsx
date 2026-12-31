@@ -1,7 +1,7 @@
 export { HooksLifecycle }
 
 import React, { useState, useEffect } from 'react'
-import { Link } from '@brillout/docpress'
+import { Link } from '@gemstack/docpress'
 import { TextEnv } from './TextEnv'
 import { Box } from '../../components'
 

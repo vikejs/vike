@@ -1,6 +1,6 @@
 export { config as default }
 
-import type { Config } from '@brillout/docpress'
+import type { Config } from '@gemstack/docpress'
 import { headings, headingsDetached, categories } from './headings'
 import logoWithShadow from './assets/logo/vike-shadow.svg'
 import { PROJECT_VERSION } from './utils/PROJECT_VERSION'

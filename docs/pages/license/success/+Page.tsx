@@ -1,6 +1,6 @@
 export { Page }
 
-import { Link } from '@brillout/docpress'
+import { Link } from '@gemstack/docpress'
 import React from 'react'
 
 const colorBorder = 'var(--dp-color-border)'

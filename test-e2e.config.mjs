@@ -235,7 +235,7 @@ but you've requested "2025-07-18". Falling back to "2025-07-12"...
     return (
       logSource === 'stderr' &&
       logText.includes("didn't resolve at build time, it will remain unchanged to be resolved at runtime") &&
-      logText.includes('node_modules/@brillout/docpress')
+      logText.includes('node_modules/@gemstack/docpress')
     )
   }
 

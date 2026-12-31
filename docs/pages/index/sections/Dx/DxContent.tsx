@@ -1,6 +1,6 @@
 import React from 'react'
 import type { ReactNode } from 'react'
-import { Link } from '@brillout/docpress'
+import { Link } from '@gemstack/docpress'
 import SsrSpaSsgConfigs from './snippets/SsrSpaSsgConfigs.mdx'
 import ApolloExample from './snippets/ApolloExample.mdx'
 import DataClientExample from './snippets/DataClientExample.mdx'

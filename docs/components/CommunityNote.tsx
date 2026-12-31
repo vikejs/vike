@@ -1,7 +1,7 @@
 export { CommunityNote }
 
 import React from 'react'
-import { Contribution, Link, assert, parseMarkdownMini, usePageContext } from '@brillout/docpress'
+import { Contribution, Link, assert, parseMarkdownMini, usePageContext } from '@gemstack/docpress'
 
 const uiFrameworks = ['react', 'solid', 'vue'] as const
 type UiFramework = (typeof uiFrameworks)[number]

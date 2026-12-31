@@ -3,7 +3,7 @@ export { ExampleTimestamp }
 export { GithubLink }
 
 import React from 'react'
-import { assert } from '@brillout/docpress'
+import { assert } from '@gemstack/docpress'
 
 type Repo = `${string}/${string}`
 type TimestampType = `${number}.${number}`

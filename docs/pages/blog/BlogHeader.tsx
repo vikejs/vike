@@ -2,7 +2,7 @@ export { BlogHeader }
 
 import { getMaintainer, getMaintainerAvatar, type Maintainer, type MaintainerUsername } from '../team/maintainersList'
 import React from 'react'
-import { iconBluesky, iconTwitter, iconLinkedin } from '@brillout/docpress'
+import { iconBluesky, iconTwitter, iconLinkedin } from '@gemstack/docpress'
 
 type Social = {
   bluesky?: string

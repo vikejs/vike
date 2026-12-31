@@ -5,7 +5,7 @@ export { IconGlobal }
 export { IconPerPage }
 
 import React from 'react'
-import { Link } from '@brillout/docpress'
+import { Link } from '@gemstack/docpress'
 import iconGlobal from '../assets/icons/global.svg'
 import iconPage from '../assets/icons/page.svg'
 import iconSparkles from '../assets/icons/sparkles.svg'

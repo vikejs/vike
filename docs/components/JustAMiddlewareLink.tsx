@@ -1,7 +1,7 @@
 export { JustAMiddlewareLink }
 
 import React from 'react'
-import { Link } from '@brillout/docpress'
+import { Link } from '@gemstack/docpress'
 
 function JustAMiddlewareLink() {
   return (

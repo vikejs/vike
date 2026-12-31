@@ -1,7 +1,7 @@
 export { RecommendationRouterLibraries }
 
 import React from 'react'
-import { Contribution, Link, Warning } from '@brillout/docpress'
+import { Contribution, Link, Warning } from '@gemstack/docpress'
 
 function RecommendationRouterLibraries({
   libraryName,

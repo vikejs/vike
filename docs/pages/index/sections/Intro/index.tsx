@@ -4,7 +4,7 @@ import UspHero from './UspHero'
 import Blockquote from '../../components/Quote'
 import UspHeroMobile from './UspHero/UspHeroMobile'
 import GlassContainer from '../../components/GlassContainer'
-import { Link } from '@brillout/docpress'
+import { Link } from '@gemstack/docpress'
 import { brands } from '../../../../components'
 import { Hero } from './Hero'
 

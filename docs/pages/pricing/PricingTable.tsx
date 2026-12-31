@@ -2,7 +2,7 @@ export { PricingTable }
 
 import React from 'react'
 import './PricingTable.css'
-import { Link } from '@brillout/docpress'
+import { Link } from '@gemstack/docpress'
 import { ExtraWidth } from '../../components/ExtraWidth'
 
 const colorNote = 'var(--dp-color-muted)'

@@ -1,6 +1,6 @@
 export { CustomIntegrationWarning }
 
-import { Link, Advanced } from '@brillout/docpress'
+import { Link, Advanced } from '@gemstack/docpress'
 import React from 'react'
 import { UiFrameworkExtension, type UiFrameworkExtensionList } from '../components'
 

@@ -1,6 +1,6 @@
 export { ViteLazyTranspilingContradiction }
 
-import { Link } from '@brillout/docpress'
+import { Link } from '@gemstack/docpress'
 
 import React from 'react'
 
