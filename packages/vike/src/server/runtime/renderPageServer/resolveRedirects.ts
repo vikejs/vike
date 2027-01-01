@@ -5,7 +5,12 @@ export { getStaticRedirectsForPrerender }
 export { resolveRouteStringRedirect }
 
 import { assert, assertUsage, assertWarning } from '../../../utils/assert.js'
-import { isUrlRedirectTarget, assertUsageUrlRedirectTarget, encodeReservedCharacters } from '../../../utils/parseUrl.js'
+import {
+  isUrlExternal,
+  isUrlRedirectTarget,
+  assertUsageUrlRedirectTarget,
+  encodeReservedCharacters,
+} from '../../../utils/parseUrl.js'
 import { resolveUrlPathname } from '../../../shared-server-client/route/resolveUrlPathname.js'
 import {
   assertRouteString,
@@ -73,7 +78,9 @@ function assertRedirect(urlSource: string, urlTarget: string) {
 function assertParams(urlSource: string, urlTarget: string) {
   const routeSegments = urlTarget.split('/')
   routeSegments.forEach((routeSegment) => {
-    if (routeSegment.startsWith('@') || routeSegment.startsWith('*')) {
+    // An external URL can have a segment that starts with `@` but isn't a parameter, e.g. https://www.youtube.com/@vike
+    const isParam = routeSegment.startsWith('@') && !isUrlExternal(urlTarget)
+    if (isParam || routeSegment.startsWith('*')) {
       const segments = urlSource.split('/')
       assertUsage(
         segments.includes(routeSegment),
