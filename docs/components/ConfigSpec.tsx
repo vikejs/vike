@@ -5,7 +5,7 @@ export { IconGlobal }
 export { IconPerPage }
 
 import React from 'react'
-import { Link } from '@brillout/docpress'
+import { Link } from '@gemstack/docpress'
 import iconGlobal from '../assets/icons/global.svg'
 import iconPage from '../assets/icons/page.svg'
 import iconSparkles from '../assets/icons/sparkles.svg'
@@ -260,9 +260,10 @@ function Box({
   return (
     <div
       style={{
-        backgroundColor: '#efefef',
-        border: '1px solid #dee2e6',
-        borderRadius: 8,
+        // Recessed, like DocPress's code blocks
+        backgroundColor: 'var(--dp-color-surface)',
+        border: '1px solid var(--dp-color-code-ring)',
+        borderRadius: 'var(--dp-radius-lg)',
         ...style,
       }}
     >

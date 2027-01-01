@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "@batijs/elements": "^0.0.110",
-    "@brillout/docpress": "^0.17.9",
+    "@gemstack/docpress": "0.17.9-commit-644d24e",
     "@classmatejs/react": "^0.2.1",
     "@gsap/react": "^2.1.2",
     "@tailwindcss/vite": "^4.3.1",

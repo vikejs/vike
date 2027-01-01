@@ -1,5 +1,5 @@
 import React from 'react'
-import { Link } from '@brillout/docpress'
+import { Link } from '@gemstack/docpress'
 
 import { flexGraphicHookRoutes, FlexGraphicHook } from '../../../util/constants'
 import { StyledLegendItem } from './styled'

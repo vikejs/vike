@@ -3,7 +3,7 @@ export { TableRef }
 export { ValueTable }
 
 import React, { ReactNode } from 'react'
-import { assert } from '@brillout/docpress'
+import { assert } from '@gemstack/docpress'
 
 const COLOR_RED = '#a00'
 const COLOR_GREEN = '#0a0'

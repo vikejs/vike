@@ -2,7 +2,7 @@ export { UiFrameworkExtension }
 export type { UiFrameworkExtensionList }
 
 import React from 'react'
-import { assert, Link } from '@brillout/docpress'
+import { assert, Link } from '@gemstack/docpress'
 
 type UiFrameworkExtensionList = `vike-${'react' | 'vue' | 'solid'}`[]
 const extensionList: UiFrameworkExtensionList = ['vike-react', 'vike-vue', 'vike-solid']

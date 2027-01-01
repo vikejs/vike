@@ -47,12 +47,12 @@ importers:
       '@batijs/elements':
         specifier: ^0.0.110
         version: 0.0.110
-      '@brillout/docpress':
-        specifier: ^0.17.9
-        version: 0.17.9(@algolia/client-search@5.65.0)(@types/react@19.2.15)(@vitejs/plugin-react@5.1.3(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)))(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(rollup@4.43.0)(search-insights@2.17.3)(typescript@7.1.2)(vike@packages+vike)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))
       '@classmatejs/react':
         specifier: ^0.2.1
         version: 0.2.1(react@19.2.6)
+      '@gemstack/docpress':
+        specifier: 0.17.9-commit-644d24e
+        version: 0.17.9-commit-644d24e(@algolia/client-search@5.65.0)(@types/react@19.2.15)(@vitejs/plugin-react@5.1.3(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)))(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(rollup@4.43.0)(search-insights@2.17.3)(typescript@7.1.2)(vike@packages+vike)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))
       '@gsap/react':
         specifier: ^2.1.2
         version: 2.1.2(gsap@3.14.2)(react@19.2.6)
@@ -2139,17 +2139,6 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@brillout/docpress@0.17.9':
-    resolution: {integrity: sha512-BXFQ+9EUMMnZcpaFqYUOAyeq02GvSCuHKYsR8uekd8Zvpl2cecGX7QTOKcLjfgtK8sKcILcsDe0RwdGojyW4PQ==}
-    hasBin: true
-    peerDependencies:
-      '@vitejs/plugin-react': '>=4.0.0'
-      react: '>=18.0.0'
-      react-dom: '>=18.0.0'
-      typescript: '>=5.0.0'
-      vike: '>=0.4.234'
-      vite: '>=5.2.0'
-
   '@brillout/import@0.2.6':
     resolution: {integrity: sha512-1GUTmADc8trUC1YSW2lp9r6PmwluMoEyHajnE1kxVdbKGD0wJOlq/DvTWMUqLtBDCnQR+n//qgMtz6HwA/lotA==}
 
@@ -2849,6 +2838,17 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@gemstack/docpress@0.17.9-commit-644d24e':
+    resolution: {integrity: sha512-miDOD5D4M1r70BxZ0Mr3zF1CR1F2XO1k7OuTh1hJSIfYUTsIQ8ekhDwaP2fkX61r11j5Fc2tO1neL6mNDFqX9w==}
+    hasBin: true
+    peerDependencies:
+      '@vitejs/plugin-react': '>=4.0.0'
+      react: '>=18.0.0'
+      react-dom: '>=18.0.0'
+      typescript: '>=5.0.0'
+      vike: '>=0.4.234'
+      vite: '>=5.2.0'
 
   '@gsap/react@2.1.2':
     resolution: {integrity: sha512-JqliybO1837UcgH2hVOM4VO+38APk3ECNrsuSM4MuXp+rbf+/2IG2K1YJiqfTcXQHH7XlA0m3ykniFYstfq0Iw==}
@@ -8807,37 +8807,6 @@ snapshots:
   '@biomejs/cli-win32-x64@1.9.4':
     optional: true
 
-  '@brillout/docpress@0.17.9(@algolia/client-search@5.65.0)(@types/react@19.2.15)(@vitejs/plugin-react@5.1.3(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)))(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(rollup@4.43.0)(search-insights@2.17.3)(typescript@7.1.2)(vike@packages+vike)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))':
-    dependencies:
-      '@brillout/picocolors': 1.0.31
-      '@brillout/shiki-transformers': 4.0.2
-      '@docsearch/css': 3.9.0
-      '@docsearch/react': 3.9.0(@algolia/client-search@5.65.0)(@types/react@19.2.15)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(search-insights@2.17.3)
-      '@mdx-js/mdx': 3.0.1
-      '@mdx-js/react': 3.0.1(@types/react@19.2.15)(react@19.2.6)
-      '@mdx-js/rollup': 3.0.1(rollup@4.43.0)
-      '@shikijs/transformers': 4.6.0
-      '@vitejs/plugin-react': 5.1.3(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))
-      detype: 2.0.8
-      estree-util-value-to-estree: 3.5.0
-      npm-to-yarn: 3.2.0
-      react: 19.2.6
-      react-dom: 19.2.6(react@19.2.6)
-      rehype-pretty-code: 0.13.0(shiki@1.2.0)
-      remark-directive: 4.0.0
-      remark-gfm: 4.0.0
-      shiki: 1.2.0
-      typescript: 7.1.2
-      unist-util-visit: 5.2.0
-      vike: link:packages/vike
-      vite: 7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)
-    transitivePeerDependencies:
-      - '@algolia/client-search'
-      - '@types/react'
-      - rollup
-      - search-insights
-      - supports-color
-
   '@brillout/import@0.2.6': {}
 
   '@brillout/import@0.2.7': {}
@@ -9321,6 +9290,37 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
+
+  '@gemstack/docpress@0.17.9-commit-644d24e(@algolia/client-search@5.65.0)(@types/react@19.2.15)(@vitejs/plugin-react@5.1.3(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)))(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(rollup@4.43.0)(search-insights@2.17.3)(typescript@7.1.2)(vike@packages+vike)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))':
+    dependencies:
+      '@brillout/picocolors': 1.0.31
+      '@brillout/shiki-transformers': 4.0.2
+      '@docsearch/css': 3.9.0
+      '@docsearch/react': 3.9.0(@algolia/client-search@5.65.0)(@types/react@19.2.15)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(search-insights@2.17.3)
+      '@mdx-js/mdx': 3.0.1
+      '@mdx-js/react': 3.0.1(@types/react@19.2.15)(react@19.2.6)
+      '@mdx-js/rollup': 3.0.1(rollup@4.43.0)
+      '@shikijs/transformers': 4.6.0
+      '@vitejs/plugin-react': 5.1.3(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))
+      detype: 2.0.8
+      estree-util-value-to-estree: 3.5.0
+      npm-to-yarn: 3.2.0
+      react: 19.2.6
+      react-dom: 19.2.6(react@19.2.6)
+      rehype-pretty-code: 0.13.0(shiki@1.2.0)
+      remark-directive: 4.0.0
+      remark-gfm: 4.0.0
+      shiki: 1.2.0
+      typescript: 7.1.2
+      unist-util-visit: 5.2.0
+      vike: link:packages/vike
+      vite: 7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)
+    transitivePeerDependencies:
+      - '@algolia/client-search'
+      - '@types/react'
+      - rollup
+      - search-insights
+      - supports-color
 
   '@gsap/react@2.1.2(gsap@3.14.2)(react@19.2.6)':
     dependencies:

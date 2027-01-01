@@ -1,6 +1,6 @@
 export { TreeShaking }
 
-import { NoteWithCustomIcon } from '@brillout/docpress'
+import { NoteWithCustomIcon } from '@gemstack/docpress'
 import iconScissors from '../assets/icons/scissors.svg'
 import React from 'react'
 

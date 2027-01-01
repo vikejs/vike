@@ -1,6 +1,6 @@
 import React from 'react'
 import type { ReactNode } from 'react'
-import { Link } from '@brillout/docpress'
+import { Link } from '@gemstack/docpress'
 import type { LucideIcon } from 'lucide-react'
 import {
   Blocks,

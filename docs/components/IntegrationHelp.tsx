@@ -1,7 +1,7 @@
 export { IntegrationHelp }
 
 import React from 'react'
-import { Link } from '@brillout/docpress'
+import { Link } from '@gemstack/docpress'
 
 function IntegrationHelp({ what, noQuote }: { what?: string; noQuote?: true }) {
   what ??= 'a tool'

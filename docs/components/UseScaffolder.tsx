@@ -1,6 +1,6 @@
 export { UseScaffolder }
 
-import { Link } from '@brillout/docpress'
+import { Link } from '@gemstack/docpress'
 import React from 'react'
 
 function UseScaffolder({ children }: { children: string | React.ReactElement }) {

@@ -4,7 +4,7 @@ export { BetaWarning }
 export { ExperimentalWarning }
 
 import React from 'react'
-import { Warning } from '@brillout/docpress'
+import { Warning } from '@gemstack/docpress'
 
 type Props = {
   what?: React.ReactNode
