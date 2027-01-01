@@ -45,8 +45,8 @@ importers:
   docs:
     dependencies:
       '@batijs/elements':
-        specifier: ^0.0.110
-        version: 0.0.110
+        specifier: ^0.0.112
+        version: 0.0.112
       '@brillout/docpress':
         specifier: ^0.17.9
         version: 0.17.9(@algolia/client-search@5.65.0)(@types/react@19.2.15)(@vitejs/plugin-react@5.1.3(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6)))(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(rollup@4.43.0)(search-insights@2.17.3)(typescript@7.1.2)(vike@packages+vike)(vite@7.3.1(@types/node@24.10.2)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.38.1)(tsx@4.20.6))
@@ -2096,8 +2096,8 @@ packages:
     resolution: {integrity: sha512-Vj1jF3cPfxg7OAfoI7QnVKLoILlm2JF9pnVHrX8qx7AHMiYWT+NDAA7jChlNgRS4WTLc/fD1lXLmPixluj+3Gg==}
     engines: {node: '>=6.9.0'}
 
-  '@batijs/elements@0.0.110':
-    resolution: {integrity: sha512-+/Z0nXkTyEHGb41V4ISpBV5u5PXrp2J7S0783bNTJoVXj/5c4SyAz6S6yp3HrnU0XLT7OPhsfuRBx6Vqg1MO8A==}
+  '@batijs/elements@0.0.112':
+    resolution: {integrity: sha512-DwjVD6faF56poIn3cqbfX9E5/DXhdl2hFwT6uzp8PZLulsJAb2LI0bTvDMrZWETGTlZuKtFLvgeVZgViuRQ9hQ==}
 
   '@biomejs/biome@1.9.4':
     resolution: {integrity: sha512-1rkd7G70+o9KkTn5KLmDYXihGoTaIGO9PIIN2ZB7UJxFrWw04CZHPYiMRjYsaDvVV7hP1dYNRLxSANLaBFGpog==}
@@ -8727,7 +8727,7 @@ snapshots:
       '@babel/helper-string-parser': 7.29.7
       '@babel/helper-validator-identifier': 7.29.7
 
-  '@batijs/elements@0.0.110': {}
+  '@batijs/elements@0.0.112': {}
 
   '@biomejs/biome@1.9.4':
     optionalDependencies:
