@@ -62,6 +62,8 @@ describe('resolveRouteStringRedirect', () => {
     expect(resolveRouteStringRedirect('/a/*', 'https://a.org/*', '/a/1')).toEqual('https://a.org/1')
     expect(resolveRouteStringRedirect('/a/*', 'http://a.org/b/c/d/*', '/a/1/2/3')).toEqual('http://a.org/b/c/d/1/2/3')
     expect(resolveRouteStringRedirect('/a/b/c', 'http://a.com', '/a/b/c')).toEqual('http://a.com')
+    expect(resolveRouteStringRedirect('/a/@id', 'https://a.org/@id', '/a/1')).toEqual('https://a.org/1')
+    expect(resolveRouteStringRedirect('/youtube', 'https://a.org/@vike', '/youtube')).toEqual('https://a.org/@vike')
   })
   it('mailto:', () => {
     // mailto:
