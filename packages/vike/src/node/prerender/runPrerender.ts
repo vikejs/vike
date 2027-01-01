@@ -210,8 +210,9 @@ async function runPrerender_(options: PrerenderOptions, trigger: PrerenderTrigge
     return
   }
 
+  const isSequential = parallel === false || parallel === 0 || parallel === 1
   const concurrencyLimit = pLimit(
-    parallel === false || parallel === 0 ? 1 : parallel === true || parallel === undefined ? cpus().length : parallel,
+    isSequential ? 1 : parallel === true || parallel === undefined ? cpus().length : parallel,
   )
 
   const {
@@ -260,7 +261,12 @@ async function runPrerender_(options: PrerenderOptions, trigger: PrerenderTrigge
     await writeFiles(htmlFile, prerenderContext, options.onPagePrerender, logLevel)
   }
 
-  await prerenderPages(prerenderContext, concurrencyLimit, onComplete)
+  // If the user disables concurrency we minimize memory usage: https://vike.dev/prerender#parallel
+  const onRendered = !isSequential
+    ? null
+    : (index: number, outputIndex: number) =>
+        releasePage(index, outputIndex, prerenderContext, globalContext, !options.onPagePrerender)
+  await prerenderPages(prerenderContext, concurrencyLimit, onComplete, onRendered)
   warnContradictoryNoPrerenderList(prerenderContext._prerenderedPageContexts, doNotPrerenderList)
 
   if (prerenderConfigGlobal.redirects) {
@@ -706,10 +712,12 @@ async function prerenderPages(
   prerenderContext: PrerenderContext,
   concurrencyLimit: PLimit,
   onComplete: (htmlFile: HtmlFile) => Promise<void>,
+  onRendered: null | ((index: number, outputIndex: number) => void),
 ) {
   await Promise.all(
-    prerenderContext.pageContexts.map((pageContextBeforeRender) =>
+    prerenderContext.pageContexts.map((pageContextBeforeRender, index) =>
       concurrencyLimit(async () => {
+        const outputIndex = prerenderContext.output.length
         let res: Awaited<ReturnType<typeof prerenderPage>>
         try {
           res = await prerenderPage(pageContextBeforeRender)
@@ -725,9 +733,61 @@ async function prerenderPages(
           content,
           pageContextSerialized,
         })
+        onRendered?.(index, outputIndex)
       }),
     ),
   )
+}
+
+// Enable the garbage collector to collect the page's pageContext and file contents, see https://github.com/vikejs/vike/issues/3159
+function releasePage(
+  index: number,
+  outputIndex: number,
+  prerenderContext: PrerenderContext,
+  globalContext: GlobalContextServerInternal,
+  isWrittenToDisk: boolean,
+) {
+  const pageContext = createPageContextLight(prerenderContext.pageContexts[index]!, prerenderContext, globalContext)
+  prerenderContext.pageContexts[index] = pageContext
+  prerenderContext._prerenderedPageContexts[pageContext.pageId] = pageContext
+  // Pages are rendered sequentially => all files since outputIndex belong to the page
+  prerenderContext.output.slice(outputIndex).forEach((file) => {
+    file.pageContext = pageContext
+    // With onPagePrerender() Vike doesn't write any file => we cannot read the content back
+    if (isWrittenToDisk) readFileContentLazily(file)
+  })
+}
+
+// Contains only what's needed to identify the page
+function createPageContextLight(
+  pageContext: PageContext,
+  prerenderContext: PrerenderContext,
+  globalContext: GlobalContextServerInternal,
+): PageContext {
+  const { urlOriginal, pageId, routeParams, is404, isErrorPage, config, _requestId, _providedByHook } = pageContext
+  const { urlLogical } = pageContext as { urlLogical?: string }
+  const pageContextLight = createPageContextServer(
+    { ...prerenderContext._pageContextInit, urlOriginal },
+    globalContext,
+    { isPrerendering: true, requestId: _requestId },
+  )
+  objectAssign(pageContextLight, { pageId, routeParams, is404, isErrorPage, config, _providedByHook })
+  // Set by onBeforeRoute(), needed by pageContext.urlParsed
+  if (urlLogical !== undefined) objectAssign(pageContextLight, { urlLogical })
+  return pageContextLight as PageContext
+}
+
+function readFileContentLazily(file: Output[number]) {
+  const { filePath } = file
+  const isText = typeof file.fileContent === 'string'
+  Object.defineProperty(file, 'fileContent', {
+    get: () => (isText ? fs.readFileSync(filePath, 'utf8') : new Uint8Array(fs.readFileSync(filePath))),
+    // Let users overwrite `fileContent`, as if it were a regular property
+    set: (value) =>
+      Object.defineProperty(file, 'fileContent', { value, writable: true, enumerable: true, configurable: true }),
+    enumerable: true,
+    configurable: true,
+  })
 }
 
 function warnContradictoryNoPrerenderList(
