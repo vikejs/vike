@@ -831,8 +831,8 @@ importers:
         specifier: ^0.2.7
         version: 0.2.7
       '@brillout/json-serializer':
-        specifier: ^0.5.27
-        version: 0.5.27
+        specifier: ^0.5.28
+        version: 0.5.28
       '@brillout/picocolors':
         specifier: ^1.0.31
         version: 1.0.31
@@ -2158,6 +2158,9 @@ packages:
 
   '@brillout/json-serializer@0.5.27':
     resolution: {integrity: sha512-D+Pc40tS6mme3dtlQzOD+nqP+yAWHQ+KX7gcJJ3DRs02pbqBh/6FBk/OWkLuNyaI0rgedh4KYla/xCSg0jArEw==}
+
+  '@brillout/json-serializer@0.5.28':
+    resolution: {integrity: sha512-Px7Vub0f2ShXqCldo1AI25/P4S9YRrgidUnHLeZ2KaBRIjZGKrWwaNdKVt1ZB67CQOw3e0nwEjItuXFiU1bFCQ==}
 
   '@brillout/part-regex@0.1.4':
     resolution: {integrity: sha512-PQy5LfRmIueEfGwhvMedsnj6KulDfxlfvUaTsUchBqA7nTge4C7taG/V6np2uCHVxxE4+cSmwM4COn9aNcMn7g==}
@@ -8841,6 +8844,8 @@ snapshots:
 
   '@brillout/json-serializer@0.5.27': {}
 
+  '@brillout/json-serializer@0.5.28': {}
+
   '@brillout/part-regex@0.1.4': {}
 
   '@brillout/picocolors@1.0.31': {}
@@ -14924,7 +14929,7 @@ snapshots:
     dependencies:
       '@babel/core': 7.29.13
       '@babel/types': 7.29.15
-      '@brillout/json-serializer': 0.5.27
+      '@brillout/json-serializer': 0.5.28
       react: 19.2.6
       react-dom: 19.2.6(react@19.2.6)
       react-streaming: 0.4.29(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
