@@ -283,7 +283,7 @@
     "@types/semver": "^7.8.0",
     "@types/source-map-support": "^0.5.10",
     "react-streaming": "^0.4.29",
-    "rimraf": "^6.1.6",
+    "rimraf": "^6.1.7",
     "typescript": "^7.1.2",
     "vite": "^7.2.6"
   },
