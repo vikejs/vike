@@ -864,7 +864,7 @@ importers:
         specifier: ^2.2.3
         version: 2.2.3
       magic-string:
-        specifier: ^1.5.3
+        specifier: ^1.5.4
         version: 1.5.4
       picomatch:
         specifier: ^4.0.7
