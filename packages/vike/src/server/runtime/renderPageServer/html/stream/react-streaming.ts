@@ -3,10 +3,12 @@
 export { isStreamFromReactStreamingPackage }
 export { streamFromReactStreamingPackageToString }
 export { getStreamOfReactStreamingPackage }
+export { getReactStreaming }
 export type { StreamFromReactStreamingPackage }
 export type { StreamFromReactStreamingPackagePublic }
 
 import type { renderToStream } from 'react-streaming/server'
+import type { HtmlInjectorTiming } from '../htmlInjector.js'
 import { assert, assertUsage } from '../../../../../utils/assert.js'
 import { hasProp } from '../../../../../utils/hasProp.js'
 import { isVikeReactApp } from '../../../../../utils/isVikeReactApp.js'
@@ -51,4 +53,18 @@ function getStreamOfReactStreamingPackage(stream: StreamFromReactStreamingPackag
     return stream.readable
   }
   assert(false)
+}
+
+// While React is streaming, Vike's HTML is written by react-streaming, which orders it with React's writes
+function getReactStreaming(
+  stream: unknown,
+): null | { timing: null | HtmlInjectorTiming; doNotClose: () => () => void } {
+  if (!isStreamFromReactStreamingPackage(stream)) return null
+  const timing: null | HtmlInjectorTiming = stream.disabled
+    ? null
+    : {
+        write: (html) => stream.injectToStream(html, { flush: true }),
+        hasEnded: () => stream.hasStreamEnded(),
+      }
+  return { timing, doNotClose: () => stream.doNotClose() }
 }

@@ -10,7 +10,7 @@ import { type PageContextSerialization, getGlobalContextClientSerialized } from 
 import { inferAssetTag, inferPreloadTag } from './inferHtmlTags.js'
 import { mergeScriptTags } from './mergeScriptTags.js'
 import type { PageContextInjectAssets } from '../injectAssets.js'
-import type { StreamFromReactStreamingPackage } from '../stream/react-streaming.js'
+import { getHtmlInjector } from '../htmlInjector.js'
 import type { PageAsset } from '../../getPageAssets.js'
 import type { PageConfigRuntime } from '../../../../../types/PageConfig.js'
 import { getPageConfig } from '../../../../../shared-server-client/page-configs/helpers.js'
@@ -58,7 +58,6 @@ type HtmlTag = {
 }
 async function getHtmlTags(
   pageContext: { _isStream: boolean } & PageContextInjectAssets,
-  streamFromReactStreamingPackage: null | StreamFromReactStreamingPackage,
   injectFilter: PreloadFilter,
   pageAssets: PageAsset[],
   viteDevScript: string,
@@ -68,6 +67,7 @@ async function getHtmlTags(
   const isHtmlOnly = pageContext._isHtmlOnly
   const { _isProduction: isProduction } = pageContext._globalContext
   const injectScriptsAt = getInjectScriptsAt(pageContext.pageId, pageContext._globalContext._pageConfigs)
+  const isLive = getHtmlInjector(pageContext).isLive()
 
   const injectFilterEntries: InjectFilterEntry[] = []
   pageAssets
@@ -173,17 +173,13 @@ async function getHtmlTags(
       // - https://vike.dev/streaming#initial-data-after-stream-end
       return positionJavaScriptDefault
     }
-    if (streamFromReactStreamingPackage && !streamFromReactStreamingPackage.hasStreamEnded()) {
+    if (isLive) {
       // If there is a stream then, in order to support progressive hydration, inject the JavaScript during the stream after React(/Vue/Solid/...) resolved the first suspense boundary.
       return 'HTML_STREAM'
     }
     return positionJavaScriptDefault
   })()
-  if (pageContext._pageContextPromise && streamFromReactStreamingPackage) {
-    // - Should we show this warning for Solid as well? Solid seems to also support progressive rendering.
-    //   - https://github.com/vikejs/vike-solid/issues/95
-    // - Vue doesn't seem to support progressive rendering yet.
-    //   - https://github.com/vikejs/vike-vue/issues/85
+  if (pageContext._pageContextPromise && isLive) {
     assertWarning(
       false,
       "We recommend against using HTML streaming and a pageContext promise (https://vike.dev/streaming#initial-data-after-stream-end) at the same time, because progressive hydration (https://vike.dev/streaming#progressive-rendering) won't work.",
@@ -195,7 +191,7 @@ async function getHtmlTags(
     htmlTags.push({
       htmlTag: () =>
         // Needs to be called after resolvePageContextPromise()
-        getPageContextJsonScriptTag(pageContext, streamFromReactStreamingPackage),
+        getPageContextJsonScriptTag(pageContext),
       position: positionJavaScriptEntry,
     })
     // <script id="vike_globalContext" type="application/json">
@@ -257,11 +253,8 @@ function mergeScriptEntries(
   return scriptEntry
 }
 
-function getPageContextJsonScriptTag(
-  pageContext: PageContextSerialization & PageContextStreamedValuesHtml,
-  streamFromReactStreamingPackage: null | StreamFromReactStreamingPackage,
-): string {
-  const pageContextClientSerialized = serializePageContextHtml(pageContext, streamFromReactStreamingPackage)
+function getPageContextJsonScriptTag(pageContext: PageContextSerialization & PageContextStreamedValuesHtml): string {
+  const pageContextClientSerialized = serializePageContextHtml(pageContext)
   const nonceAttr = inferNonceAttr(pageContext)
   const htmlTag = `<script id="${htmlElementId_pageContext}" type="application/json"${nonceAttr}>${pageContextClientSerialized}</script>`
   // Used by contra.com https://github.com/gajus

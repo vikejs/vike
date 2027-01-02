@@ -1,16 +1,10 @@
 // The streamed pageContext values (see shared-server-client/streamedValues.ts) of the HTML's
 // `<script id="vike_pageContext">`: each line is sent as a `<script>` that pushes it to `self.__vike_streamed` (read by
 // Vike's client runtime, see client/shared/streamedValues.ts).
-// - HTML stream of react-streaming: the lines are injected into the stream as they're produced.
-// - HTML stream: the lines produced while the stream is running are sent after it ends, and the lines produced
-//   afterwards are sent as they're produced; the HTML ends once all values have ended.
-// - HTML string: the lines are appended to the HTML once all values have ended.
+// - The `<script>` tags are injected into the HTML (see ./htmlInjector.ts), which ends once all values have ended.
 // - Pre-rendering: the lines are also collected for `index.pageContext.json`, so that the values are read once.
 
 export { serializePageContextHtml }
-export { getStreamedValuesHtml }
-export { writeStreamedValuesHtmlAtStreamEnd }
-export { cancelStreamedValuesHtml }
 export { getStreamedValuesLinesPrerendered }
 export type { PageContextStreamedValuesHtml }
 
@@ -18,87 +12,45 @@ import { assert } from '../../../../utils/assert.js'
 import { pumpStreamedValues } from '../streamedValues/pump.js'
 import { getPageContextClientSerialized, type PageContextSerialization } from './serializeContext.js'
 import type { PageContextCreatedServer } from '../createPageContextServer.js'
-import type { StreamFromReactStreamingPackage } from './stream/react-streaming.js'
+import { getHtmlInjector, type PageContextHtmlInjector } from './htmlInjector.js'
 import { inferNonceAttr, type PageContextCspNonce } from '../csp.js'
 import '../../../assertEnvServer.js'
 
 type StreamedValuesHtml = {
   done: Promise<void>
-  cancel: () => void
-  /** The `<script>` tags not sent yet */
-  pending: string[]
-  /** Set once the HTML stream is ending */
-  writeHtml: null | ((html: string) => void)
   /** Pre-rendering: all lines */
   lines: null | string[]
 }
 type PageContextStreamedValuesHtml = PageContextCreatedServer &
-  PageContextCspNonce & {
+  PageContextCspNonce &
+  PageContextHtmlInjector & {
     _requestId: number
     _streamedValuesHtml?: StreamedValuesHtml
   }
 
 // The pageContext of `<script id="vike_pageContext">`, as `[pageContext]` if it has streamed values (which start streaming)
-function serializePageContextHtml(
-  pageContext: PageContextStreamedValuesHtml & PageContextSerialization,
-  streamFromReactStreamingPackage: null | StreamFromReactStreamingPackage,
-): string {
+function serializePageContextHtml(pageContext: PageContextStreamedValuesHtml & PageContextSerialization): string {
   const { pageContextSerialized, streamedValues } = getPageContextClientSerialized(pageContext, true)
   if (streamedValues.length === 0) return pageContextSerialized
   // The pageContext is serialized once per HTML
   assert(!pageContext._streamedValuesHtml)
   const { isPrerendering } = pageContext
+  const injector = getHtmlInjector(pageContext)
+  // Reading a value can start work (e.g. a database query): not for a response that was cancelled. (The pageContext can
+  // be serialized after an async boundary, such as the `pageContext` promise.)
+  if (injector.isCancelled()) return `[${pageContextSerialized}]`
+  const lines: null | string[] = isPrerendering ? [] : null
   const write = (line: string) => {
-    streamedValuesHtml.lines?.push(line)
-    const script = getScript(line, pageContext)
-    if (streamedValuesHtml.writeHtml) {
-      streamedValuesHtml.writeHtml(script)
-    } else if (streamFromReactStreamingPackage && !streamFromReactStreamingPackage.hasStreamEnded()) {
-      streamFromReactStreamingPackage.injectToStream(script, { flush: true })
-    } else {
-      streamedValuesHtml.pending.push(script)
-    }
+    lines?.push(line)
+    injector.inject(getScript(line, pageContext))
   }
-  const streamedValuesHtml: StreamedValuesHtml = {
-    // A pre-rendered page can't have a failed value
-    ...pumpStreamedValues(pageContext, streamedValues, write, { failFast: isPrerendering }),
-    pending: [],
-    writeHtml: null,
-    lines: isPrerendering ? [] : null,
-  }
+  // A pre-rendered page can't have a failed value
+  const { done, cancel } = pumpStreamedValues(pageContext, streamedValues, write, { failFast: isPrerendering })
   // Pre-rendering: the error is thrown by getStreamedValuesLinesPrerendered()
-  streamedValuesHtml.done.catch(() => {})
-  pageContext._streamedValuesHtml = streamedValuesHtml
+  done.catch(() => {})
+  injector.keepOpen({ done, cancel })
+  pageContext._streamedValuesHtml = { done, lines }
   return `[${pageContextSerialized}]`
-}
-
-// HTML string
-async function getStreamedValuesHtml(pageContext: PageContextStreamedValuesHtml): Promise<null | string> {
-  const streamedValuesHtml = pageContext._streamedValuesHtml
-  if (!streamedValuesHtml) return null
-  await streamedValuesHtml.done.catch(() => {})
-  return streamedValuesHtml.pending.join('')
-}
-
-// HTML stream: `htmlEnd` is what Vike appends after the HTML stream ended. The lines are sent before `</body>`.
-async function writeStreamedValuesHtmlAtStreamEnd(
-  pageContext: PageContextStreamedValuesHtml,
-  htmlEnd: string,
-  writeHtml: (html: string) => void,
-): Promise<string> {
-  const streamedValuesHtml = pageContext._streamedValuesHtml
-  if (!streamedValuesHtml) return htmlEnd
-  let i = htmlEnd.lastIndexOf('</body>')
-  if (i === -1) i = htmlEnd.length
-  writeHtml(htmlEnd.slice(0, i) + streamedValuesHtml.pending.join(''))
-  streamedValuesHtml.writeHtml = writeHtml
-  await streamedValuesHtml.done.catch(() => {})
-  return htmlEnd.slice(i)
-}
-
-// The HTML response was cancelled (e.g. the user closed the tab) or failed
-function cancelStreamedValuesHtml(pageContext: PageContextStreamedValuesHtml) {
-  pageContext._streamedValuesHtml?.cancel()
 }
 
 // Pre-rendering: the lines for `index.pageContext.json` (the values are read once, while rendering the HTML)

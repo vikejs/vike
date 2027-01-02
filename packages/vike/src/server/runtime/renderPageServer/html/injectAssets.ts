@@ -9,20 +9,17 @@ import { assert } from '../../../../utils/assert.js'
 import type { PageAsset } from '../getPageAssets.js'
 import { assertPageContextProvidedByUser } from '../../../../shared-server-client/assertPageContextProvidedByUser.js'
 import {
-  joinHtmlTags,
   injectHtmlTags,
+  injectHtmlTagsAtEnd,
   createHtmlHeadIfMissing,
   injectHtmlTagsUsingStream,
+  splitAtHtmlEnd,
 } from './injectAssets/injectHtmlTags.js'
 import type { HtmlPart } from './renderHtml.js'
 import { getHtmlTags, type PreloadFilter, type HtmlTag } from './injectAssets/getHtmlTags.js'
-import type { StreamFromReactStreamingPackage } from './stream/react-streaming.js'
+import { getHtmlInjector } from './htmlInjector.js'
 import type { PageContextSerialization } from './serializeContext.js'
-import {
-  getStreamedValuesHtml,
-  writeStreamedValuesHtmlAtStreamEnd,
-  type PageContextStreamedValuesHtml,
-} from './streamedValuesHtml.js'
+import type { PageContextStreamedValuesHtml } from './streamedValuesHtml.js'
 import { getViteDevScript } from './injectAssets/getViteDevScript.js'
 import type { GlobalContextServerInternal } from '../../globalContext.js'
 import '../../../assertEnvServer.js'
@@ -50,84 +47,59 @@ async function injectHtmlTagsToString(
 ): Promise<string> {
   const pageAssets = await pageContext.__getPageAssets()
   const viteDevScript = await getViteDevScript(pageContext)
-  const htmlTags = await getHtmlTags(pageContext, null, injectFilter, pageAssets, viteDevScript, false)
+  const htmlTags = await getHtmlTags(pageContext, injectFilter, pageAssets, viteDevScript, false)
+  const injector = getHtmlInjector(pageContext)
   let htmlString = htmlPartsToString(htmlParts, pageAssets)
   htmlString = injectToHtmlBegin(htmlString, htmlTags)
-  htmlString = injectToHtmlEnd(htmlString, htmlTags)
+  htmlString = injectHtmlTagsAtEnd(htmlString, htmlTags, injector)
   assert(htmlTags.filter((snippet) => snippet.position === 'HTML_STREAM').length === 0)
-  const streamedValuesHtml = await getStreamedValuesHtml(pageContext)
-  if (streamedValuesHtml !== null) {
-    htmlString = injectToHtmlEnd(htmlString, [{ htmlTag: streamedValuesHtml, position: 'HTML_END' }])
-  }
-  return htmlString
+  const injected: string[] = []
+  injector._attach({ write: (html) => injected.push(html), flush() {} })
+  await injector._end()
+  // As is: it can be the user's HTML (`injectToStream()`)
+  const [before, after] = splitAtHtmlEnd(htmlString) ?? [htmlString, '']
+  return before + injected.join('') + after
 }
 
 function injectHtmlTagsToStream(
   pageContext: PageContextInjectAssets & { _isStream: true },
-  streamFromReactStreamingPackage: null | StreamFromReactStreamingPackage,
   injectFilter: PreloadFilter,
 ) {
   let htmlTags: HtmlTag[] | undefined
+  const injector = getHtmlInjector(pageContext)
 
   return {
     injectAtStreamBegin,
-    injectAtStreamAfterFirstChunk,
     injectAtStreamEnd,
   }
 
   async function injectAtStreamBegin(htmlPartsBegin: HtmlPart[]): Promise<string> {
     const pageAssets = await pageContext.__getPageAssets()
     const viteDevScript = await getViteDevScript(pageContext)
-    htmlTags = await getHtmlTags(
-      pageContext,
-      streamFromReactStreamingPackage,
-      injectFilter,
-      pageAssets,
-      viteDevScript,
-      true,
-    )
+    htmlTags = await getHtmlTags(pageContext, injectFilter, pageAssets, viteDevScript, true)
 
     let htmlBegin = htmlPartsToString(htmlPartsBegin, pageAssets)
     htmlBegin = injectToHtmlBegin(htmlBegin, htmlTags)
-    if (streamFromReactStreamingPackage) {
-      injectHtmlTagsUsingStream(htmlTags, streamFromReactStreamingPackage)
-    }
+    injectHtmlTagsUsingStream(htmlTags, injector)
 
     return htmlBegin
   }
 
-  // Is it worth it? Should we remove this? https://github.com/vikejs/vike/pull/1740#issuecomment-2230540892
-  function injectAtStreamAfterFirstChunk(): null | string {
-    // React has its own stream injection mechanism, see injectHtmlTagsUsingStream()
-    if (streamFromReactStreamingPackage) return null
-    assert(htmlTags)
-    const tags = htmlTags.filter((h) => h.position === 'HTML_STREAM')
-    if (tags.length === 0) return null
-    const htmlFragment = joinHtmlTags(tags)
-    return htmlFragment
-  }
-
-  async function injectAtStreamEnd(htmlPartsEnd: HtmlPart[], writeHtml: (html: string) => void): Promise<string> {
+  async function injectAtStreamEnd(htmlPartsEnd: HtmlPart[]): Promise<[string, string]> {
     assert(htmlTags)
     await resolvePageContextPromise(pageContext)
     const pageAssets = await pageContext.__getPageAssets()
     let htmlEnd = htmlPartsToString(htmlPartsEnd, pageAssets)
-    htmlEnd = injectToHtmlEnd(htmlEnd, htmlTags)
-    htmlEnd = await writeStreamedValuesHtmlAtStreamEnd(pageContext, htmlEnd, writeHtml)
-    return htmlEnd
+    htmlEnd = injectHtmlTagsAtEnd(htmlEnd, htmlTags, injector)
+    return splitAtHtmlEnd(htmlEnd) ?? [htmlEnd, '']
   }
 }
 
 function injectToHtmlBegin(htmlBegin: string, htmlTags: HtmlTag[]): string {
   // Ensure existence of `<head>`
   htmlBegin = createHtmlHeadIfMissing(htmlBegin)
-  htmlBegin = injectHtmlTags(htmlBegin, htmlTags, 'HTML_BEGIN')
+  htmlBegin = injectHtmlTags(htmlBegin, htmlTags)
   return htmlBegin
-}
-
-function injectToHtmlEnd(htmlEnd: string, htmlTags: HtmlTag[]): string {
-  htmlEnd = injectHtmlTags(htmlEnd, htmlTags, 'HTML_END')
-  return htmlEnd
 }
 
 // https://vike.dev/streaming#initial-data-after-stream-end
