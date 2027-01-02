@@ -134,7 +134,7 @@
     "@babel/core": "^7.28.5",
     "@babel/types": "^7.28.5",
     "@brillout/import": "^0.2.7",
-    "@brillout/json-serializer": "^0.5.28",
+    "@brillout/json-serializer": "^0.5.29",
     "@brillout/picocolors": "^1.0.31",
     "@brillout/vite-plugin-server-entry": "^0.7.26",
     "@universal-deploy/store": "^0.3.0",
