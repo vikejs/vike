@@ -127,7 +127,11 @@ For example, generate `dist/client/about.html` instead of `dist/client/about/ind
 
 Number of concurrent pre-render jobs.
 
-Set to `false` (or `1`) to disable concurrency.
+Set to `false` (or `1`) to disable concurrency. It also minimizes memory usage: the memory used by a page is released as soon as its files are written. (With <Link href="/api#prerender">`onPagePrerender()`</Link>, file contents are kept in memory as Vike doesn't write any file.)
+
+> Consequently, once a page is pre-rendered, at <Link href="/globalContext#prerenderContext">`globalContext.prerenderContext`</Link>:
+> - Its `pageContext` object only contains basic information such as `pageContext.pageId`, `pageContext.routeParams`, `pageContext.urlOriginal`, and `pageContext.config`. Most other properties are missing, such as `pageContext.data`, `pageContext.exports`, `pageContext.source`, and custom properties.
+> - `output[number].fileContent` is read from the disk upon access: it reflects the file's current content, and throws an error if the file was removed.
 
 > The default value is the fastest, but it may induce high spikes of memory usage.
 >
