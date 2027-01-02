@@ -1,5 +1,27 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`preload tags > Assets placeholders 1`] = `
+"<!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="UTF-8" />
+        <link rel="stylesheet" type="text/css" href="/renderer/Layout.css?direct">
+      </head>
+      <body>
+        <div id="root"><div style="display:flex;max-width:900px;margin:auto"><div style="padding:20px;padding-top:20px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;line-height:1.8em"><div style="margin-top:20px;margin-bottom:10px"><a href="/"><img src="/renderer/logo.svg" height="64" width="64" fetchPriority="low"/></a></div><a class="navitem" href="/">Preload Default</a><a class="navitem" href="/preload-disabled">Preload Disabled</a><a class="navitem" href="/preload-images">Preload Images</a></div><div style="padding:20px;padding-bottom:50px;border-left:2px solid #eee;min-height:100vh"><h1>Assets placeholders</h1><p>This page showcases html.assetsBegin and html.assetsEnd.</p></div></div></div>
+        <script id="vike_pageContext" type="application/json" nonce="12345689">{"pageId":"\\/pages\\/assets-placeholders","routeParams":{}}</script><script id="vike_globalContext" type="application/json" nonce="12345689">{}</script><script type="module" async nonce="12345689">
+import { injectIntoGlobalHook } from "/@react-refresh";
+injectIntoGlobalHook(window);
+window.$RefreshReg$ = () => {};
+window.$RefreshSig$ = () => (type) => type;
+import("/@vite/client");
+import("/@fs/$ROOT/packages/vike/dist/client/runtime-server-routing/entry.js");
+</script>
+        <!-- after assets -->
+      </body>
+    </html>"
+`;
+
 exports[`preload tags > Preload Default 1`] = `
 [
   {

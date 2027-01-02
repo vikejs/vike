@@ -4,6 +4,7 @@ export { injectHtmlTags }
 export { injectHtmlTagsUsingStream }
 export { createHtmlHeadIfMissing }
 export { joinHtmlTags }
+export type { Position }
 
 // Only needed for unit tests
 export { injectAtOpeningTag }
@@ -16,8 +17,7 @@ import type { HtmlTag } from './getHtmlTags.js'
 import '../../../../assertEnvServer.js'
 
 type Position = 'HTML_BEGIN' | 'HTML_END'
-function injectHtmlTags(htmlString: string, htmlTags: HtmlTag[], position: Position): string {
-  const htmlFragment = joinHtmlTags(htmlTags.filter((h) => h.position === position))
+function injectHtmlTags(htmlString: string, htmlFragment: string, position: Position): string {
   {
     const res = injectAtPlaceholder(htmlFragment, htmlString, position)
     if (res !== null) return res

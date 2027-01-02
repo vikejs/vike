@@ -1,5 +1,7 @@
+export { html }
 export { escapeInject }
 export { dangerouslySkipEscape }
+export { isAssetsPlaceholder }
 export { renderDocumentHtml }
 export { isDocumentHtml }
 export { getHtmlString }
@@ -31,6 +33,7 @@ import { cancelStreamedValuesHtml } from './streamedValuesHtml.js'
 import type { StreamFromReactStreamingPackage } from './stream/react-streaming.js'
 import type { PageAsset } from '../getPageAssets.js'
 import type { PreloadFilter } from './injectAssets/getHtmlTags.js'
+import type { Position } from './injectAssets/injectHtmlTags.js'
 import pc from '@brillout/picocolors'
 import '../../../assertEnvServer.js'
 
@@ -38,7 +41,7 @@ type DocumentHtml = TemplateWrapped | EscapedString | StreamProviderAny
 type HtmlRender = string | StreamProviderNormalized
 
 type TemplateStrings = TemplateStringsArray
-type TemplateVariable = string | EscapedString | StreamProviderAny | TemplateWrapped
+type TemplateVariable = string | EscapedString | StreamProviderAny | TemplateWrapped | AssetsPlaceholder
 type TemplateWrapped = {
   _template: TemplateContent
 }
@@ -76,6 +79,11 @@ async function renderDocumentHtml(
   if (isTemplateWrapped(documentHtml)) {
     const templateContent = documentHtml._template
     const render = renderTemplate(templateContent, pageContext)
+    // Otherwise Vike would search an HTML it injected into
+    assertUsage(
+      render.hasAssets.HTML_BEGIN === render.hasAssets.HTML_END,
+      `${pc.code('html.assetsBegin')} and ${pc.code('html.assetsEnd')} should be used together in the HTML of the ${pageContext._renderHook.hookName}() hook defined by ${pageContext._renderHook.hookFilePath}`,
+    )
     if (!('htmlStream' in render)) {
       objectAssign(pageContext, { _isStream: false as const })
       const { htmlPartsAll } = render
@@ -186,6 +194,19 @@ function escapeInject(
     },
   }
 }
+/** Same as `escapeInject`, see https://vike.dev/escapeInject */
+const html = Object.assign(escapeInject, {
+  dangerouslySkipEscape,
+  /** Where Vike injects the assets of the beginning of the HTML, such as CSS, see https://vike.dev/escapeInject#assets */
+  assetsBegin: { _assetsPlaceholder: 'HTML_BEGIN' } as AssetsPlaceholder,
+  /** Where Vike injects the assets of the end of the HTML, such as scripts, see https://vike.dev/escapeInject#assets */
+  assetsEnd: { _assetsPlaceholder: 'HTML_END' } as AssetsPlaceholder,
+})
+type AssetsPlaceholder = { _assetsPlaceholder: Position }
+function isAssetsPlaceholder(something: unknown): something is AssetsPlaceholder {
+  return hasProp(something, '_assetsPlaceholder')
+}
+
 type EscapedString = { _escaped: string }
 function dangerouslySkipEscape(alreadyEscapedString: string): EscapedString {
   return _dangerouslySkipEscape(alreadyEscapedString)
@@ -218,20 +239,35 @@ function _dangerouslySkipEscape(arg: unknown): EscapedString {
   return { _escaped: String(arg) }
 }
 
-// Currently, `HtmlPart` is always a `string`. But we may need string-returning-functions for advanced stream integrations such as RSC.
-type HtmlPart = string | ((pageAssets: PageAsset[]) => string)
+// Currently, `HtmlPart` is never a function. But we may need string-returning-functions for advanced stream integrations such as RSC.
+type HtmlPart = string | ((pageAssets: PageAsset[]) => string) | AssetsPlaceholder
 
 function renderTemplate(
   templateContent: TemplateContent,
   pageContext: PageContextInjectAssets,
 ):
-  | { htmlPartsAll: HtmlPart[] }
-  | { htmlStream: StreamProviderAny; htmlPartsBegin: HtmlPart[]; htmlPartsEnd: HtmlPart[] } {
+  | { htmlPartsAll: HtmlPart[]; hasAssets: Record<Position, boolean> }
+  | {
+      htmlStream: StreamProviderAny
+      htmlPartsBegin: HtmlPart[]
+      htmlPartsEnd: HtmlPart[]
+      hasAssets: Record<Position, boolean>
+    } {
   const htmlPartsBegin: HtmlPart[] = []
   const htmlPartsEnd: HtmlPart[] = []
   let htmlStream: null | StreamProviderAny = null
+  const hasAssets = { HTML_BEGIN: false, HTML_END: false }
 
   const addHtmlPart = (htmlPart: HtmlPart) => {
+    if (isAssetsPlaceholder(htmlPart)) {
+      const position = htmlPart._assetsPlaceholder
+      assertUsage(!hasAssets[position], getErrMsgAssets(position, 'is used twice', pageContext))
+      assertUsage(
+        position !== 'HTML_BEGIN' || !htmlStream,
+        getErrMsgAssets(position, 'should be before the stream', pageContext),
+      )
+      hasAssets[position] = true
+    }
     if (htmlStream === null) {
       htmlPartsBegin.push(htmlPart)
     } else {
@@ -247,6 +283,7 @@ function renderTemplate(
         'escapeInject',
       )} template tag of ${hookName}() hook defined by ${hookFilePath}. Inject only one stream instead.`,
     )
+    assertUsage(!hasAssets.HTML_END, getErrMsgAssets('HTML_END', 'should be after the stream', pageContext))
     htmlStream = stream
   }
 
@@ -260,6 +297,12 @@ function renderTemplate(
       const htmlString = getEscapedString(templateVar)
       // User used `dangerouslySkipEscape()` so we assume the string to be safe
       addHtmlPart(htmlString)
+      continue
+    }
+
+    // Process `html.assetsBegin` and `html.assetsEnd`
+    if (isAssetsPlaceholder(templateVar)) {
+      addHtmlPart(templateVar)
       continue
     }
 
@@ -338,6 +381,7 @@ function renderTemplate(
     assert(htmlPartsEnd.length === 0)
     return {
       htmlPartsAll: htmlPartsBegin,
+      hasAssets,
     }
   }
 
@@ -345,7 +389,14 @@ function renderTemplate(
     htmlStream,
     htmlPartsBegin,
     htmlPartsEnd,
+    hasAssets,
   }
+}
+
+function getErrMsgAssets(position: Position, msg: string, pageContext: PageContextInjectAssets) {
+  const { hookName, hookFilePath } = pageContext._renderHook
+  const name = position === 'HTML_BEGIN' ? 'html.assetsBegin' : 'html.assetsEnd'
+  return `${pc.code(name)} ${msg} in the HTML of the ${hookName}() hook defined by ${hookFilePath}`
 }
 
 async function getHtmlString(htmlRender: HtmlRender): Promise<string> {

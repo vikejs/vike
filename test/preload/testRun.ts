@@ -32,10 +32,19 @@ function testRun(isDev: boolean) {
       expect(earlyHints).toMatchSnapshot()
       expect(body).toMatchSnapshot()
     })
+    it('Assets placeholders', async () => {
+      const { body, bodyRaw } = await render('/assets-placeholders', isDev)
+      expect(body).toMatchSnapshot()
+      // `body` doesn't contain the line of `html.assetsEnd` in production
+      expect(bodyRaw).toMatch(/<\/div>\s*<script id="vike_pageContext".*<!-- after assets -->/s)
+    })
   })
 }
 
-async function render(urlOriginal: '/' | '/preload-disabled' | '/preload-images' | '/preload-eager', isDev: boolean) {
+async function render(
+  urlOriginal: '/' | '/preload-disabled' | '/preload-images' | '/preload-eager' | '/assets-placeholders',
+  isDev: boolean,
+) {
   const {
     httpResponse: { body, earlyHints },
   } = await renderPage({
@@ -45,7 +54,7 @@ async function render(urlOriginal: '/' | '/preload-disabled' | '/preload-images'
     //*/
   })
   const { bodyStable, earlyHintsStable } = stabilize(body, earlyHints, isDev)
-  return { body: bodyStable, earlyHints: earlyHintsStable }
+  return { body: bodyStable, earlyHints: earlyHintsStable, bodyRaw: body }
 }
 
 function stabilize(body: string, earlyHints: EarlyHint[], isDev: boolean) {

@@ -1,5 +1,5 @@
 export { renderPageServer_userLand as renderPage } from './renderPageServer.js'
-export { escapeInject, dangerouslySkipEscape } from './renderPageServer/html/renderHtml.js'
+export { html, escapeInject, dangerouslySkipEscape } from './renderPageServer/html/renderHtml.js'
 export { pipeWebStream, pipeNodeStream, pipeStream, stampPipe } from './renderPageServer/html/stream.js'
 export { PROJECT_VERSION as version } from '../../utils/PROJECT_VERSION.js'
 export { getGlobalContext, getGlobalContextSync, getGlobalContextAsync } from './globalContext.js'
